@@ -7,6 +7,7 @@
         </router-link>
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
+          <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
         </nav>
         <div class="user-area">
           <el-button v-if="store.isAdmin" text class="admin-entry" @click="$router.push('/admin')">
@@ -39,7 +40,7 @@
       <router-view />
     </main>
 
-    <footer class="site-footer">
+    <footer v-if="!route.meta.landing" class="site-footer">
       <div class="xq-container footer-inner">
         <svg class="footer-ridge" width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
           <path d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5" fill="none"
@@ -53,12 +54,15 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
 const router = useRouter()
+const route = useRoute()
+const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
 
 const handleCommand = (command) => {
   if (command === 'logout') {
@@ -108,6 +112,7 @@ const handleCommand = (command) => {
   color: var(--xq-ink-muted);
   font-size: 14.5px;
   letter-spacing: 0.06em;
+  white-space: nowrap;
   transition: color 0.18s;
 }
 
@@ -115,12 +120,14 @@ const handleCommand = (command) => {
   color: var(--xq-primary);
 }
 
-.nav-link.router-link-exact-active {
+.nav-link.router-link-exact-active,
+.nav-link.is-active {
   color: var(--xq-ink);
   font-weight: 600;
 }
 
-.nav-link.router-link-exact-active::after {
+.nav-link.router-link-exact-active::after,
+.nav-link.is-active::after {
   content: '';
   position: absolute;
   left: 0;
@@ -211,11 +218,15 @@ const handleCommand = (command) => {
 
 @media (max-width: 640px) {
   .header-inner {
-    gap: 18px;
+    gap: 12px;
   }
 
   .nav {
-    gap: 14px;
+    gap: 12px;
+  }
+
+  .register-btn {
+    padding: 6px 12px;
   }
 }
 </style>

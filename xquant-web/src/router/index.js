@@ -6,7 +6,8 @@ const routes = [
     path: '/',
     component: () => import('../layouts/FrontLayout.vue'),
     children: [
-      { path: '', name: 'home', component: () => import('../views/front/Home.vue') },
+      { path: '', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
+      { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue') },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') }
     ]
   },

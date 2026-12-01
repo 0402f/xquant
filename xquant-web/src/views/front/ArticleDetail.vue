@@ -58,7 +58,7 @@
             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <p class="nf-title">这篇文章不存在或未发布</p>
-        <el-button plain @click="$router.push('/')">回到文章索引</el-button>
+        <el-button plain @click="$router.push('/blog')">回到文章索引</el-button>
       </div>
     </div>
   </div>
