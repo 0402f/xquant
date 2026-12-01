@@ -2,11 +2,10 @@
   <div class="auth-page">
     <div class="auth-card">
       <div class="auth-brand">
-        <span class="brand-mark">X</span>
-        <span class="brand-name">XQuant</span>
+        <BrandLogo :size="34" font-size="20px" />
       </div>
       <h2 class="auth-title">欢迎回来</h2>
-      <p class="auth-subtitle">登录你的 XQuant 账号</p>
+      <p class="auth-subtitle">登录你的 Ridge 账号</p>
 
       <el-form :model="form" @keyup.enter="submit">
         <el-form-item>
@@ -34,6 +33,7 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '../stores/user'
+import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
 const router = useRouter()
@@ -79,27 +79,8 @@ const submit = async () => {
 .auth-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   justify-content: center;
   margin-bottom: 22px;
-}
-
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-}
-
-.brand-name {
-  font-size: 20px;
-  font-weight: 800;
 }
 
 .auth-title {

@@ -2,8 +2,7 @@
   <el-container class="admin-layout">
     <el-aside width="220px" class="admin-aside">
       <div class="aside-brand">
-        <span class="brand-mark">X</span>
-        <span class="brand-name">XQuant Admin</span>
+        <BrandLogo :size="28" text="Ridge Admin" font-size="15px" />
       </div>
       <el-menu :default-active="activeMenu" router class="admin-menu" background-color="transparent"
         text-color="#c3c9d9" active-text-color="#ffffff">
@@ -61,6 +60,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DataLine, Document, FolderOpened, PriceTag, ChatDotRound, User, Picture } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
 const route = useRoute()
@@ -106,27 +106,8 @@ const handleCommand = (command) => {
   height: 60px;
   display: flex;
   align-items: center;
-  gap: 10px;
   padding: 0 20px;
   color: #fff;
-}
-
-.brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 15px;
-}
-
-.brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
 }
 
 .admin-menu {

@@ -2,8 +2,7 @@
   <div class="auth-page">
     <div class="auth-card">
       <div class="auth-brand">
-        <span class="brand-mark">X</span>
-        <span class="brand-name">XQuant</span>
+        <BrandLogo :size="34" font-size="20px" />
       </div>
       <h2 class="auth-title">创建账号</h2>
       <p class="auth-subtitle">注册后即可评论与互动</p>
@@ -40,6 +39,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { registerApi } from '../api'
+import BrandLogo from '../components/BrandLogo.vue'
 
 const router = useRouter()
 
@@ -91,27 +91,8 @@ const submit = async () => {
 .auth-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
   justify-content: center;
   margin-bottom: 22px;
-}
-
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-}
-
-.brand-name {
-  font-size: 20px;
-  font-weight: 800;
 }
 
 .auth-title {

@@ -56,8 +56,8 @@
       <!-- 侧边栏 -->
       <aside class="sidebar">
         <div class="side-card profile-card">
-          <div class="profile-avatar">X</div>
-          <div class="profile-name">XQuant</div>
+          <div class="profile-avatar">R</div>
+          <div class="profile-name">Ridge</div>
           <div class="profile-desc">一个记录技术与思考的个人空间</div>
         </div>
 
@@ -333,7 +333,7 @@ onMounted(async () => {
   height: 56px;
   margin: 0 auto 12px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: linear-gradient(135deg, #166534, #0f3d24);
   color: #fff;
   font-size: 26px;
   font-weight: 800;

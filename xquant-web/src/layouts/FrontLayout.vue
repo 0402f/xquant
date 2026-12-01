@@ -3,8 +3,7 @@
     <header class="site-header">
       <div class="xq-container header-inner">
         <router-link to="/" class="brand">
-          <span class="brand-mark">X</span>
-          <span class="brand-name">XQuant</span>
+          <BrandLogo />
         </router-link>
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
@@ -38,7 +37,7 @@
 
     <footer class="site-footer">
       <div class="xq-container">
-        <span>XQuant · 个人知识空间</span>
+        <span>Ridge · 在知识山脊上，持续前行</span>
         <span class="footer-divider">|</span>
         <span>Powered by Spring Boot + Vue 3</span>
       </div>
@@ -49,6 +48,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
 const router = useRouter()
@@ -87,26 +87,6 @@ const handleCommand = (command) => {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-}
-
-.brand-name {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
 }
 
 .nav {
