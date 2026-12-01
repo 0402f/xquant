@@ -1,0 +1,31 @@
+# ---------- Java / Maven ----------
+xquant-server/target/
+*.class
+*.jar
+!xquant-server/src/**
+
+# ---------- Node / 前端 ----------
+xquant-web/node_modules/
+xquant-web/dist/
+npm-debug.log*
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+
+# ---------- 系统 ----------
+.DS_Store
+Thumbs.db
+
+# ---------- 日志 / 临时产物 ----------
+*.log
+logs/
+tmp/
+
+# ---------- 运行产物 ----------
+uploads/
+
+# ---------- 真实密钥 / 本地环境变量 ----------
+.env
+.env.*

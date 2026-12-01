@@ -1,0 +1,21 @@
+# XQuant 后端 systemd 服务
+# 放置位置: /etc/systemd/system/xquant-server.service
+# 启用: systemctl daemon-reload && systemctl enable --now xquant-server
+
+[Unit]
+Description=XQuant Server (Spring Boot)
+After=network.target
+
+[Service]
+Type=simple
+User=xquant
+WorkingDirectory=/data/xquant/server
+# 敏感配置（数据库密码、JWT 密钥）放独立环境文件，权限 600
+EnvironmentFile=/etc/xquant/xquant.env
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /data/xquant/server/xquant-server.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

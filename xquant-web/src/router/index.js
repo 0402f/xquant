@@ -1,0 +1,51 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useUserStore } from '../stores/user'
+
+const routes = [
+  {
+    path: '/',
+    component: () => import('../layouts/FrontLayout.vue'),
+    children: [
+      { path: '', name: 'home', component: () => import('../views/front/Home.vue') },
+      { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') }
+    ]
+  },
+  { path: '/login', name: 'login', component: () => import('../views/Login.vue') },
+  { path: '/register', name: 'register', component: () => import('../views/Register.vue') },
+  {
+    path: '/admin',
+    component: () => import('../layouts/AdminLayout.vue'),
+    meta: { requiresAdmin: true },
+    children: [
+      { path: '', redirect: '/admin/dashboard' },
+      { path: 'dashboard', name: 'dashboard', component: () => import('../views/admin/Dashboard.vue') },
+      { path: 'articles', name: 'adminArticles', component: () => import('../views/admin/Articles.vue') },
+      { path: 'articles/edit/:id?', name: 'adminArticleEdit', component: () => import('../views/admin/ArticleEdit.vue') },
+      { path: 'categories', name: 'adminCategories', component: () => import('../views/admin/Categories.vue') },
+      { path: 'tags', name: 'adminTags', component: () => import('../views/admin/Tags.vue') },
+      { path: 'comments', name: 'adminComments', component: () => import('../views/admin/Comments.vue') },
+      { path: 'users', name: 'adminUsers', component: () => import('../views/admin/Users.vue') },
+      { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') }
+    ]
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to) => {
+  const store = useUserStore()
+  if (to.meta.requiresAdmin) {
+    if (!store.isLogin) {
+      return { path: '/login', query: { redirect: to.fullPath } }
+    }
+    if (!store.isAdmin) {
+      return { path: '/' }
+    }
+  }
+})
+
+export default router

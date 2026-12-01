@@ -1,0 +1,53 @@
+import request from './request'
+
+// ---------- 认证 ----------
+export const loginApi = (data) => request.post('/auth/login', data)
+export const registerApi = (data) => request.post('/auth/register', data)
+export const meApi = () => request.get('/auth/me')
+
+// ---------- 个人中心 ----------
+export const updateProfileApi = (data) => request.put('/users/me', data)
+export const updatePasswordApi = (data) => request.put('/users/me/password', data)
+
+// ---------- 博客前台 ----------
+export const getArticlesApi = (params) => request.get('/articles', { params })
+export const getArticleDetailApi = (id) => request.get(`/articles/${id}`)
+export const getCategoriesApi = () => request.get('/categories')
+export const getTagsApi = () => request.get('/tags')
+export const getCommentsApi = (articleId) => request.get(`/articles/${articleId}/comments`)
+export const addCommentApi = (articleId, data) => request.post(`/articles/${articleId}/comments`, data)
+
+// ---------- 管理后台：文章 ----------
+export const adminGetArticlesApi = (params) => request.get('/admin/articles', { params })
+export const adminGetArticleApi = (id) => request.get(`/admin/articles/${id}`)
+export const adminCreateArticleApi = (data) => request.post('/admin/articles', data)
+export const adminUpdateArticleApi = (id, data) => request.put(`/admin/articles/${id}`, data)
+export const adminUpdateArticleStatusApi = (id, params) => request.patch(`/admin/articles/${id}/status`, null, { params })
+export const adminDeleteArticleApi = (id) => request.delete(`/admin/articles/${id}`)
+
+// ---------- 管理后台：分类 / 标签 ----------
+export const adminGetCategoriesApi = () => request.get('/admin/categories')
+export const adminCreateCategoryApi = (data) => request.post('/admin/categories', data)
+export const adminUpdateCategoryApi = (id, data) => request.put(`/admin/categories/${id}`, data)
+export const adminDeleteCategoryApi = (id) => request.delete(`/admin/categories/${id}`)
+
+export const adminGetTagsApi = () => request.get('/admin/tags')
+export const adminCreateTagApi = (data) => request.post('/admin/tags', data)
+export const adminDeleteTagApi = (id) => request.delete(`/admin/tags/${id}`)
+
+// ---------- 管理后台：评论 / 用户 / 文件 / 看板 ----------
+export const adminGetCommentsApi = (params) => request.get('/admin/comments', { params })
+export const adminUpdateCommentStatusApi = (id, status) => request.patch(`/admin/comments/${id}/status`, null, { params: { status } })
+export const adminDeleteCommentApi = (id) => request.delete(`/admin/comments/${id}`)
+
+export const adminGetUsersApi = (params) => request.get('/admin/users', { params })
+export const adminUpdateUserStatusApi = (id, status) => request.patch(`/admin/users/${id}/status`, null, { params: { status } })
+
+export const uploadFileApi = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post('/files/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
+export const adminGetFilesApi = (params) => request.get('/admin/files', { params })
+
+export const adminGetDashboardApi = () => request.get('/admin/dashboard/stats')
