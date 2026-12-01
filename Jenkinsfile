@@ -26,8 +26,8 @@ pipeline {
     }
 
     environment {
-        DEPLOY_HOST = '<deploy-host>'   // TODO: 部署服务器地址
-        DEPLOY_USER = 'deploy'           // TODO: 部署服务器 SSH 用户
+        DEPLOY_HOST = '<deploy-host>'   // 部署服务器地址
+        DEPLOY_USER = 'dev'              // 部署服务器 SSH 用户
         SERVER_HOME = '/data/xquant/server'
         WEB_HOME    = '/data/xquant/web'
         UPLOAD_HOME = '/data/xquant/uploads'
