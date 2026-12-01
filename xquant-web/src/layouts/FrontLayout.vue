@@ -9,11 +9,13 @@
           <router-link to="/" class="nav-link">首页</router-link>
         </nav>
         <div class="user-area">
-          <el-button v-if="store.isAdmin" text @click="$router.push('/admin')">管理后台</el-button>
+          <el-button v-if="store.isAdmin" text class="admin-entry" @click="$router.push('/admin')">
+            管理后台
+          </el-button>
           <template v-if="store.isLogin">
             <el-dropdown @command="handleCommand">
               <span class="user-chip">
-                <el-avatar :size="28" :src="store.user?.avatar">{{ store.user?.nickname?.[0] || 'U' }}</el-avatar>
+                <el-avatar :size="26" :src="store.user?.avatar">{{ store.user?.nickname?.[0] || 'U' }}</el-avatar>
                 <span class="user-name">{{ store.user?.nickname || store.user?.username }}</span>
               </span>
               <template #dropdown>
@@ -24,8 +26,10 @@
             </el-dropdown>
           </template>
           <template v-else>
-            <el-button text @click="$router.push('/login')">登录</el-button>
-            <el-button type="primary" round size="small" @click="$router.push('/register')">注册</el-button>
+            <el-button text class="login-entry" @click="$router.push('/login')">登录</el-button>
+            <el-button type="primary" size="small" class="register-btn" @click="$router.push('/register')">
+              注册
+            </el-button>
           </template>
         </div>
       </div>
@@ -36,10 +40,13 @@
     </main>
 
     <footer class="site-footer">
-      <div class="xq-container">
-        <span>Ridge · 在知识山脊上，持续前行</span>
-        <span class="footer-divider">|</span>
-        <span>Powered by Spring Boot + Vue 3</span>
+      <div class="xq-container footer-inner">
+        <svg class="footer-ridge" width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
+          <path d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5" fill="none"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="footer-text">Ridge · 在知识山脊上，持续前行</div>
+        <div class="footer-sub">Powered by Spring Boot + Vue 3</div>
       </div>
     </footer>
   </div>
@@ -72,16 +79,16 @@ const handleCommand = (command) => {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--xq-border);
+  background: rgba(245, 241, 230, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--xq-line);
 }
 
 .header-inner {
-  height: 60px;
+  height: 64px;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 34px;
 }
 
 .brand {
@@ -92,27 +99,56 @@ const handleCommand = (command) => {
 .nav {
   flex: 1;
   display: flex;
-  gap: 8px;
+  gap: 24px;
 }
 
 .nav-link {
-  padding: 6px 14px;
-  border-radius: 8px;
-  color: var(--xq-text-secondary);
-  font-size: 14px;
-  transition: all 0.2s;
+  position: relative;
+  padding: 6px 2px;
+  color: var(--xq-ink-muted);
+  font-size: 14.5px;
+  letter-spacing: 0.06em;
+  transition: color 0.18s;
 }
 
-.nav-link:hover,
-.nav-link.router-link-exact-active {
+.nav-link:hover {
   color: var(--xq-primary);
-  background: #eef0ff;
+}
+
+.nav-link.router-link-exact-active {
+  color: var(--xq-ink);
+  font-weight: 600;
+}
+
+.nav-link.router-link-exact-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--xq-amber);
 }
 
 .user-area {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+}
+
+.admin-entry,
+.login-entry {
+  color: var(--xq-ink-muted);
+}
+
+.admin-entry:hover,
+.login-entry:hover {
+  color: var(--xq-primary);
+}
+
+.register-btn {
+  padding: 7px 16px;
+  letter-spacing: 0.14em;
 }
 
 .user-chip {
@@ -120,15 +156,20 @@ const handleCommand = (command) => {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  padding: 4px 10px 4px 4px;
+  padding: 4px 12px 4px 5px;
   border-radius: 999px;
-  border: 1px solid var(--xq-border);
-  background: #fff;
+  border: 1px solid var(--xq-line);
+  background: var(--xq-sheet);
+  transition: border-color 0.18s;
+}
+
+.user-chip:hover {
+  border-color: var(--xq-line-strong);
 }
 
 .user-name {
   font-size: 13px;
-  color: var(--xq-text);
+  color: var(--xq-ink);
   max-width: 110px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -140,15 +181,41 @@ const handleCommand = (command) => {
 }
 
 .site-footer {
-  border-top: 1px solid var(--xq-border);
-  padding: 22px 0;
-  color: var(--xq-text-secondary);
-  font-size: 13px;
-  text-align: center;
+  border-top: 1px solid var(--xq-line);
+  padding: 30px 0 34px;
+  color: var(--xq-ink-muted);
 }
 
-.footer-divider {
-  margin: 0 10px;
-  opacity: 0.4;
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer-ridge {
+  color: var(--xq-primary);
+  opacity: 0.65;
+}
+
+.footer-text {
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.footer-sub {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+
+@media (max-width: 640px) {
+  .header-inner {
+    gap: 18px;
+  }
+
+  .nav {
+    gap: 14px;
+  }
 }
 </style>

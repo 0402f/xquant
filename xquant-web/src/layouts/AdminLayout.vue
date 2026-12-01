@@ -5,7 +5,7 @@
         <BrandLogo :size="28" text="Ridge Admin" font-size="15px" />
       </div>
       <el-menu :default-active="activeMenu" router class="admin-menu" background-color="transparent"
-        text-color="#c3c9d9" active-text-color="#ffffff">
+        text-color="#a3b0a4" active-text-color="#fffdf7">
         <el-menu-item index="/admin/dashboard">
           <el-icon><DataLine /></el-icon><span>数据看板</span>
         </el-menu-item>
@@ -101,7 +101,7 @@ const handleCommand = (command) => {
 }
 
 .admin-aside {
-  background: #1e2233;
+  background: #101f17;
   display: flex;
   flex-direction: column;
 }
@@ -111,7 +111,7 @@ const handleCommand = (command) => {
   display: flex;
   align-items: center;
   padding: 0 20px;
-  color: #fff;
+  color: #f2efe4;
 }
 
 .admin-menu {
@@ -120,19 +120,23 @@ const handleCommand = (command) => {
 }
 
 .admin-menu .el-menu-item {
-  border-radius: 8px;
+  border-radius: 6px;
   margin-bottom: 4px;
   height: 44px;
 }
 
+.admin-menu .el-menu-item:hover {
+  background: rgba(255, 253, 247, 0.07);
+}
+
 .admin-menu .el-menu-item.is-active {
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: #1b4332;
 }
 
 .admin-header {
   height: 60px;
-  background: #fff;
-  border-bottom: 1px solid var(--xq-border);
+  background: var(--xq-sheet);
+  border-bottom: 1px solid var(--xq-line);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -162,5 +166,6 @@ const handleCommand = (command) => {
 
 .admin-main {
   padding: 20px;
+  background: var(--xq-paper);
 }
 </style>

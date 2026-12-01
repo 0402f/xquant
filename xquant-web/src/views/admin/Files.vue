@@ -74,9 +74,9 @@ onMounted(load)
 
 <style scoped>
 .page-card {
-  background: #fff;
+  background: var(--xq-sheet);
   border: 1px solid var(--xq-border);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 18px 20px;
 }
 
@@ -101,7 +101,7 @@ onMounted(load)
 
 .file-thumb {
   height: 120px;
-  background: #f3f4f8;
+  background: var(--xq-paper-deep);
   display: flex;
   align-items: center;
   justify-content: center;

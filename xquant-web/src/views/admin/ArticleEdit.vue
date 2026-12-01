@@ -63,9 +63,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { marked } from 'marked'
 import {
   adminCreateArticleApi,
@@ -96,6 +96,30 @@ const form = reactive({
   isTopBool: false
 })
 
+const snapshot = () => JSON.stringify({ ...form, tagIds: [...form.tagIds] })
+const initialSnapshot = ref(snapshot())
+const isDirty = computed(() => snapshot() !== initialSnapshot.value)
+
+onBeforeRouteLeave(async () => {
+  if (!isDirty.value) return true
+  try {
+    await ElMessageBox.confirm('当前修改尚未保存，离开后本次改动将丢失。', '有未保存的修改', {
+      confirmButtonText: '放弃修改并离开',
+      cancelButtonText: '留在此页',
+      type: 'warning'
+    })
+    return true
+  } catch {
+    return false
+  }
+})
+
+const handleBeforeUnload = (e) => {
+  if (!isDirty.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
 const articleId = computed(() => route.params.id || null)
 const renderedPreview = computed(() => marked.parse(form.content || '*暂无内容*'))
 
@@ -112,6 +136,7 @@ const loadArticle = async () => {
     form.categoryId = a.categoryId
     form.tagIds = data.tagIds || []
     form.isTopBool = a.isTop === 1
+    initialSnapshot.value = snapshot()
   } finally {
     loading.value = false
   }
@@ -158,6 +183,7 @@ const save = async (status) => {
     } else {
       await adminCreateArticleApi(payload)
     }
+    initialSnapshot.value = snapshot()
     ElMessage.success(status === 1 ? '已发布' : '已存为草稿')
     router.push('/admin/articles')
   } finally {
@@ -166,18 +192,23 @@ const save = async (status) => {
 }
 
 onMounted(async () => {
+  window.addEventListener('beforeunload', handleBeforeUnload)
   const [catList, tagList] = await Promise.all([adminGetCategoriesApi(), adminGetTagsApi()])
   categories.value = catList
   tags.value = tagList
   loadArticle()
 })
+
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', handleBeforeUnload)
+})
 </script>
 
 <style scoped>
 .edit-card {
-  background: #fff;
+  background: var(--xq-sheet);
   border: 1px solid var(--xq-border);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 18px 24px 28px;
   max-width: 980px;
   margin: 0 auto;
@@ -245,6 +276,6 @@ onMounted(async () => {
   border-radius: 8px;
   padding: 16px 20px;
   min-height: 380px;
-  background: #fafbfe;
+  background: var(--xq-paper);
 }
 </style>

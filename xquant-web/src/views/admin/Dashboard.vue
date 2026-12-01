@@ -32,37 +32,37 @@ let lineChart = null
 let pieChart = null
 
 const statCards = computed(() => [
-  { label: '已发布文章', value: stats.value.articleCount ?? 0, color: '#4f46e5' },
-  { label: '草稿', value: stats.value.draftCount ?? 0, color: '#f59e0b' },
-  { label: '已通过评论', value: stats.value.commentCount ?? 0, color: '#10b981' },
-  { label: '用户数', value: stats.value.userCount ?? 0, color: '#0ea5e9' },
-  { label: '总浏览量', value: stats.value.totalViews ?? 0, color: '#ef4444' }
+  { label: '已发布文章', value: stats.value.articleCount ?? 0, color: 'var(--xq-ink)' },
+  { label: '草稿', value: stats.value.draftCount ?? 0, color: 'var(--xq-amber)' },
+  { label: '已通过评论', value: stats.value.commentCount ?? 0, color: 'var(--xq-ink)' },
+  { label: '用户数', value: stats.value.userCount ?? 0, color: 'var(--xq-ink)' },
+  { label: '总浏览量', value: stats.value.totalViews ?? 0, color: 'var(--xq-ink)' }
 ])
 
 const renderLine = (trend) => {
   lineChart = echarts.init(lineRef.value)
   lineChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: { data: ['发布文章', '评论'] },
+    legend: { data: ['发布文章', '评论'], textStyle: { color: '#414d45' } },
     grid: { left: 40, right: 20, top: 50, bottom: 30 },
-    xAxis: { type: 'category', data: trend?.dates || [] },
-    yAxis: { type: 'value', minInterval: 1 },
+    xAxis: { type: 'category', data: trend?.dates || [], axisLine: { lineStyle: { color: '#c9c1ab' } }, axisLabel: { color: '#5f685e' } },
+    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#5f685e' }, splitLine: { lineStyle: { color: '#efe9da' } } },
     series: [
       {
         name: '发布文章',
         type: 'line',
         smooth: true,
         data: trend?.articles || [],
-        areaStyle: { opacity: 0.12 },
-        itemStyle: { color: '#4f46e5' }
+        areaStyle: { opacity: 0.1 },
+        itemStyle: { color: '#14532d' }
       },
       {
         name: '评论',
         type: 'line',
         smooth: true,
         data: trend?.comments || [],
-        areaStyle: { opacity: 0.12 },
-        itemStyle: { color: '#10b981' }
+        areaStyle: { opacity: 0.1 },
+        itemStyle: { color: '#b45309' }
       }
     ]
   })
@@ -72,16 +72,16 @@ const renderPie = (dist) => {
   pieChart = echarts.init(pieRef.value)
   pieChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} 篇（{d}%）' },
-    legend: { bottom: 0 },
+    legend: { bottom: 0, textStyle: { color: '#414d45' } },
     series: [
       {
         type: 'pie',
         radius: ['42%', '68%'],
         center: ['50%', '45%'],
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderRadius: 4, borderColor: '#fffdf7', borderWidth: 2 },
         label: { show: false },
         data: (dist || []).map((item) => ({ name: item.name, value: Number(item.cnt) })),
-        color: ['#6366f1', '#8b5cf6', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444']
+        color: ['#14532d', '#4d7c0f', '#0f766e', '#b45309', '#c2410c', '#6c7368']
       }
     ]
   })
@@ -115,21 +115,22 @@ onBeforeUnmount(() => {
 }
 
 .stat-card {
-  background: #fff;
-  border: 1px solid var(--xq-border);
-  border-radius: 14px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line);
+  border-radius: 10px;
   padding: 18px 20px;
 }
 
 .stat-label {
   font-size: 13px;
-  color: var(--xq-text-secondary);
+  color: var(--xq-ink-muted);
   margin-bottom: 10px;
 }
 
 .stat-value {
   font-size: 28px;
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .chart-row {
@@ -140,9 +141,9 @@ onBeforeUnmount(() => {
 }
 
 .chart-card {
-  background: #fff;
-  border: 1px solid var(--xq-border);
-  border-radius: 14px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line);
+  border-radius: 10px;
   padding: 18px 20px;
 }
 

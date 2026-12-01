@@ -1,5 +1,10 @@
 <template>
   <div class="auth-page">
+    <svg class="auth-ridge" viewBox="0 0 900 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path d="M0 228 L140 96 L248 178 L370 42 L492 168 L610 74 L740 204 L900 88"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="370" cy="42" r="5" fill="#b45309" opacity="0.55" />
+    </svg>
     <div class="auth-card">
       <div class="auth-brand">
         <BrandLogo :size="34" font-size="20px" />
@@ -20,7 +25,7 @@
       </el-form>
 
       <div class="auth-footer">
-        还没有账号？
+        <span>还没有账号？</span>
         <router-link to="/register" class="auth-link">立即注册</router-link>
         <router-link to="/" class="auth-link back-link">返回首页</router-link>
       </div>
@@ -60,62 +65,110 @@ const submit = async () => {
 
 <style scoped>
 .auth-page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(160deg, #1e1b4b 0%, #4338ca 55%, #7c3aed 100%);
-  padding: 20px;
+  background: var(--xq-paper);
+  padding: 24px;
+  overflow: hidden;
+}
+
+.auth-ridge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 240px;
+  color: var(--xq-primary);
+  opacity: 0.08;
+  pointer-events: none;
 }
 
 .auth-card {
-  width: 380px;
-  background: #fff;
-  border-radius: 18px;
-  padding: 38px 34px 28px;
-  box-shadow: 0 24px 60px rgba(15, 15, 60, 0.35);
+  position: relative;
+  width: 384px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line);
+  border-radius: 12px;
+  padding: 40px 36px 30px;
+  box-shadow: 0 22px 48px rgba(32, 42, 36, 0.1);
 }
 
 .auth-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 24px;
 }
 
 .auth-title {
   text-align: center;
-  margin: 0 0 6px;
-  font-size: 22px;
+  margin: 0 0 8px;
+  font-family: var(--xq-serif);
+  font-size: 27px;
+  font-weight: 700;
+  color: var(--xq-ink);
 }
 
 .auth-subtitle {
   text-align: center;
-  color: var(--xq-text-secondary);
+  color: var(--xq-ink-muted);
   font-size: 13.5px;
-  margin: 0 0 26px;
+  letter-spacing: 0.04em;
+  margin: 0 0 28px;
+}
+
+.auth-card :deep(.el-input__wrapper) {
+  height: 44px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line-strong);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.auth-card :deep(.el-input__wrapper.is-focus) {
+  border-color: var(--xq-primary);
+  box-shadow: 0 0 0 1px rgba(20, 83, 45, 0.18);
 }
 
 .auth-btn {
   width: 100%;
+  height: 44px;
   margin-top: 4px;
+  font-size: 15px;
+  letter-spacing: 0.3em;
 }
 
 .auth-footer {
-  margin-top: 22px;
+  margin-top: 24px;
   text-align: center;
   font-size: 13.5px;
-  color: var(--xq-text-secondary);
+  color: var(--xq-ink-muted);
 }
 
 .auth-link {
+  margin-left: 6px;
   color: var(--xq-primary);
   font-weight: 600;
+  border-bottom: 1px solid rgba(20, 83, 45, 0.35);
+}
+
+.auth-link:hover {
+  border-bottom-color: var(--xq-primary);
 }
 
 .back-link {
-  margin-left: 16px;
-  color: var(--xq-text-secondary);
+  margin-left: 18px;
+  color: var(--xq-ink-muted);
   font-weight: 400;
+  border-bottom-color: transparent;
+}
+
+.back-link:hover {
+  color: var(--xq-primary);
+  border-bottom-color: transparent;
 }
 </style>

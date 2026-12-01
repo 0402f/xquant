@@ -102,9 +102,9 @@ onMounted(load)
 
 <style scoped>
 .page-card {
-  background: #fff;
+  background: var(--xq-sheet);
   border: 1px solid var(--xq-border);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 18px 20px;
 }
 

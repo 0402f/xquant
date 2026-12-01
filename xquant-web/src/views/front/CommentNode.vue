@@ -28,10 +28,18 @@ const formatTime = (time) => (time ? dayjs(time).format('YYYY-MM-DD HH:mm') : ''
 </script>
 
 <style scoped>
+.comment-node {
+  border-bottom: 1px solid var(--xq-line);
+}
+
+.comment-node:last-child {
+  border-bottom: none;
+}
+
 .comment-main {
   display: flex;
   gap: 12px;
-  padding: 14px 0;
+  padding: 18px 0;
 }
 
 .comment-body {
@@ -49,29 +57,37 @@ const formatTime = (time) => (time ? dayjs(time).format('YYYY-MM-DD HH:mm') : ''
 .comment-name {
   font-size: 13.5px;
   font-weight: 600;
+  color: var(--xq-ink);
 }
 
 .comment-time {
   font-size: 12px;
-  color: var(--xq-text-secondary);
+  color: var(--xq-ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .comment-content {
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--xq-ink-soft);
   word-break: break-word;
 }
 
 .reply-btn {
   padding: 0;
-  margin-top: 4px;
+  margin-top: 6px;
+  height: auto;
   font-size: 12.5px;
   color: var(--xq-primary);
 }
 
+.reply-btn:hover {
+  color: var(--xq-primary-deep);
+}
+
 .comment-children {
   margin-left: 44px;
-  border-left: 2px solid var(--xq-border);
-  padding-left: 14px;
+  border-left: 1px solid var(--xq-line);
+  padding-left: 16px;
 }
 </style>
