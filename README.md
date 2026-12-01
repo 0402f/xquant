@@ -40,7 +40,7 @@ cd xquant-web && npm install && npm run dev
 访问 <http://localhost:5173>，后台 <http://localhost:5173/admin>
 
 - 初始管理员：`admin / XQuant@Init2026`（首次登录后请立即修改）
-- 上传文件目录（开发）：`D:/xquant/uploads`
+- 文件存储：阿里云 OSS，本地开发需设置环境变量 `ALIYUN_OSS_AK` / `ALIYUN_OSS_SK`（新开终端生效）
 
 ## 版本发布流程
 
@@ -65,7 +65,7 @@ cd xquant-web && npm install && npm run dev
 
 ```bash
 useradd -r -m -d /data/xquant xquant
-mkdir -p /data/xquant/{server,web,uploads,logs} /etc/xquant
+mkdir -p /data/xquant/{server,web,logs} /etc/xquant
 chown -R xquant:xquant /data/xquant
 
 # 应用数据库（本机 MySQL 或独立 MySQL 均可，改 deploy/xquant.env 对应配置）
@@ -74,7 +74,7 @@ mysql -u root -p < deploy/sql/01_create_database.sql
 # systemd 服务与环境变量
 cp deploy/systemd/xquant-server.service /etc/systemd/system/
 cp deploy/xquant.env.example /etc/xquant/xquant.env
-vi /etc/xquant/xquant.env        # 填真实 DB 密码与 JWT_SECRET
+vi /etc/xquant/xquant.env        # 填真实 DB 密码、JWT_SECRET 与 ALIYUN_OSS_AK/SK
 chmod 600 /etc/xquant/xquant.env
 systemctl daemon-reload && systemctl enable xquant-server
 

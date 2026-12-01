@@ -33,5 +33,12 @@ xquant:
   jwt:
     secret: ${JWT_SECRET:change-me-in-production-0123456789abcdef}
     expire-days: 7
-  upload:
-    dir: ${UPLOAD_DIR:D:/xquant/uploads}
+
+aliyun:
+  oss:
+    access-key-id: ${ALIYUN_OSS_AK:}
+    access-key-secret: ${ALIYUN_OSS_SK:}
+    bucket-name: ${ALIYUN_OSS_BUCKET:xquantx}
+    endpoint: ${ALIYUN_OSS_ENDPOINT:oss-cn-hangzhou.aliyuncs.com}
+    # 可选：绑定 CDN / 自定义域名后填写，留空则用官方域名
+    domain: ${ALIYUN_OSS_DOMAIN:}
