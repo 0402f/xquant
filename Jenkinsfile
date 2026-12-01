@@ -177,6 +177,7 @@ pipeline {
                             echo "$NEW_TAG"
                         ''', returnStdout: true).trim()
                         env.GIT_FULL_SHA = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                        currentBuild.description = "release ${env.RELEASE_TAG}"
                         echo "本次发布版本号: ${env.RELEASE_TAG} (commit ${env.GIT_FULL_SHA})"
                     }
                 }
@@ -223,6 +224,7 @@ EOF
                         echo "归档完成: ${DEPLOY_HOST}:${RELEASE_HOME}/${RELEASE_TAG}/"
                     '''
                 }
+                archiveArtifacts artifacts: 'release-out/**', fingerprint: true
             }
         }
 
