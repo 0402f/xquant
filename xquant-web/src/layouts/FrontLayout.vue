@@ -1,6 +1,6 @@
 <template>
   <div class="front-layout">
-    <header class="site-header">
+    <header class="site-header" :class="headerClass" :style="headerStyle">
       <div class="xq-container header-inner">
         <router-link to="/" class="brand">
           <BrandLogo />
@@ -54,15 +54,43 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { themeState, loadTheme } from '../stores/theme'
 import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
+
+function hexLuminance(hex) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '')
+  if (!m) return 0
+  const n = parseInt(m[1], 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const isLightText = computed(() => {
+  if (themeState.navStyle === 'glass') return true
+  if (themeState.navStyle === 'custom') return hexLuminance(themeState.navColor) < 0.45
+  return false
+})
+const headerClass = computed(() => [
+  themeState.navStyle === 'glass' ? 'nav-glass' : '',
+  themeState.navStyle === 'custom' ? 'nav-custom' : '',
+  isLightText.value ? 'nav-light' : ''
+])
+const headerStyle = computed(() =>
+  themeState.navStyle === 'custom' ? { background: themeState.navColor } : {}
+)
+
+onMounted(loadTheme)
 
 const handleCommand = (command) => {
   if (command === 'logout') {
@@ -86,6 +114,57 @@ const handleCommand = (command) => {
   background: rgba(245, 241, 230, 0.9);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--xq-line);
+  transition: background 0.22s, border-color 0.22s;
+}
+
+.site-header.nav-glass {
+  background: rgba(14, 22, 17, 0.62);
+  border-bottom-color: rgba(255, 253, 247, 0.14);
+  backdrop-filter: blur(14px);
+}
+
+.site-header.nav-light {
+  color: var(--xq-sheet);
+}
+
+.nav-light .brand {
+  color: var(--xq-sheet);
+}
+
+.nav-light .nav-link {
+  color: rgba(255, 253, 247, 0.72);
+}
+
+.nav-light .nav-link:hover {
+  color: var(--xq-sheet);
+}
+
+.nav-light .nav-link.router-link-exact-active,
+.nav-light .nav-link.is-active {
+  color: var(--xq-sheet);
+}
+
+.nav-light .admin-entry,
+.nav-light .login-entry {
+  color: rgba(255, 253, 247, 0.78);
+}
+
+.nav-light .admin-entry:hover,
+.nav-light .login-entry:hover {
+  color: var(--xq-sheet);
+}
+
+.nav-light .user-chip {
+  background: rgba(255, 253, 247, 0.08);
+  border-color: rgba(255, 253, 247, 0.3);
+}
+
+.nav-light .user-chip:hover {
+  border-color: rgba(255, 253, 247, 0.55);
+}
+
+.nav-light .user-name {
+  color: var(--xq-sheet);
 }
 
 .header-inner {

@@ -77,6 +77,42 @@
         </el-form-item>
       </el-form>
     </div>
+
+    <div class="settings-card theme-card">
+      <div class="card-head">
+        <h3 class="card-title">导航栏主题</h3>
+        <p class="card-sub">前台顶部导航的配色：米纸默认可弱化存在感，深色玻璃适合深色封面，也可自定义颜色</p>
+      </div>
+
+      <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">
+        <BrandLogo :size="22" font-size="14px" />
+        <span class="nav-mini-links">
+          <span class="on">首页</span>
+          <span>博客</span>
+        </span>
+        <span class="nav-mini-user">登录 / 注册</span>
+      </div>
+      <p class="preview-hint">实时预览，保存后全站导航一致</p>
+
+      <el-form label-width="90px">
+        <el-form-item label="导航样式">
+          <el-radio-group v-model="theme.navStyle">
+            <el-radio-button value="paper">米纸</el-radio-button>
+            <el-radio-button value="glass">深色玻璃</el-radio-button>
+            <el-radio-button value="custom">自定义颜色</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item v-if="theme.navStyle === 'custom'" label="导航颜色">
+          <el-color-picker v-model="theme.navColor" :predefine="presetColors" />
+          <span class="hint">当前：{{ theme.navColor }}（深色自动配白字）</span>
+        </el-form-item>
+
+        <el-form-item>
+          <el-button type="primary" :loading="savingTheme" @click="saveTheme">保存主题</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
   </div>
 </template>
 
@@ -84,18 +120,49 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { adminGetHeroSettingApi, adminSaveHeroSettingApi, uploadFileApi } from '../../api'
+import BrandLogo from '../../components/BrandLogo.vue'
+import {
+  adminGetHeroSettingApi, adminGetThemeSettingApi,
+  adminSaveHeroSettingApi, adminSaveThemeSettingApi, uploadFileApi
+} from '../../api'
+import { applyTheme } from '../../stores/theme'
 
 const router = useRouter()
 
 const loading = ref(false)
 const saving = ref(false)
+const savingTheme = ref(false)
 const uploadingImage = ref(false)
 const uploadingVideo = ref(false)
 
 const hero = reactive({ type: 'default', color: '#14532d', imageUrl: '', videoUrl: '' })
+const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
 
 const presetColors = ['#14532d', '#0f766e', '#1e3a2f', '#365314', '#9a3412', '#1e293b', '#0f172a']
+
+function hexLuminance(hex) {
+  const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '')
+  if (!m) return 1
+  const n = parseInt(m[1], 16)
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+const navMiniLight = computed(() => {
+  if (theme.navStyle === 'glass') return true
+  if (theme.navStyle === 'custom') return hexLuminance(theme.navColor) < 0.45
+  return false
+})
+const navMiniClass = computed(() => [
+  theme.navStyle === 'glass' ? 'mini-glass' : '',
+  navMiniLight.value ? 'mini-light' : ''
+])
+const navMiniStyle = computed(() =>
+  theme.navStyle === 'custom' ? { background: theme.navColor } : {}
+)
 
 const miniBand = computed(() =>
   (hero.type === 'video' && !!hero.videoUrl) ||
@@ -118,6 +185,25 @@ const load = async () => {
     Object.assign(hero, await adminGetHeroSettingApi())
   } finally {
     loading.value = false
+  }
+}
+
+const loadThemeSetting = async () => {
+  try {
+    Object.assign(theme, await adminGetThemeSettingApi())
+  } catch (e) {
+    // 读取失败时保持默认米纸导航
+  }
+}
+
+const saveTheme = async () => {
+  savingTheme.value = true
+  try {
+    const saved = await adminSaveThemeSettingApi({ ...theme })
+    applyTheme(saved)
+    ElMessage.success('导航主题已保存')
+  } finally {
+    savingTheme.value = false
   }
 }
 
@@ -165,7 +251,10 @@ const preview = () => {
   router.push('/')
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadThemeSetting()
+})
 </script>
 
 <style scoped>
@@ -330,4 +419,63 @@ onMounted(load)
   border: 1px solid var(--xq-border);
   background: #000;
 }
+
+/* 导航主题 */
+.theme-card {
+  margin-top: 18px;
+}
+
+.nav-mini {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 58px;
+  padding: 0 18px;
+  border: 1px solid var(--xq-line);
+  border-radius: 8px;
+  background: rgba(245, 241, 230, 0.9);
+  color: var(--xq-ink);
+  overflow: hidden;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.nav-mini-links {
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+  color: var(--xq-ink-muted);
+}
+
+.nav-mini-links .on {
+  color: var(--xq-ink);
+  font-weight: 600;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--xq-amber);
+}
+
+.nav-mini-user {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--xq-ink-muted);
+}
+
+.nav-mini.mini-glass {
+  background: rgba(14, 22, 17, 0.62);
+  border-color: rgba(255, 253, 247, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.nav-mini.mini-light {
+  color: var(--xq-sheet);
+}
+
+.nav-mini.mini-light .nav-mini-links,
+.nav-mini.mini-light .nav-mini-user {
+  color: rgba(255, 253, 247, 0.75);
+}
+
+.nav-mini.mini-light .nav-mini-links .on {
+  color: var(--xq-sheet);
+}
+
 </style>

@@ -7,6 +7,7 @@ import com.xquant.entity.SiteSetting;
 import com.xquant.mapper.SiteSettingMapper;
 import com.xquant.service.SiteSettingService;
 import com.xquant.vo.HeroSettingVO;
+import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -19,7 +20,9 @@ import java.util.regex.Pattern;
 public class SiteSettingServiceImpl implements SiteSettingService {
 
     private static final String HERO_KEY = "hero";
+    private static final String THEME_KEY = "theme";
     private static final Set<String> HERO_TYPES = Set.of("default", "color", "image", "video");
+    private static final Set<String> NAV_STYLES = Set.of("paper", "glass", "custom");
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
     private final SiteSettingMapper siteSettingMapper;
@@ -40,23 +43,52 @@ public class SiteSettingServiceImpl implements SiteSettingService {
     @Override
     public HeroSettingVO saveHero(HeroSettingVO vo) {
         validate(vo);
-        String json = JSONUtil.toJsonStr(vo);
-        SiteSetting setting = selectByKey(HERO_KEY);
-        if (setting == null) {
-            setting = new SiteSetting();
-            setting.setSettingKey(HERO_KEY);
-            setting.setSettingValue(json);
-            siteSettingMapper.insert(setting);
-        } else {
-            setting.setSettingValue(json);
-            siteSettingMapper.updateById(setting);
+        upsert(HERO_KEY, JSONUtil.toJsonStr(vo));
+        return vo;
+    }
+
+    @Override
+    public ThemeSettingVO getTheme() {
+        SiteSetting setting = selectByKey(THEME_KEY);
+        if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
+            return new ThemeSettingVO();
         }
+        try {
+            return JSONUtil.toBean(setting.getSettingValue(), ThemeSettingVO.class);
+        } catch (RuntimeException e) {
+            return new ThemeSettingVO();
+        }
+    }
+
+    @Override
+    public ThemeSettingVO saveTheme(ThemeSettingVO vo) {
+        if (vo.getNavStyle() == null || !NAV_STYLES.contains(vo.getNavStyle())) {
+            throw new BizException(400, "不支持的导航栏样式");
+        }
+        if ("custom".equals(vo.getNavStyle())
+                && (!StringUtils.hasText(vo.getNavColor()) || !HEX_COLOR.matcher(vo.getNavColor()).matches())) {
+            throw new BizException(400, "导航颜色格式应为 #RRGGBB");
+        }
+        upsert(THEME_KEY, JSONUtil.toJsonStr(vo));
         return vo;
     }
 
     private SiteSetting selectByKey(String key) {
         return siteSettingMapper.selectOne(new LambdaQueryWrapper<SiteSetting>()
                 .eq(SiteSetting::getSettingKey, key));
+    }
+
+    private void upsert(String key, String json) {
+        SiteSetting setting = selectByKey(key);
+        if (setting == null) {
+            setting = new SiteSetting();
+            setting.setSettingKey(key);
+            setting.setSettingValue(json);
+            siteSettingMapper.insert(setting);
+        } else {
+            setting.setSettingValue(json);
+            siteSettingMapper.updateById(setting);
+        }
     }
 
     private void validate(HeroSettingVO vo) {

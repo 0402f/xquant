@@ -3,6 +3,7 @@ package com.xquant.controller.admin;
 import com.xquant.common.result.R;
 import com.xquant.service.SiteSettingService;
 import com.xquant.vo.HeroSettingVO;
+import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,5 +26,15 @@ public class AdminSettingController {
     @PutMapping("/hero")
     public R<HeroSettingVO> saveHero(@RequestBody HeroSettingVO vo) {
         return R.ok(siteSettingService.saveHero(vo));
+    }
+
+    @GetMapping("/theme")
+    public R<ThemeSettingVO> getTheme() {
+        return R.ok(siteSettingService.getTheme());
+    }
+
+    @PutMapping("/theme")
+    public R<ThemeSettingVO> saveTheme(@RequestBody ThemeSettingVO vo) {
+        return R.ok(siteSettingService.saveTheme(vo));
     }
 }

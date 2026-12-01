@@ -3,6 +3,7 @@ package com.xquant.controller;
 import com.xquant.common.result.R;
 import com.xquant.service.SiteSettingService;
 import com.xquant.vo.HeroSettingVO;
+import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,5 +19,10 @@ public class SettingController {
     @GetMapping("/settings/hero")
     public R<HeroSettingVO> getHero() {
         return R.ok(siteSettingService.getHero());
+    }
+
+    @GetMapping("/settings/theme")
+    public R<ThemeSettingVO> getTheme() {
+        return R.ok(siteSettingService.getTheme());
     }
 }

@@ -41,7 +41,7 @@ onMounted(async () => {
 <style scoped>
 .landing {
   position: relative;
-  height: calc(100vh - 64px);
+  height: calc(100vh - 65px);
   min-height: 480px;
   overflow: hidden;
   background: var(--xq-paper-deep) center / cover no-repeat;
