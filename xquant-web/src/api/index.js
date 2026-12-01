@@ -52,3 +52,8 @@ export const uploadFileApi = (file, module = 'common') => {
 export const adminGetFilesApi = (params) => request.get('/admin/files', { params })
 
 export const adminGetDashboardApi = () => request.get('/admin/dashboard/stats')
+
+// ---------- 站点设置 ----------
+export const getHeroSettingApi = () => request.get('/settings/hero')
+export const adminGetHeroSettingApi = () => request.get('/admin/settings/hero')
+export const adminSaveHeroSettingApi = (data) => request.put('/admin/settings/hero', data)

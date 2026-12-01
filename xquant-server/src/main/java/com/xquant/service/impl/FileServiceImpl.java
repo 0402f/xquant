@@ -27,10 +27,15 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class FileServiceImpl implements FileService {
 
-    private static final Set<String> ALLOWED_EXT = Set.of("jpg", "jpeg", "png", "gif", "webp", "svg");
+    private static final Set<String> IMAGE_EXT = Set.of("jpg", "jpeg", "png", "gif", "webp", "svg");
+
+    private static final Set<String> VIDEO_EXT = Set.of("mp4", "webm");
 
     /** 允许的业务模块目录（OSS key 前缀），防止路径注入 */
-    private static final Set<String> ALLOWED_MODULE = Set.of("article", "avatar", "place", "file", "common");
+    private static final Set<String> ALLOWED_MODULE = Set.of("article", "avatar", "hero", "place", "file", "common");
+
+    /** 允许上传视频的模块（首页 Hero 背景视频） */
+    private static final Set<String> VIDEO_MODULE = Set.of("hero");
 
     private final FileRecordMapper fileRecordMapper;
     private final OssProperties ossProperties;
@@ -51,11 +56,19 @@ public class FileServiceImpl implements FileService {
         String originalName = StringUtils.hasText(file.getOriginalFilename())
                 ? file.getOriginalFilename() : "file";
         String ext = StringUtils.getFilenameExtension(originalName);
-        if (ext == null || !ALLOWED_EXT.contains(ext.toLowerCase())) {
-            throw new BizException(400, "仅支持图片格式：jpg/jpeg/png/gif/webp/svg");
+        if (ext == null) {
+            throw new BizException(400, "不支持的文件格式");
+        }
+        String extLower = ext.toLowerCase();
+        boolean isImage = IMAGE_EXT.contains(extLower);
+        boolean isVideo = VIDEO_EXT.contains(extLower) && VIDEO_MODULE.contains(module);
+        if (!isImage && !isVideo) {
+            throw new BizException(400, VIDEO_MODULE.contains(module)
+                    ? "仅支持图片（jpg/jpeg/png/gif/webp/svg）或视频（mp4/webm）格式"
+                    : "仅支持图片格式：jpg/jpeg/png/gif/webp/svg");
         }
         String objectKey = "xquant/" + module + "/" + DateUtil.format(new Date(), "yyyy/MM")
-                + "/" + IdUtil.fastSimpleUUID() + "." + ext.toLowerCase();
+                + "/" + IdUtil.fastSimpleUUID() + "." + extLower;
 
         ObjectMetadata metadata = new ObjectMetadata();
         metadata.setContentType(file.getContentType());

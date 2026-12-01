@@ -27,6 +27,9 @@
         <el-menu-item index="/admin/files">
           <el-icon><Picture /></el-icon><span>文件管理</span>
         </el-menu-item>
+        <el-menu-item index="/admin/settings">
+          <el-icon><Setting /></el-icon><span>站点设置</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -58,7 +61,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { DataLine, Document, FolderOpened, PriceTag, ChatDotRound, User, Picture } from '@element-plus/icons-vue'
+import { DataLine, Document, FolderOpened, PriceTag, ChatDotRound, User, Picture, Setting } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import BrandLogo from '../components/BrandLogo.vue'
 
@@ -74,7 +77,8 @@ const titles = {
   adminTags: '标签管理',
   adminComments: '评论管理',
   adminUsers: '用户管理',
-  adminFiles: '文件管理'
+  adminFiles: '文件管理',
+  adminSettings: '站点设置'
 }
 
 const pageTitle = computed(() => titles[route.name] || '管理后台')

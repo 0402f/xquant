@@ -25,7 +25,8 @@ const routes = [
       { path: 'tags', name: 'adminTags', component: () => import('../views/admin/Tags.vue') },
       { path: 'comments', name: 'adminComments', component: () => import('../views/admin/Comments.vue') },
       { path: 'users', name: 'adminUsers', component: () => import('../views/admin/Users.vue') },
-      { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') }
+      { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') },
+      { path: 'settings', name: 'adminSettings', component: () => import('../views/admin/Settings.vue') }
     ]
   },
   { path: '/:pathMatch(.*)*', redirect: '/' }

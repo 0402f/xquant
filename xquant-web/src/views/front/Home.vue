@@ -1,7 +1,9 @@
 <template>
   <div class="home">
     <!-- Hero -->
-    <section class="hero">
+    <section class="hero" :style="heroStyle">
+      <video v-if="isHeroVideo" class="hero-media" :src="hero.videoUrl" autoplay muted loop playsinline></video>
+      <div v-if="isHeroMedia" class="hero-mask"></div>
       <div class="hero-inner xq-container">
         <h1 class="hero-title">记录技术与思考</h1>
         <p class="hero-subtitle">文章 · 笔记 · 量化探索</p>
@@ -89,10 +91,10 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { Search, View } from '@element-plus/icons-vue'
-import { getArticlesApi, getCategoriesApi, getTagsApi } from '../../api'
+import { getArticlesApi, getCategoriesApi, getHeroSettingApi, getTagsApi } from '../../api'
 
 const loading = ref(true)
 const articles = ref([])
@@ -101,6 +103,15 @@ const tags = ref([])
 const total = ref(0)
 const keyword = ref('')
 const query = reactive({ page: 1, size: 6, categoryId: null, tagId: null })
+
+const hero = reactive({ type: 'default', color: '', imageUrl: '', videoUrl: '' })
+const isHeroVideo = computed(() => hero.type === 'video' && !!hero.videoUrl)
+const isHeroMedia = computed(() => (hero.type === 'image' && !!hero.imageUrl) || isHeroVideo.value)
+const heroStyle = computed(() => {
+  if (hero.type === 'color' && hero.color) return { background: hero.color }
+  if (hero.type === 'image' && hero.imageUrl) return { backgroundImage: `url("${hero.imageUrl}")` }
+  return {}
+})
 
 const coverGradients = [
   'linear-gradient(135deg, #6366f1, #8b5cf6)',
@@ -157,7 +168,16 @@ const changePage = (page) => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const loadHero = async () => {
+  try {
+    Object.assign(hero, await getHeroSettingApi())
+  } catch (e) {
+    // 接口异常时保持默认渐变背景
+  }
+}
+
 onMounted(async () => {
+  loadHero()
   load()
   const [catList, tagList] = await Promise.all([getCategoriesApi(), getTagsApi()])
   categories.value = catList
@@ -167,11 +187,31 @@ onMounted(async () => {
 
 <style scoped>
 .hero {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(160deg, #1e1b4b 0%, #4338ca 55%, #7c3aed 100%);
+  background-size: cover;
+  background-position: center;
   padding: 64px 0 72px;
 }
 
+.hero-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+}
+
 .hero-inner {
+  position: relative;
+  z-index: 1;
   text-align: center;
   color: #fff;
 }

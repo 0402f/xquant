@@ -1,0 +1,84 @@
+package com.xquant.service.impl;
+
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.xquant.common.exception.BizException;
+import com.xquant.entity.SiteSetting;
+import com.xquant.mapper.SiteSettingMapper;
+import com.xquant.service.SiteSettingService;
+import com.xquant.vo.HeroSettingVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.util.Set;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+public class SiteSettingServiceImpl implements SiteSettingService {
+
+    private static final String HERO_KEY = "hero";
+    private static final Set<String> HERO_TYPES = Set.of("default", "color", "image", "video");
+    private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
+
+    private final SiteSettingMapper siteSettingMapper;
+
+    @Override
+    public HeroSettingVO getHero() {
+        SiteSetting setting = selectByKey(HERO_KEY);
+        if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
+            return new HeroSettingVO();
+        }
+        try {
+            return JSONUtil.toBean(setting.getSettingValue(), HeroSettingVO.class);
+        } catch (RuntimeException e) {
+            return new HeroSettingVO();
+        }
+    }
+
+    @Override
+    public HeroSettingVO saveHero(HeroSettingVO vo) {
+        validate(vo);
+        String json = JSONUtil.toJsonStr(vo);
+        SiteSetting setting = selectByKey(HERO_KEY);
+        if (setting == null) {
+            setting = new SiteSetting();
+            setting.setSettingKey(HERO_KEY);
+            setting.setSettingValue(json);
+            siteSettingMapper.insert(setting);
+        } else {
+            setting.setSettingValue(json);
+            siteSettingMapper.updateById(setting);
+        }
+        return vo;
+    }
+
+    private SiteSetting selectByKey(String key) {
+        return siteSettingMapper.selectOne(new LambdaQueryWrapper<SiteSetting>()
+                .eq(SiteSetting::getSettingKey, key));
+    }
+
+    private void validate(HeroSettingVO vo) {
+        if (vo.getType() == null || !HERO_TYPES.contains(vo.getType())) {
+            throw new BizException(400, "不支持的背景类型");
+        }
+        switch (vo.getType()) {
+            case "color" -> {
+                if (!StringUtils.hasText(vo.getColor()) || !HEX_COLOR.matcher(vo.getColor()).matches()) {
+                    throw new BizException(400, "背景颜色格式应为 #RRGGBB");
+                }
+            }
+            case "image" -> requireHttpUrl(vo.getImageUrl(), "请填写图片地址");
+            case "video" -> requireHttpUrl(vo.getVideoUrl(), "请填写视频地址");
+            default -> { }
+        }
+    }
+
+    private void requireHttpUrl(String url, String message) {
+        if (!StringUtils.hasText(url)
+                || !(url.startsWith("http://") || url.startsWith("https://"))) {
+            throw new BizException(400, message + "（需以 http:// 或 https:// 开头）");
+        }
+    }
+}

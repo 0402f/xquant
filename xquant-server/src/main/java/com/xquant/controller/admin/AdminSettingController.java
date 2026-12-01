@@ -1,0 +1,29 @@
+package com.xquant.controller.admin;
+
+import com.xquant.common.result.R;
+import com.xquant.service.SiteSettingService;
+import com.xquant.vo.HeroSettingVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/admin/settings")
+@RequiredArgsConstructor
+public class AdminSettingController {
+
+    private final SiteSettingService siteSettingService;
+
+    @GetMapping("/hero")
+    public R<HeroSettingVO> getHero() {
+        return R.ok(siteSettingService.getHero());
+    }
+
+    @PutMapping("/hero")
+    public R<HeroSettingVO> saveHero(@RequestBody HeroSettingVO vo) {
+        return R.ok(siteSettingService.saveHero(vo));
+    }
+}
