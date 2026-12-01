@@ -21,8 +21,9 @@ public class FileController {
     private final FileService fileService;
 
     @PostMapping("/files/upload")
-    public R<FileRecord> upload(@RequestParam("file") MultipartFile file) {
-        return R.ok(fileService.upload(file, UserContext.require().id()));
+    public R<FileRecord> upload(@RequestParam("file") MultipartFile file,
+                                @RequestParam(defaultValue = "common") String module) {
+        return R.ok(fileService.upload(file, UserContext.require().id(), module));
     }
 
     @GetMapping("/admin/files")

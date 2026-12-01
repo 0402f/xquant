@@ -43,9 +43,10 @@ export const adminDeleteCommentApi = (id) => request.delete(`/admin/comments/${i
 export const adminGetUsersApi = (params) => request.get('/admin/users', { params })
 export const adminUpdateUserStatusApi = (id, status) => request.patch(`/admin/users/${id}/status`, null, { params: { status } })
 
-export const uploadFileApi = (file) => {
+export const uploadFileApi = (file, module = 'common') => {
   const form = new FormData()
   form.append('file', file)
+  form.append('module', module)
   return request.post('/files/upload', form, { headers: { 'Content-Type': 'multipart/form-data' } })
 }
 export const adminGetFilesApi = (params) => request.get('/admin/files', { params })

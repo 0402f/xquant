@@ -29,15 +29,24 @@ public class FileServiceImpl implements FileService {
 
     private static final Set<String> ALLOWED_EXT = Set.of("jpg", "jpeg", "png", "gif", "webp", "svg");
 
+    /** 允许的业务模块目录（OSS key 前缀），防止路径注入 */
+    private static final Set<String> ALLOWED_MODULE = Set.of("article", "avatar", "place", "file", "common");
+
     private final FileRecordMapper fileRecordMapper;
     private final OssProperties ossProperties;
     private final ObjectProvider<OSS> ossClientProvider;
 
     @Override
-    public FileRecord upload(MultipartFile file, Long userId) {
+    public FileRecord upload(MultipartFile file, Long userId, String module) {
         OSS oss = ossClientProvider.getIfAvailable();
         if (oss == null) {
             throw new BizException(500, "对象存储未配置，请设置 ALIYUN_OSS_AK / ALIYUN_OSS_SK 环境变量");
+        }
+        if (!StringUtils.hasText(module)) {
+            module = "common";
+        }
+        if (!ALLOWED_MODULE.contains(module)) {
+            throw new BizException(400, "不支持的业务模块：" + module);
         }
         String originalName = StringUtils.hasText(file.getOriginalFilename())
                 ? file.getOriginalFilename() : "file";
@@ -45,7 +54,7 @@ public class FileServiceImpl implements FileService {
         if (ext == null || !ALLOWED_EXT.contains(ext.toLowerCase())) {
             throw new BizException(400, "仅支持图片格式：jpg/jpeg/png/gif/webp/svg");
         }
-        String objectKey = "xquant/" + DateUtil.format(new Date(), "yyyy/MM")
+        String objectKey = "xquant/" + module + "/" + DateUtil.format(new Date(), "yyyy/MM")
                 + "/" + IdUtil.fastSimpleUUID() + "." + ext.toLowerCase();
 
         ObjectMetadata metadata = new ObjectMetadata();

@@ -120,7 +120,7 @@ const loadArticle = async () => {
 const handleUpload = async ({ file }) => {
   uploading.value = true
   try {
-    const record = await uploadFileApi(file)
+    const record = await uploadFileApi(file, 'article')
     form.coverUrl = record.url
     ElMessage.success('上传成功')
   } finally {

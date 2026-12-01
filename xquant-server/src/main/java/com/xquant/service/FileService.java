@@ -6,7 +6,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 public interface FileService {
 
-    FileRecord upload(MultipartFile file, Long userId);
+    FileRecord upload(MultipartFile file, Long userId, String module);
 
     PageResult<FileRecord> page(long page, long size);
 }
