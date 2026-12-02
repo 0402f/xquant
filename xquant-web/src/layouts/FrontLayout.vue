@@ -146,6 +146,10 @@ const handleCommand = (command) => {
   color: var(--xq-sheet);
 }
 
+.nav-light :deep(.brand-logo) {
+  --brand-mark: var(--xq-sheet);
+}
+
 .nav-light .nav-link {
   color: rgba(255, 253, 247, 0.72);
 }

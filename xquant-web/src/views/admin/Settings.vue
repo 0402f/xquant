@@ -471,6 +471,10 @@ onMounted(() => {
   color: var(--xq-sheet);
 }
 
+.nav-mini.mini-light :deep(.brand-logo) {
+  --brand-mark: var(--xq-sheet);
+}
+
 .nav-mini.mini-light .nav-mini-links,
 .nav-mini.mini-light .nav-mini-user {
   color: rgba(255, 253, 247, 0.75);

@@ -114,6 +114,10 @@ const handleCommand = (command) => {
   color: #f2efe4;
 }
 
+.aside-brand :deep(.brand-logo) {
+  --brand-mark: #f2efe4;
+}
+
 .admin-menu {
   border-right: none;
   padding: 8px;

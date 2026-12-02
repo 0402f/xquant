@@ -1,48 +1,64 @@
 <template>
   <span class="brand-logo">
-    <svg :width="size" :height="size" viewBox="0 0 32 32" aria-hidden="true" class="brand-svg">
-      <defs>
-        <linearGradient :id="gradId" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#166534" />
-          <stop offset="100%" stop-color="#0f3d24" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" :fill="`url(#${gradId})`" />
-      <path d="M5 22.5 L12 11.5 L16.5 17 L21 7.5 L27 22.5" fill="none" stroke="#fff"
-        stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-      <circle cx="24.2" cy="5.4" r="1.8" fill="#fbbf24" />
+    <svg class="brand-mark" :width="markWidth" :height="markHeight" viewBox="0 0 36 13" aria-hidden="true">
+      <path class="brand-mark-path" pathLength="60"
+        d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5"
+        fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <span class="brand-text" :style="{ fontSize, color }">{{ text }}</span>
   </span>
 </template>
 
 <script setup>
-import { useId } from 'vue'
+import { computed } from 'vue'
 
-defineProps({
+const props = defineProps({
   size: { type: Number, default: 30 },
   text: { type: String, default: 'Ridge' },
   fontSize: { type: String, default: '18px' },
   color: { type: String, default: 'inherit' }
 })
 
-const gradId = `ridge-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+const markWidth = computed(() => Math.round(props.size * 1.15))
+const markHeight = computed(() => Math.round((markWidth.value * 13) / 36))
 </script>
 
 <style scoped>
 .brand-logo {
+  --brand-mark: var(--xq-primary);
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
 
-.brand-svg {
+.brand-mark {
   flex-shrink: 0;
+  color: var(--brand-mark);
+}
+
+.brand-mark-path {
+  stroke-dasharray: 60;
+  stroke-dashoffset: 60;
+  animation: brand-draw 1.2s cubic-bezier(0.55, 0.06, 0.25, 0.99) 0.15s forwards;
+}
+
+@keyframes brand-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .brand-text {
-  font-weight: 800;
-  letter-spacing: 0.5px;
+  font-family: var(--xq-serif);
+  font-weight: 700;
+  letter-spacing: 0.02em;
   line-height: 1;
 }
 </style>
