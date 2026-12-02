@@ -112,4 +112,4 @@ Node 升级方式（换版本时）：下载新版本解压到 `/opt/` 后，把
 
 团队约定：**提交信息带上工单号**（如 `fix(xquant): 修复登录超时 XQUAN-12`），Jenkins 从变更记录（changeSet）中提取工单号自动关联。
 
-注意：手动触发的构建若 SCM 变更基线为空（changeSet 为空），插件会跳过上报（日志出现 `SKIPPED_ISSUE_KEYS_NOT_FOUND`）；由 SCM 变更触发的构建才能稳定提取工单号。如需推送即自动构建，可在任务中配置 Poll SCM（内网 Jenkins 无法接收 Gitee 云端 webhook）。
+注意：任务已启用 Poll SCM（`H/3`，约每 3 分钟轮询 master），推送后自动触发构建并生成变更集（changeSet），插件从中提取工单号回写 Jira；而手动触发的构建没有变更基线（changeSet 为空），插件会跳过上报（日志出现 `SKIPPED_ISSUE_KEYS_NOT_FOUND`）。内网 Jenkins 无法接收 Gitee 云端 webhook，故用轮询替代。
