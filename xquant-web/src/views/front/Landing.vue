@@ -1,5 +1,5 @@
 <template>
-  <div class="landing" :class="{ 'is-band': isBand }" :style="landingStyle">
+  <div class="landing" :class="{ 'is-band': isBand, 'landing-full': clearNav }" :style="landingStyle">
     <video v-if="isVideo" class="landing-media" :src="hero.videoUrl" autoplay muted loop playsinline></video>
     <div v-if="isVideo || isImage" class="landing-mask"></div>
     <svg v-if="!isBand" class="landing-ridge" viewBox="0 0 900 240" aria-hidden="true">
@@ -15,10 +15,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive } from 'vue'
-import { getHeroSettingApi } from '../../api'
-
-const hero = reactive({ type: 'default', color: '', imageUrl: '', videoUrl: '' })
+import { computed, onMounted } from 'vue'
+import { themeState } from '../../stores/theme'
+import { heroState as hero, loadHero } from '../../stores/hero'
 
 const isVideo = computed(() => hero.type === 'video' && !!hero.videoUrl)
 const isImage = computed(() => hero.type === 'image' && !!hero.imageUrl)
@@ -29,13 +28,11 @@ const landingStyle = computed(() => {
   return {}
 })
 
-onMounted(async () => {
-  try {
-    Object.assign(hero, await getHeroSettingApi())
-  } catch (e) {
-    // 接口异常时保持默认米纸背景
-  }
-})
+const clearNav = computed(
+  () => themeState.navStyle === 'glass' && ['video', 'image'].includes(hero.type)
+)
+
+onMounted(loadHero)
 </script>
 
 <style scoped>
@@ -45,6 +42,12 @@ onMounted(async () => {
   min-height: 480px;
   overflow: hidden;
   background: var(--xq-paper-deep) center / cover no-repeat;
+}
+
+.landing.landing-full {
+  height: 100vh;
+  margin-top: -65px;
+  padding-top: 65px;
 }
 
 .landing-media {

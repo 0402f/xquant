@@ -81,7 +81,9 @@
     <div class="settings-card theme-card">
       <div class="card-head">
         <h3 class="card-title">导航栏主题</h3>
-        <p class="card-sub">前台顶部导航的配色：米纸默认可弱化存在感，深色玻璃适合深色封面，也可自定义颜色</p>
+        <p class="card-sub">
+          前台顶部导航的配色：米纸默认可弱化存在感；深色玻璃在首页背景为视频/图片时自动全透明悬浮，与画面融合，其他页面保持玻璃底；也可自定义颜色
+        </p>
       </div>
 
       <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">

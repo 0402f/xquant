@@ -58,6 +58,7 @@ import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { themeState, loadTheme } from '../stores/theme'
+import { heroState, loadHero } from '../stores/hero'
 import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
@@ -81,8 +82,13 @@ const isLightText = computed(() => {
   if (themeState.navStyle === 'custom') return hexLuminance(themeState.navColor) < 0.45
   return false
 })
+const isLanding = computed(() => !!route.meta.landing)
+const navClear = computed(
+  () => isLanding.value && themeState.navStyle === 'glass' && ['video', 'image'].includes(heroState.type)
+)
 const headerClass = computed(() => [
   themeState.navStyle === 'glass' ? 'nav-glass' : '',
+  navClear.value ? 'nav-glass-clear' : '',
   themeState.navStyle === 'custom' ? 'nav-custom' : '',
   isLightText.value ? 'nav-light' : ''
 ])
@@ -90,7 +96,10 @@ const headerStyle = computed(() =>
   themeState.navStyle === 'custom' ? { background: themeState.navColor } : {}
 )
 
-onMounted(loadTheme)
+onMounted(() => {
+  loadTheme()
+  if (isLanding.value) loadHero()
+})
 
 const handleCommand = (command) => {
   if (command === 'logout') {
@@ -121,6 +130,12 @@ const handleCommand = (command) => {
   background: rgba(14, 22, 17, 0.62);
   border-bottom-color: rgba(255, 253, 247, 0.14);
   backdrop-filter: blur(14px);
+}
+
+.site-header.nav-glass-clear {
+  background: transparent;
+  border-bottom-color: transparent;
+  backdrop-filter: none;
 }
 
 .site-header.nav-light {
