@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# Vditor 自托管运行时资源需要入库
+!public/vditor/dist/
+!public/vditor/dist/**
 *.log
 .DS_Store
 .idea/

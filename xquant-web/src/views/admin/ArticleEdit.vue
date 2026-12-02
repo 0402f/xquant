@@ -32,18 +32,7 @@
           <el-input v-model="form.title" class="title-input" maxlength="200" placeholder="请输入文章标题" />
         </div>
         <div class="ws-toolbar">
-          <div class="tool-group">
-            <button v-for="tool in tools" :key="tool.label" type="button" class="tool-btn" :title="tool.label"
-              @click="applyTool(tool)">
-              {{ tool.label }}
-            </button>
-            <el-upload class="tool-upload" :show-file-list="false" :http-request="handleContentUpload"
-              accept="image/*">
-              <button type="button" class="tool-btn" :disabled="contentUploading" title="上传图片并插入正文">
-                {{ contentUploading ? '上传中…' : '图片' }}
-              </button>
-            </el-upload>
-          </div>
+          <div class="mode-hint">即时渲染 · 输入 # 加空格即生成标题，发布页所见即所得</div>
           <div class="mode-switch">
             <button type="button" class="mode-btn" :class="{ active: mode === 'edit' }" @click="mode = 'edit'">编辑</button>
             <button type="button" class="mode-btn" :class="{ active: mode === 'preview' }"
@@ -52,9 +41,8 @@
         </div>
 
         <div v-show="mode === 'edit'" class="ws-editor">
-          <el-input ref="contentRef" v-model="form.content" type="textarea" class="ws-textarea"
-            placeholder="开始写作…
-支持 Markdown：# 标题、**加粗**、> 引用、- 列表、```代码块```" />
+          <img v-if="form.coverUrl" class="editor-cover" :src="form.coverUrl" alt="封面" />
+          <div ref="vditorBox" class="vditor-host"></div>
         </div>
         <div v-show="mode === 'preview'" ref="previewBox" class="ws-preview markdown-body"
           @scroll.passive="onPreviewScroll">
@@ -124,6 +112,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import Vditor from 'vditor'
+import 'vditor/dist/index.css'
 import {
   adminCreateArticleApi,
   adminGetArticleApi,
@@ -140,14 +130,14 @@ const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
-const contentUploading = ref(false)
 const mode = ref('edit')
 const categories = ref([])
 const tags = ref([])
 const articleStatus = ref(0)
 const activeTocId = ref('')
-const contentRef = ref(null)
+const vditorBox = ref(null)
 const previewBox = ref(null)
+let vditor = null
 
 const form = reactive({
   title: '',
@@ -189,48 +179,53 @@ const previewHtml = computed(() => rendered.value.html)
 const toc = computed(() => rendered.value.headings)
 const wordCount = computed(() => (form.content || '').replace(/\s+/g, '').length)
 
-const tools = [
-  { label: '标题', before: '## ', after: '', placeholder: '标题' },
-  { label: '加粗', before: '**', after: '**', placeholder: '加粗文本' },
-  { label: '斜体', before: '*', after: '*', placeholder: '斜体文本' },
-  { label: '引用', before: '> ', after: '', placeholder: '引用内容' },
-  { label: '列表', before: '- ', after: '', placeholder: '列表项' },
-  { label: '代码', before: '\n```\n', after: '\n```\n', placeholder: '代码' },
-  { label: '链接', before: '[', after: '](https://)', placeholder: '链接文字' },
-  { label: '表格', before: '\n| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |\n', after: '' }
+const vditorToolbar = [
+  'headings', 'bold', 'italic', 'strike', '|',
+  'line', 'quote', 'list', 'ordered-list', 'check', 'code', 'inline-code',
+  'link', 'table', 'upload', '|', 'undo', 'redo'
 ]
 
-const insertSnippet = (before, after = '', placeholder = '') => {
-  const textarea = contentRef.value?.textarea
-  const text = form.content
-  const start = textarea ? textarea.selectionStart : text.length
-  const end = textarea ? textarea.selectionEnd : text.length
-  const selected = text.slice(start, end) || placeholder
-  form.content = text.slice(0, start) + before + selected + after + text.slice(end)
-  nextTick(() => {
-    if (!textarea) return
-    textarea.focus()
-    const cursor = start + before.length
-    textarea.setSelectionRange(cursor, cursor + selected.length)
-  })
-}
-
-const applyTool = (tool) => {
-  mode.value = 'edit'
-  nextTick(() => insertSnippet(tool.before, tool.after || '', tool.placeholder || ''))
-}
-
-const handleContentUpload = async ({ file }) => {
-  mode.value = 'edit'
-  contentUploading.value = true
-  try {
-    const record = await uploadFileApi(file, 'article')
-    const alt = (file.name || '图片').replace(/\.[^.]+$/, '')
-    insertSnippet(`\n![${alt}](${record.url})\n`)
-    ElMessage.success('图片已插入正文')
-  } finally {
-    contentUploading.value = false
+const handleVditorUpload = async (files) => {
+  const lines = []
+  const failed = []
+  for (const file of files) {
+    try {
+      const record = await uploadFileApi(file, 'article')
+      const alt = (file.name || '图片').replace(/\.[^.]+$/, '')
+      lines.push(`![${alt}](${record.url})`)
+    } catch {
+      failed.push(file.name)
+    }
   }
+  if (lines.length) {
+    vditor?.insertValue(`\n${lines.join('\n')}\n`, true)
+    form.content = vditor?.getValue() ?? form.content
+    ElMessage.success('图片已插入正文')
+  }
+  if (failed.length) ElMessage.error(`上传失败：${failed.join('、')}`)
+  // Vditor 4.x 的 handler 返回字符串只会弹出提示，插入需由这里完成
+  return null
+}
+
+const initVditor = () => {
+  if (vditor || !vditorBox.value) return
+  vditor = new Vditor(vditorBox.value, {
+    mode: 'ir',
+    lang: 'zh_CN',
+    cdn: `${import.meta.env.BASE_URL}vditor`,
+    height: '100%',
+    value: form.content,
+    placeholder: '开始写作… 输入 # 加空格即生成标题',
+    cache: { enable: false },
+    counter: { enable: false },
+    outline: { enable: false },
+    toolbarConfig: { pin: true },
+    toolbar: vditorToolbar,
+    upload: { accept: 'image/*', multiple: true, handler: handleVditorUpload },
+    input: (value) => {
+      form.content = value
+    }
+  })
 }
 
 const jumpTo = async (h) => {
@@ -342,12 +337,15 @@ onMounted(async () => {
   const [catList, tagList] = await Promise.all([adminGetCategoriesApi(), adminGetTagsApi()])
   categories.value = catList
   tags.value = tagList
-  loadArticle()
+  await loadArticle()
+  initVditor()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
   window.removeEventListener('keydown', onKeydown)
+  vditor?.destroy()
+  vditor = null
 })
 </script>
 
@@ -511,37 +509,13 @@ onBeforeUnmount(() => {
   border-bottom: 1px solid var(--xq-line);
 }
 
-.tool-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.tool-btn {
-  padding: 3px 10px;
-  border: 1px solid var(--xq-line);
-  border-radius: 4px;
-  background: var(--xq-sheet);
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--xq-ink-soft);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.tool-btn:hover {
-  border-color: rgba(20, 83, 45, 0.4);
-  background: rgba(20, 83, 45, 0.05);
-  color: var(--xq-primary);
-}
-
-.tool-btn:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.tool-upload {
-  display: inline-flex;
+.mode-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--xq-ink-muted);
 }
 
 .preview-cover {
@@ -579,23 +553,41 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.ws-textarea {
+.editor-cover {
+  flex: none;
+  display: block;
+  width: calc(100% - 56px);
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin: 12px 28px 0;
+}
+
+.vditor-host {
   flex: 1;
-  height: 100%;
+  min-height: 0;
 }
 
-.ws-textarea :deep(.el-textarea__inner) {
+.vditor-host :deep(.vditor) {
   height: 100%;
-  padding: 18px 28px 28px;
   border: none;
   border-radius: 0;
-  box-shadow: none;
-  resize: none;
-  font-family: var(--xq-mono);
-  font-size: 14.5px;
-  line-height: 1.9;
+  background: var(--xq-sheet);
+}
+
+.vditor-host :deep(.vditor-toolbar) {
+  padding-left: 22px;
+  background: var(--xq-sheet);
+}
+
+.vditor-host :deep(.vditor-ir .vditor-reset) {
+  padding: 18px 28px 48px;
+  font-size: 15px;
+  line-height: 1.8;
   color: var(--xq-ink-soft);
   background: var(--xq-sheet);
 }
