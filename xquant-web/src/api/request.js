@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import router from '../router'
+import { openAuthDialog } from '../stores/authDialog'
 
 const request = axios.create({
   baseURL: '/api',
@@ -25,7 +26,7 @@ request.interceptors.response.use(
       localStorage.removeItem('xquant_token')
       localStorage.removeItem('xquant_user')
       ElMessage.error(r.message || '登录已失效')
-      router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
+      openAuthDialog('login', router.currentRoute.value.fullPath)
       return Promise.reject(new Error(r.message))
     }
     ElMessage.error(r.message || '请求失败')

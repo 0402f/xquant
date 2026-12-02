@@ -27,8 +27,8 @@
             </el-dropdown>
           </template>
           <template v-else>
-            <el-button text class="login-entry" @click="$router.push('/login')">登录</el-button>
-            <el-button type="primary" size="small" class="register-btn" @click="$router.push('/register')">
+            <el-button text class="login-entry" @click="openAuthDialog('login')">登录</el-button>
+            <el-button type="primary" size="small" class="register-btn" @click="openAuthDialog('register')">
               注册
             </el-button>
           </template>
@@ -57,6 +57,7 @@
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { openAuthDialog } from '../stores/authDialog'
 import { themeState, loadTheme } from '../stores/theme'
 import { heroState, loadHero } from '../stores/hero'
 import BrandLogo from '../components/BrandLogo.vue'

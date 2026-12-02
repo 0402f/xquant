@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { openAuthDialog } from '../stores/authDialog'
 
 const routes = [
   {
@@ -11,8 +12,6 @@ const routes = [
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') }
     ]
   },
-  { path: '/login', name: 'login', component: () => import('../views/Login.vue') },
-  { path: '/register', name: 'register', component: () => import('../views/Register.vue') },
   {
     path: '/admin',
     component: () => import('../layouts/AdminLayout.vue'),
@@ -30,7 +29,14 @@ const routes = [
       { path: 'settings', name: 'adminSettings', component: () => import('../views/admin/Settings.vue') }
     ]
   },
-  { path: '/:pathMatch(.*)*', redirect: '/' }
+  { path: '/:pathMatch(.*)*', component: { render: () => null }, beforeEnter: (to) => {
+      if (to.path === '/login' || to.path === '/register') {
+        const redirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+        openAuthDialog(to.path === '/register' ? 'register' : 'login', redirect)
+      }
+      return '/'
+    }
+  }
 ]
 
 const router = createRouter({
@@ -45,10 +51,11 @@ router.beforeEach((to) => {
   const store = useUserStore()
   if (to.meta.requiresAdmin) {
     if (!store.isLogin) {
-      return { path: '/login', query: { redirect: to.fullPath } }
+      openAuthDialog('login', to.fullPath)
+      return '/'
     }
     if (!store.isAdmin) {
-      return { path: '/' }
+      return '/'
     }
   }
 })

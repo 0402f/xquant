@@ -30,7 +30,7 @@
           <div v-if="!store.isLogin" class="login-tip">
             <span>登录后即可参与评论</span>
             <el-button type="primary" size="small" plain
-              @click="$router.push({ path: '/login', query: { redirect: $route.fullPath } })">
+              @click="openAuthDialog('login', route.fullPath)">
               去登录
             </el-button>
           </div>
@@ -73,6 +73,7 @@ import { marked } from 'marked'
 import dayjs from 'dayjs'
 import { addCommentApi, getArticleDetailApi, getCommentsApi } from '../../api'
 import { useUserStore } from '../../stores/user'
+import { openAuthDialog } from '../../stores/authDialog'
 import CommentNode from './CommentNode.vue'
 
 const route = useRoute()
