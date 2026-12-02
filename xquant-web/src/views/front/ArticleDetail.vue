@@ -115,22 +115,21 @@ const submitting = ref(false)
 const replyTarget = ref(null)
 
 const issueLabel = computed(() => dayjs().format('YY · MM'))
-// 正文若以一级标题开头则省略，避免与报头标题重复
 const rendered = computed(() => {
   if (!article.value) return { html: '', headings: [] }
-  const md = (article.value.content || '').replace(/^\s*#\s+.*(?:\r?\n|$)/, '')
-  return renderMarkdown(md)
+  return renderMarkdown(article.value.content || '')
 })
 const renderedContent = computed(() => rendered.value.html)
 const toc = computed(() => rendered.value.headings)
 const activeTocId = ref('')
 
 const scrollToHeading = (id) => {
+  // 先收起移动端目录，避免折叠面板高度变化导致定位偏移
+  document.querySelector('.toc-mobile[open]')?.removeAttribute('open')
   const el = document.getElementById(id)
   if (!el) return
   window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 80, behavior: 'smooth' })
   activeTocId.value = id
-  document.querySelector('.toc-mobile[open]')?.removeAttribute('open')
 }
 
 const onWindowScroll = () => {
@@ -224,8 +223,17 @@ onBeforeUnmount(() => {
 }
 
 .detail-wrap.has-toc {
-  grid-template-columns: minmax(0, 820px) 232px;
+  grid-template-columns: 232px minmax(0, 820px);
+  grid-template-areas: 'toc article';
   gap: 24px;
+}
+
+.detail-wrap.has-toc .article-col {
+  grid-area: article;
+}
+
+.detail-wrap.has-toc .toc-aside {
+  grid-area: toc;
 }
 
 .article-col {
@@ -534,6 +542,7 @@ onBeforeUnmount(() => {
 @media (max-width: 1100px) {
   .detail-wrap.has-toc {
     grid-template-columns: minmax(0, 820px);
+    grid-template-areas: 'article';
   }
 
   .toc-aside {
