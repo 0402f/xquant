@@ -3,6 +3,7 @@ package com.xquant.controller.admin;
 import com.xquant.common.result.R;
 import com.xquant.service.SiteSettingService;
 import com.xquant.vo.AuthorSettingVO;
+import com.xquant.vo.CarouselSettingVO;
 import com.xquant.vo.HeroSettingVO;
 import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
@@ -47,5 +48,15 @@ public class AdminSettingController {
     @PutMapping("/author")
     public R<AuthorSettingVO> saveAuthor(@RequestBody AuthorSettingVO vo) {
         return R.ok(siteSettingService.saveAuthor(vo));
+    }
+
+    @GetMapping("/carousel")
+    public R<CarouselSettingVO> getCarousel() {
+        return R.ok(siteSettingService.getCarousel());
+    }
+
+    @PutMapping("/carousel")
+    public R<CarouselSettingVO> saveCarousel(@RequestBody CarouselSettingVO vo) {
+        return R.ok(siteSettingService.saveCarousel(vo));
     }
 }

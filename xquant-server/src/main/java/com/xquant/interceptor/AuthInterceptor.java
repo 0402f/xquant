@@ -45,7 +45,8 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || "/api/tags".equals(path)
                 || "/api/settings/hero".equals(path)
                 || "/api/settings/theme".equals(path)
-                || "/api/settings/author".equals(path));
+                || "/api/settings/author".equals(path)
+                || "/api/settings/carousel".equals(path));
     }
 
     @Override

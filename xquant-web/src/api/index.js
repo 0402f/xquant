@@ -63,3 +63,6 @@ export const adminSaveThemeSettingApi = (data) => request.put('/admin/settings/t
 export const getAuthorSettingApi = () => request.get('/settings/author')
 export const adminGetAuthorSettingApi = () => request.get('/admin/settings/author')
 export const adminSaveAuthorSettingApi = (data) => request.put('/admin/settings/author', data)
+export const getCarouselSettingApi = () => request.get('/settings/carousel')
+export const adminGetCarouselSettingApi = () => request.get('/admin/settings/carousel')
+export const adminSaveCarouselSettingApi = (data) => request.put('/admin/settings/carousel', data)

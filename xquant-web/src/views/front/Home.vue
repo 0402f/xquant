@@ -1,45 +1,72 @@
 <template>
   <div class="home">
-    <!-- 报头：默认米纸报头，可在后台换成纯色 / 图片 / 视频 -->
-    <section class="hero" :class="{ 'hero-band': isHeroBand }" :style="heroStyle">
-      <video v-if="isHeroVideo" class="hero-media" :src="hero.videoUrl" autoplay muted loop playsinline></video>
-      <div v-if="isHeroBand" class="hero-mask"></div>
-      <svg v-if="!isHeroBand" class="hero-ridge" viewBox="0 0 560 150" aria-hidden="true">
+    <!-- 报头：左轮播 + 右期次，博客专属深色背景（与首页 Hero 区分） -->
+    <section class="band">
+      <svg class="band-ridge" viewBox="0 0 560 150" aria-hidden="true">
         <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26"
           fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
-      <div class="hero-inner xq-container">
-        <div class="masthead">
-          <div class="masthead-main">
-            <div class="eyebrow">
+      <div class="band-inner xq-container">
+        <div class="band-main">
+          <el-carousel v-if="slides.length" :height="'400px'" :interval="5600"
+            :arrow="slides.length > 1 ? 'hover' : 'never'" :autoplay="!reduceMotion" class="blog-carousel">
+            <el-carousel-item v-for="(slide, i) in slides" :key="`${slide.type}-${i}`">
+              <router-link v-if="slide.type === 'article'" class="slide" :to="`/article/${slide.articleId}`">
+                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
+                <span class="slide-shade"></span>
+                <span class="slide-caption">
+                  <span class="slide-kicker">精选文章</span>
+                  <span class="slide-title">{{ slide.title }}</span>
+                  <span class="slide-cta">阅读全文 →</span>
+                </span>
+              </router-link>
+              <a v-else-if="slide.type === 'link'" class="slide" :href="slide.linkUrl" target="_blank"
+                rel="noopener noreferrer">
+                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
+                <span class="slide-shade"></span>
+                <span class="slide-caption">
+                  <span class="slide-kicker">外部推荐</span>
+                  <span class="slide-title">{{ slide.title }}</span>
+                  <span class="slide-cta">访问外站 ↗</span>
+                </span>
+              </a>
+              <div v-else class="slide">
+                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title || '轮播图'" loading="lazy" />
+                <template v-if="slide.title">
+                  <span class="slide-shade"></span>
+                  <span class="slide-caption">
+                    <span class="slide-title">{{ slide.title }}</span>
+                  </span>
+                </template>
+              </div>
+            </el-carousel-item>
+          </el-carousel>
+          <div v-else class="band-fallback">
+            <div class="fallback-eyebrow">
               <span class="eyebrow-dot"></span>
               RIDGE · 知识山脊
             </div>
-            <h1 class="hero-title">记录技术与思考</h1>
-            <p class="hero-subtitle">文章 · 笔记 · 量化探索</p>
-            <div class="hero-search">
-              <el-input v-model="keyword" class="search-input" placeholder="搜索文章标题或摘要…" clearable
-                @keyup.enter="applySearch" @clear="applySearch">
-                <template #prefix>
-                  <el-icon><Search /></el-icon>
-                </template>
-              </el-input>
-              <el-button type="primary" class="search-btn" @click="applySearch">搜索</el-button>
-            </div>
+            <h1 class="fallback-title">记录技术与思考</h1>
+            <p class="fallback-sub">文章 · 笔记 · 量化探索</p>
           </div>
-          <aside class="masthead-issue">
-            <div class="issue-row">
-              <span class="issue-label">期次</span>
-              <span class="issue-value">{{ issueLabel }}</span>
+
+          <aside class="band-issue">
+            <div class="issue-kicker">RIDGE · 期刊</div>
+            <div class="issue-list">
+              <div class="issue-row">
+                <span class="issue-label">期次</span>
+                <span class="issue-value">{{ issueLabel }}</span>
+              </div>
+              <div class="issue-row">
+                <span class="issue-label">收录</span>
+                <span class="issue-value">{{ siteTotal ?? total }} 篇</span>
+              </div>
+              <div class="issue-row">
+                <span class="issue-label">最近更新</span>
+                <span class="issue-value">{{ siteLatest || latestDate || '—' }}</span>
+              </div>
             </div>
-            <div class="issue-row">
-              <span class="issue-label">收录</span>
-              <span class="issue-value">{{ siteTotal ?? total }} 篇</span>
-            </div>
-            <div class="issue-row">
-              <span class="issue-label">最近更新</span>
-              <span class="issue-value">{{ siteLatest || latestDate || '—' }}</span>
-            </div>
+            <p class="issue-motto">在知识山脊上，持续前行</p>
           </aside>
         </div>
       </div>
@@ -49,8 +76,19 @@
       <!-- 文章索引 -->
       <div class="article-column">
         <div class="column-head">
-          <span class="column-title">{{ activeFilterLabel }}</span>
-          <span class="column-count">{{ total }} 篇</span>
+          <div class="column-head-titles">
+            <span class="column-title">{{ activeFilterLabel }}</span>
+            <span class="column-count">{{ total }} 篇</span>
+          </div>
+          <div class="search-bar">
+            <el-input v-model="keyword" class="search-input" placeholder="搜索文章标题或摘要…" clearable
+              @keyup.enter="applySearch" @clear="applySearch">
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+            <el-button type="primary" class="search-btn" @click="applySearch">搜索</el-button>
+          </div>
         </div>
 
         <div v-if="loading" class="loading-wrap">
@@ -154,7 +192,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { Search, View } from '@element-plus/icons-vue'
-import { getArticlesApi, getCategoriesApi, getHeroSettingApi, getTagsApi } from '../../api'
+import { getArticlesApi, getCarouselSettingApi, getCategoriesApi, getTagsApi } from '../../api'
 
 const loading = ref(true)
 const loadError = ref(false)
@@ -167,18 +205,8 @@ const siteLatest = ref('')
 const keyword = ref('')
 const query = reactive({ page: 1, size: 6, categoryId: null, tagId: null })
 
-const hero = reactive({ type: 'default', color: '', imageUrl: '', videoUrl: '' })
-const isHeroVideo = computed(() => hero.type === 'video' && !!hero.videoUrl)
-const isHeroBand = computed(() =>
-  isHeroVideo.value ||
-  (hero.type === 'image' && !!hero.imageUrl) ||
-  (hero.type === 'color' && !!hero.color)
-)
-const heroStyle = computed(() => {
-  if (hero.type === 'color' && hero.color) return { background: hero.color }
-  if (hero.type === 'image' && hero.imageUrl) return { backgroundImage: `url("${hero.imageUrl}")` }
-  return {}
-})
+const slides = ref([])
+const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 const issueLabel = computed(() => dayjs().format('YY · MM'))
 const latestDate = computed(() => {
@@ -284,16 +312,17 @@ const changePage = (page) => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-const loadHero = async () => {
+const loadCarousel = async () => {
   try {
-    Object.assign(hero, await getHeroSettingApi())
+    const data = await getCarouselSettingApi()
+    slides.value = Array.isArray(data?.slides) ? data.slides : []
   } catch (e) {
-    // 接口异常时保持默认米纸报头
+    slides.value = []
   }
 }
 
 onMounted(async () => {
-  loadHero()
+  loadCarousel()
   loadSummary()
   load()
   const [catList, tagList] = await Promise.all([getCategoriesApi(), getTagsApi()])
@@ -303,61 +332,154 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* ---------- 报头 ---------- */
-.hero {
+/* ---------- 报头：深色期刊封面（博客专属，与首页 Hero 区分） ---------- */
+.band {
   position: relative;
   overflow: hidden;
-  background: var(--xq-paper-deep);
-  background-size: cover;
-  background-position: center;
-  border-bottom: 1px solid var(--xq-line);
+  color: rgba(245, 241, 230, 0.82);
+  background:
+    radial-gradient(1100px 520px at 84% -12%, rgba(20, 83, 45, 0.38), transparent 62%),
+    radial-gradient(900px 420px at -10% 110%, rgba(169, 72, 10, 0.1), transparent 60%),
+    #0b1410;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
 }
 
-.hero-media {
+.band-ridge {
+  position: absolute;
+  right: -40px;
+  bottom: -12px;
+  width: 560px;
+  color: rgba(245, 241, 230, 0.07);
+  pointer-events: none;
+}
+
+.band-inner {
+  position: relative;
+  z-index: 1;
+  padding-top: 44px;
+  padding-bottom: 44px;
+}
+
+.band-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 28px;
+  align-items: stretch;
+}
+
+/* 左：轮播 */
+.blog-carousel {
+  min-width: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  background: rgba(14, 22, 17, 0.6);
+}
+
+.blog-carousel :deep(.el-carousel__container) {
+  height: 400px;
+}
+
+.blog-carousel :deep(.el-carousel__arrow) {
+  background: rgba(11, 20, 16, 0.55);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  color: var(--xq-sheet);
+  backdrop-filter: blur(6px);
+}
+
+.blog-carousel :deep(.el-carousel__arrow:hover) {
+  background: rgba(20, 83, 45, 0.85);
+}
+
+.blog-carousel :deep(.el-carousel__indicator button) {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(245, 241, 230, 0.35);
+}
+
+.blog-carousel :deep(.el-carousel__indicator.is-active button) {
+  background: var(--xq-amber);
+}
+
+.slide {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+
+.slide-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.6s ease;
 }
 
-.hero-mask {
+a.slide:hover .slide-img {
+  transform: scale(1.03);
+}
+
+.slide-shade {
   position: absolute;
   inset: 0;
-  background: rgba(14, 22, 17, 0.45);
+  background: linear-gradient(180deg, rgba(11, 20, 16, 0.05) 40%, rgba(11, 20, 16, 0.78));
 }
 
-.hero-ridge {
+.slide-caption {
   position: absolute;
-  right: -40px;
-  bottom: -10px;
-  width: 560px;
-  color: var(--xq-primary);
-  opacity: 0.1;
-  pointer-events: none;
+  left: 30px;
+  right: 30px;
+  bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.hero-inner {
-  position: relative;
-  z-index: 1;
-  padding-top: 52px;
-  padding-bottom: 44px;
+.slide-kicker {
+  padding: 2px 8px;
+  border: 1px solid rgba(245, 241, 230, 0.4);
+  border-radius: 3px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(245, 241, 230, 0.85);
 }
 
-.masthead {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 56px;
-  align-items: end;
+.slide-title {
+  font-family: var(--xq-serif);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--xq-sheet);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
-.eyebrow {
+.slide-cta {
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  color: var(--xq-amber);
+  opacity: 0.9;
+}
+
+/* 无轮播配置时回退为品牌标题 */
+.band-fallback {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 400px;
+  padding: 8px 6px;
+}
+
+.fallback-eyebrow {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   letter-spacing: 0.22em;
-  color: var(--xq-ink-muted);
+  color: rgba(245, 241, 230, 0.66);
   margin-bottom: 18px;
 }
 
@@ -368,27 +490,85 @@ onMounted(async () => {
   background: var(--xq-amber);
 }
 
-.hero-title {
+.fallback-title {
   margin: 0 0 14px;
   font-family: var(--xq-serif);
   font-size: 44px;
   font-weight: 700;
   line-height: 1.18;
-  letter-spacing: 0.01em;
-  color: var(--xq-ink);
+  color: var(--xq-sheet);
 }
 
-.hero-subtitle {
-  margin: 0 0 30px;
+.fallback-sub {
+  margin: 0;
   font-size: 14.5px;
   letter-spacing: 0.3em;
-  color: var(--xq-ink-muted);
+  color: rgba(245, 241, 230, 0.6);
 }
 
-.hero-search {
+/* 右：期次栏 */
+.band-issue {
   display: flex;
-  gap: 10px;
-  max-width: 520px;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 24px 22px;
+  border: 1px solid rgba(245, 241, 230, 0.12);
+  border-radius: 12px;
+  background: rgba(14, 22, 17, 0.6);
+}
+
+.issue-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--xq-amber);
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.issue-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
+}
+
+.issue-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.issue-label {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: rgba(245, 241, 230, 0.5);
+}
+
+.issue-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--xq-sheet);
+  font-variant-numeric: tabular-nums;
+}
+
+.issue-motto {
+  margin: auto 0 0;
+  padding-top: 16px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: rgba(201, 139, 74, 0.85);
+}
+
+/* 搜索栏（目次头部） */
+.search-bar {
+  display: flex;
+  gap: 8px;
+  width: min(380px, 100%);
 }
 
 .search-input {
@@ -396,8 +576,8 @@ onMounted(async () => {
 }
 
 .search-input :deep(.el-input__wrapper) {
-  height: 46px;
-  padding: 4px 14px;
+  height: 36px;
+  padding: 2px 12px;
   background: var(--xq-sheet);
   border: 1px solid var(--xq-line-strong);
   border-radius: 6px;
@@ -410,7 +590,7 @@ onMounted(async () => {
 }
 
 .search-input :deep(.el-input__inner) {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--xq-ink);
 }
 
@@ -419,76 +599,9 @@ onMounted(async () => {
 }
 
 .search-btn {
-  height: 46px;
-  padding: 0 24px;
+  height: 36px;
+  padding: 0 18px;
   letter-spacing: 0.12em;
-}
-
-/* 报头右侧期刊信息 */
-.masthead-issue {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  border-left: 1px solid var(--xq-line-strong);
-  padding-left: 30px;
-  padding-bottom: 6px;
-}
-
-.issue-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.issue-label {
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: var(--xq-ink-muted);
-}
-
-.issue-value {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--xq-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-/* 媒体 / 纯色模式下转白字 */
-.hero-band .hero-title,
-.hero-band .issue-value {
-  color: var(--xq-sheet);
-}
-
-.hero-band .hero-subtitle,
-.hero-band .eyebrow,
-.hero-band .issue-label {
-  color: rgba(255, 253, 247, 0.78);
-}
-
-.hero-band .masthead-issue {
-  border-left-color: rgba(255, 253, 247, 0.35);
-}
-
-.hero-band .search-input :deep(.el-input__wrapper) {
-  background: rgba(255, 253, 247, 0.12);
-  border-color: rgba(255, 253, 247, 0.42);
-}
-
-.hero-band .search-input :deep(.el-input__wrapper.is-focus) {
-  border-color: rgba(255, 253, 247, 0.85);
-  box-shadow: none;
-}
-
-.hero-band .search-input :deep(.el-input__inner) {
-  color: var(--xq-sheet);
-}
-
-.hero-band .search-input :deep(.el-input__inner::placeholder) {
-  color: rgba(255, 253, 247, 0.65);
-}
-
-.hero-band .search-input :deep(.el-input__prefix) {
-  color: rgba(255, 253, 247, 0.7);
 }
 
 /* ---------- 正文区 ---------- */
@@ -507,11 +620,19 @@ onMounted(async () => {
 
 .column-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: 14px 20px;
+  flex-wrap: wrap;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--xq-line-strong);
   margin-bottom: 4px;
+}
+
+.column-head-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 
 .column-title {
@@ -715,11 +836,11 @@ onMounted(async () => {
   }
 }
 
-.masthead-main {
+.band-main {
   animation: xq-rise 0.5s ease-out both;
 }
 
-.masthead-issue {
+.band-issue {
   animation: xq-rise 0.5s 0.12s ease-out both;
 }
 
@@ -737,8 +858,8 @@ onMounted(async () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .masthead-main,
-  .masthead-issue,
+  .band-main,
+  .band-issue,
   .column-head,
   .index-row,
   .sidebar {
@@ -862,21 +983,43 @@ onMounted(async () => {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 980px) {
-  .masthead {
+  .band-main {
     grid-template-columns: 1fr;
-    gap: 26px;
   }
 
-  .masthead-issue {
+  .band-issue {
     flex-direction: row;
-    gap: 36px;
-    border-left: none;
-    border-top: 1px solid var(--xq-line-strong);
-    padding-left: 0;
-    padding-top: 18px;
+    align-items: center;
+    gap: 30px;
+    padding: 18px 22px;
   }
 
-  .hero-ridge {
+  .issue-list {
+    flex-direction: row;
+    flex: 1;
+    gap: 30px;
+  }
+
+  .issue-row {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .issue-motto {
+    margin: 0;
+    padding-top: 0;
+    white-space: nowrap;
+  }
+
+  .blog-carousel :deep(.el-carousel__container) {
+    height: 300px !important;
+  }
+
+  .band-fallback {
+    min-height: 300px;
+  }
+
+  .band-ridge {
     display: none;
   }
 }
@@ -893,17 +1036,59 @@ onMounted(async () => {
 }
 
 @media (max-width: 640px) {
-  .hero-inner {
-    padding-top: 36px;
-    padding-bottom: 32px;
+  .band-inner {
+    padding-top: 28px;
+    padding-bottom: 28px;
   }
 
-  .hero-title {
+  .band-issue {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .issue-list {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .issue-row {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(245, 241, 230, 0.08);
+  }
+
+  .issue-motto {
+    padding-top: 10px;
+    white-space: normal;
+  }
+
+  .blog-carousel :deep(.el-carousel__container) {
+    height: 210px !important;
+  }
+
+  .band-fallback {
+    min-height: 210px;
+  }
+
+  .fallback-title {
     font-size: 32px;
   }
 
-  .hero-subtitle {
-    margin-bottom: 22px;
+  .slide-caption {
+    left: 18px;
+    right: 18px;
+    bottom: 14px;
+  }
+
+  .slide-title {
+    font-size: 18px;
+  }
+
+  .search-bar {
+    width: 100%;
   }
 
   .index-no {
@@ -917,10 +1102,6 @@ onMounted(async () => {
 
   .index-thumb {
     display: none;
-  }
-
-  .masthead-issue {
-    gap: 24px;
   }
 }
 </style>

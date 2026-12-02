@@ -7,6 +7,7 @@ import com.xquant.entity.SiteSetting;
 import com.xquant.mapper.SiteSettingMapper;
 import com.xquant.service.SiteSettingService;
 import com.xquant.vo.AuthorSettingVO;
+import com.xquant.vo.CarouselSettingVO;
 import com.xquant.vo.HeroSettingVO;
 import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,10 @@ public class SiteSettingServiceImpl implements SiteSettingService {
     private static final String HERO_KEY = "hero";
     private static final String THEME_KEY = "theme";
     private static final String AUTHOR_KEY = "author";
+    private static final String CAROUSEL_KEY = "carousel";
     private static final Set<String> HERO_TYPES = Set.of("default", "color", "image", "video");
     private static final Set<String> NAV_STYLES = Set.of("paper", "glass", "custom");
+    private static final Set<String> SLIDE_TYPES = Set.of("article", "link", "image");
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
     private final SiteSettingMapper siteSettingMapper;
@@ -111,8 +114,65 @@ public class SiteSettingServiceImpl implements SiteSettingService {
         return vo;
     }
 
-    private SiteSetting selectByKey(String key) {
-        return siteSettingMapper.selectOne(new LambdaQueryWrapper<SiteSetting>()
+    @Override
+    public CarouselSettingVO getCarousel() {
+        SiteSetting setting = selectByKey(CAROUSEL_KEY);
+        if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
+            return new CarouselSettingVO();
+        }
+        try {
+            return JSONUtil.toBean(setting.getSettingValue(), CarouselSettingVO.class);
+        } catch (RuntimeException e) {
+            return new CarouselSettingVO();
+        }
+    }
+
+    @Override
+    public CarouselSettingVO saveCarousel(CarouselSettingVO vo) {
+        List<CarouselSettingVO.Slide> slides = vo.getSlides() == null ? List.of() : vo.getSlides();
+        if (slides.size() > 8) {
+            throw new BizException(400, "轮播图最多 8 张");
+        }
+        for (CarouselSettingVO.Slide slide : slides) {
+            if (slide.getType() == null || !SLIDE_TYPES.contains(slide.getType())) {
+                throw new BizException(400, "不支持的轮播类型");
+            }
+            String imageUrl = slide.getImageUrl() == null ? "" : slide.getImageUrl().trim();
+            requireHttpUrl(imageUrl, "请填写轮播图片地址");
+            slide.setImageUrl(imageUrl);
+            slide.setTitle(slide.getTitle() == null ? "" : slide.getTitle().trim());
+            switch (slide.getType()) {
+                case "article" -> {
+                    if (slide.getArticleId() == null) {
+                        throw new BizException(400, "请选择轮播关联的文章");
+                    }
+                    if (!StringUtils.hasText(slide.getTitle())) {
+                        throw new BizException(400, "请填写轮播标题");
+                    }
+                    slide.setLinkUrl("");
+                }
+                case "link" -> {
+                    String linkUrl = slide.getLinkUrl() == null ? "" : slide.getLinkUrl().trim();
+                    requireHttpUrl(linkUrl, "请填写外链地址");
+                    slide.setLinkUrl(linkUrl);
+                    if (!StringUtils.hasText(slide.getTitle())) {
+                        throw new BizException(400, "请填写轮播标题");
+                    }
+                    slide.setArticleId(null);
+                }
+                default -> {
+                    slide.setArticleId(null);
+                    slide.setLinkUrl("");
+                }
+            }
+        }
+        CarouselSettingVO saved = new CarouselSettingVO();
+        saved.setSlides(slides);
+        upsert(CAROUSEL_KEY, JSONUtil.toJsonStr(saved));
+        return saved;
+    }
+
+    private SiteSetting selectByKey(String key) {        return siteSettingMapper.selectOne(new LambdaQueryWrapper<SiteSetting>()
                 .eq(SiteSetting::getSettingKey, key));
     }
 
