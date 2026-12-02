@@ -20,6 +20,7 @@
               <span class="views"><el-icon><View /></el-icon>{{ article.viewCount }} 次阅读</span>
             </div>
           </header>
+          <img v-if="article.coverUrl" class="article-cover" :src="article.coverUrl" alt="封面" />
           <details v-if="toc.length" class="toc-mobile">
             <summary>目录 · {{ toc.length }} 节</summary>
             <nav class="toc-mobile-nav">
@@ -320,6 +321,15 @@ onBeforeUnmount(() => {
   margin-right: 4px;
 }
 
+.article-cover {
+  display: block;
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 30px;
+}
+
 .dot {
   opacity: 0.5;
 }
@@ -558,6 +568,11 @@ onBeforeUnmount(() => {
 
   .article-kicker {
     gap: 10px;
+  }
+
+  .article-cover {
+    max-height: 220px;
+    margin-bottom: 22px;
   }
 }
 </style>

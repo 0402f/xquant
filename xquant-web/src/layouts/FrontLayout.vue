@@ -352,5 +352,14 @@ const handleCommand = (command) => {
   .register-btn {
     padding: 6px 12px;
   }
+
+  /* 移动端只留头像，避免登录态导航横向溢出 */
+  .user-name {
+    display: none;
+  }
+
+  .user-chip {
+    padding: 4px 5px;
+  }
 }
 </style>

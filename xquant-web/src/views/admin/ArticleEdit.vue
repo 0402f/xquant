@@ -37,6 +37,12 @@
               @click="applyTool(tool)">
               {{ tool.label }}
             </button>
+            <el-upload class="tool-upload" :show-file-list="false" :http-request="handleContentUpload"
+              accept="image/*">
+              <button type="button" class="tool-btn" :disabled="contentUploading" title="上传图片并插入正文">
+                {{ contentUploading ? '上传中…' : '图片' }}
+              </button>
+            </el-upload>
           </div>
           <div class="mode-switch">
             <button type="button" class="mode-btn" :class="{ active: mode === 'edit' }" @click="mode = 'edit'">编辑</button>
@@ -52,6 +58,7 @@
         </div>
         <div v-show="mode === 'preview'" ref="previewBox" class="ws-preview markdown-body"
           @scroll.passive="onPreviewScroll">
+          <img v-if="form.coverUrl" class="preview-cover" :src="form.coverUrl" alt="封面" />
           <div v-if="!form.content.trim()" class="preview-empty">暂无内容，切换回编辑模式开始写作</div>
           <div v-else v-html="previewHtml"></div>
         </div>
@@ -133,6 +140,7 @@ const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
+const contentUploading = ref(false)
 const mode = ref('edit')
 const categories = ref([])
 const tags = ref([])
@@ -192,22 +200,37 @@ const tools = [
   { label: '表格', before: '\n| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |\n', after: '' }
 ]
 
+const insertSnippet = (before, after = '', placeholder = '') => {
+  const textarea = contentRef.value?.textarea
+  const text = form.content
+  const start = textarea ? textarea.selectionStart : text.length
+  const end = textarea ? textarea.selectionEnd : text.length
+  const selected = text.slice(start, end) || placeholder
+  form.content = text.slice(0, start) + before + selected + after + text.slice(end)
+  nextTick(() => {
+    if (!textarea) return
+    textarea.focus()
+    const cursor = start + before.length
+    textarea.setSelectionRange(cursor, cursor + selected.length)
+  })
+}
+
 const applyTool = (tool) => {
   mode.value = 'edit'
-  nextTick(() => {
-    const textarea = contentRef.value?.textarea
-    const text = form.content
-    const start = textarea ? textarea.selectionStart : text.length
-    const end = textarea ? textarea.selectionEnd : text.length
-    const selected = text.slice(start, end) || tool.placeholder || ''
-    form.content = text.slice(0, start) + tool.before + selected + tool.after + text.slice(end)
-    nextTick(() => {
-      if (!textarea) return
-      textarea.focus()
-      const cursor = start + tool.before.length
-      textarea.setSelectionRange(cursor, cursor + selected.length)
-    })
-  })
+  nextTick(() => insertSnippet(tool.before, tool.after || '', tool.placeholder || ''))
+}
+
+const handleContentUpload = async ({ file }) => {
+  mode.value = 'edit'
+  contentUploading.value = true
+  try {
+    const record = await uploadFileApi(file, 'article')
+    const alt = (file.name || '图片').replace(/\.[^.]+$/, '')
+    insertSnippet(`\n![${alt}](${record.url})\n`)
+    ElMessage.success('图片已插入正文')
+  } finally {
+    contentUploading.value = false
+  }
 }
 
 const jumpTo = async (h) => {
@@ -510,6 +533,24 @@ onBeforeUnmount(() => {
   border-color: rgba(20, 83, 45, 0.4);
   background: rgba(20, 83, 45, 0.05);
   color: var(--xq-primary);
+}
+
+.tool-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tool-upload {
+  display: inline-flex;
+}
+
+.preview-cover {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 24px;
 }
 
 .mode-switch {
