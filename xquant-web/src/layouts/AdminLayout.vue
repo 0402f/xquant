@@ -97,13 +97,15 @@ const handleCommand = (command) => {
 
 <style scoped>
 .admin-layout {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
 }
 
 .admin-aside {
   background: #101f17;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .aside-brand {
@@ -171,5 +173,6 @@ const handleCommand = (command) => {
 .admin-main {
   padding: 20px;
   background: var(--xq-paper);
+  overflow-y: auto;
 }
 </style>
