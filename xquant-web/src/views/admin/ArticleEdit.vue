@@ -1,72 +1,122 @@
 <template>
   <div class="edit-page" v-loading="loading">
-    <div class="edit-card">
-      <div class="edit-head">
-        <el-button text @click="$router.push('/admin/articles')">← 返回列表</el-button>
-        <div class="edit-actions">
-          <el-button :loading="saving" @click="save(0)">存为草稿</el-button>
-          <el-button type="primary" :loading="saving" @click="save(1)">发布</el-button>
-        </div>
+    <header class="ws-top">
+      <el-button text class="back-btn" @click="$router.push('/admin/articles')">← 返回列表</el-button>
+      <div class="ws-doc">
+        <el-tag size="small" effect="plain" :type="articleStatus === 1 ? 'success' : 'info'">
+          {{ articleStatus === 1 ? '已发布' : '草稿' }}
+        </el-tag>
+        <span class="ws-doc-name">{{ form.title || '未命名文章' }}</span>
+        <el-tag v-if="isDirty" size="small" type="warning" effect="plain">未保存</el-tag>
       </div>
+    </header>
 
-      <el-form label-position="top" class="edit-form">
-        <el-form-item label="标题" required>
-          <el-input v-model="form.title" maxlength="200" show-word-limit placeholder="文章标题" />
-        </el-form-item>
+    <div class="ws-body">
+      <aside class="ws-pane ws-toc">
+        <div class="pane-head">目录<span class="pane-count">{{ toc.length }}</span></div>
+        <div class="toc-scroll">
+          <div v-if="!toc.length" class="toc-empty">
+            为文内增加标题（# / ## / ###），这里将生成目录
+          </div>
+          <button v-for="h in toc" :key="h.id" type="button" class="toc-item"
+            :class="{ active: activeTocId === h.id }"
+            :style="{ paddingLeft: `${14 + (Math.min(h.level, 4) - 1) * 12}px` }"
+            @click="jumpTo(h)">
+            {{ h.text }}
+          </button>
+        </div>
+      </aside>
 
-        <div class="form-row">
-          <el-form-item label="分类" required class="row-item">
-            <el-select v-model="form.categoryId" placeholder="选择分类" style="width: 100%">
-              <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="标签" class="row-item">
-            <el-select v-model="form.tagIds" multiple placeholder="选择标签" style="width: 100%">
-              <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.id" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="置顶" class="row-item small">
-            <el-switch v-model="form.isTopBool" />
-          </el-form-item>
+      <section class="ws-pane ws-main">
+        <div class="ws-title-row">
+          <el-input v-model="form.title" class="title-input" maxlength="200" placeholder="请输入文章标题" />
+        </div>
+        <div class="ws-toolbar">
+          <div class="tool-group">
+            <button v-for="tool in tools" :key="tool.label" type="button" class="tool-btn" :title="tool.label"
+              @click="applyTool(tool)">
+              {{ tool.label }}
+            </button>
+          </div>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn" :class="{ active: mode === 'edit' }" @click="mode = 'edit'">编辑</button>
+            <button type="button" class="mode-btn" :class="{ active: mode === 'preview' }"
+              @click="mode = 'preview'">预览</button>
+          </div>
         </div>
 
-        <el-form-item label="摘要">
-          <el-input v-model="form.summary" maxlength="500" show-word-limit type="textarea" :rows="2"
-            placeholder="文章摘要（展示在列表中）" />
-        </el-form-item>
+        <div v-show="mode === 'edit'" class="ws-editor">
+          <el-input ref="contentRef" v-model="form.content" type="textarea" class="ws-textarea"
+            placeholder="开始写作…
+支持 Markdown：# 标题、**加粗**、> 引用、- 列表、```代码块```" />
+        </div>
+        <div v-show="mode === 'preview'" ref="previewBox" class="ws-preview markdown-body"
+          @scroll.passive="onPreviewScroll">
+          <div v-if="!form.content.trim()" class="preview-empty">暂无内容，切换回编辑模式开始写作</div>
+          <div v-else v-html="previewHtml"></div>
+        </div>
+      </section>
 
-        <el-form-item label="封面图">
-          <div class="cover-row">
-            <div v-if="form.coverUrl" class="cover-preview">
-              <img :src="form.coverUrl" />
-              <el-button size="small" class="cover-remove" @click="form.coverUrl = ''">移除</el-button>
+      <aside class="ws-pane ws-side">
+        <div class="pane-head">发布设置</div>
+        <el-scrollbar class="side-scroll">
+          <div class="side-inner">
+            <div class="side-field">
+              <label class="side-label">分类 <i>*</i></label>
+              <el-select v-model="form.categoryId" placeholder="选择分类" style="width: 100%">
+                <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
+              </el-select>
             </div>
-            <el-upload :show-file-list="false" :http-request="handleUpload" accept="image/*">
-              <el-button :loading="uploading">{{ form.coverUrl ? '更换封面' : '上传封面' }}</el-button>
-            </el-upload>
+            <div class="side-field">
+              <label class="side-label">标签</label>
+              <el-select v-model="form.tagIds" multiple placeholder="选择标签" style="width: 100%">
+                <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="tag.id" />
+              </el-select>
+            </div>
+            <div class="side-field side-inline">
+              <label class="side-label">置顶文章</label>
+              <el-switch v-model="form.isTopBool" />
+            </div>
+            <div class="side-field">
+              <label class="side-label">摘要</label>
+              <el-input v-model="form.summary" type="textarea" :rows="3" maxlength="500" show-word-limit
+                placeholder="展示在文章列表中，留空则由正文自动截取" />
+            </div>
+            <div class="side-field">
+              <label class="side-label">封面图</label>
+              <div v-if="form.coverUrl" class="cover-preview">
+                <img :src="form.coverUrl" />
+                <el-button size="small" class="cover-remove" @click="form.coverUrl = ''">移除</el-button>
+              </div>
+              <el-upload :show-file-list="false" :http-request="handleUpload" accept="image/*">
+                <el-button size="small" :loading="uploading">{{ form.coverUrl ? '更换封面' : '上传封面' }}</el-button>
+              </el-upload>
+            </div>
           </div>
-        </el-form-item>
-
-        <el-form-item label="正文（Markdown）" required>
-          <el-tabs v-model="activeTab" class="content-tabs">
-            <el-tab-pane label="编辑" name="edit">
-              <el-input v-model="form.content" type="textarea" :rows="18" placeholder="支持 Markdown 语法" />
-            </el-tab-pane>
-            <el-tab-pane label="预览" name="preview">
-              <div class="markdown-body preview-body" v-html="renderedPreview"></div>
-            </el-tab-pane>
-          </el-tabs>
-        </el-form-item>
-      </el-form>
+        </el-scrollbar>
+      </aside>
     </div>
+
+    <footer class="ws-foot">
+      <div class="foot-info">
+        <span>{{ wordCount }} 字</span>
+        <span class="foot-sep">·</span>
+        <span>{{ toc.length }} 个标题</span>
+        <span class="foot-sep">·</span>
+        <span class="foot-tip">Ctrl + S 存草稿</span>
+      </div>
+      <div class="foot-actions">
+        <el-button :loading="saving" @click="save(0)">保存草稿</el-button>
+        <el-button type="primary" :loading="saving" @click="save(1)">发布文章</el-button>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { marked } from 'marked'
 import {
   adminCreateArticleApi,
   adminGetArticleApi,
@@ -75,6 +125,7 @@ import {
   adminUpdateArticleApi,
   uploadFileApi
 } from '../../api'
+import { renderMarkdown } from '../../utils/markdown'
 
 const route = useRoute()
 const router = useRouter()
@@ -82,9 +133,13 @@ const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
-const activeTab = ref('edit')
+const mode = ref('edit')
 const categories = ref([])
 const tags = ref([])
+const articleStatus = ref(0)
+const activeTocId = ref('')
+const contentRef = ref(null)
+const previewBox = ref(null)
 
 const form = reactive({
   title: '',
@@ -121,7 +176,66 @@ const handleBeforeUnload = (e) => {
 }
 
 const articleId = computed(() => route.params.id || null)
-const renderedPreview = computed(() => marked.parse(form.content || '*暂无内容*'))
+const rendered = computed(() => renderMarkdown(form.content))
+const previewHtml = computed(() => rendered.value.html)
+const toc = computed(() => rendered.value.headings)
+const wordCount = computed(() => (form.content || '').replace(/\s+/g, '').length)
+
+const tools = [
+  { label: '标题', before: '## ', after: '', placeholder: '标题' },
+  { label: '加粗', before: '**', after: '**', placeholder: '加粗文本' },
+  { label: '斜体', before: '*', after: '*', placeholder: '斜体文本' },
+  { label: '引用', before: '> ', after: '', placeholder: '引用内容' },
+  { label: '列表', before: '- ', after: '', placeholder: '列表项' },
+  { label: '代码', before: '\n```\n', after: '\n```\n', placeholder: '代码' },
+  { label: '链接', before: '[', after: '](https://)', placeholder: '链接文字' },
+  { label: '表格', before: '\n| 列一 | 列二 |\n| --- | --- |\n| 内容 | 内容 |\n', after: '' }
+]
+
+const applyTool = (tool) => {
+  mode.value = 'edit'
+  nextTick(() => {
+    const textarea = contentRef.value?.textarea
+    const text = form.content
+    const start = textarea ? textarea.selectionStart : text.length
+    const end = textarea ? textarea.selectionEnd : text.length
+    const selected = text.slice(start, end) || tool.placeholder || ''
+    form.content = text.slice(0, start) + tool.before + selected + tool.after + text.slice(end)
+    nextTick(() => {
+      if (!textarea) return
+      textarea.focus()
+      const cursor = start + tool.before.length
+      textarea.setSelectionRange(cursor, cursor + selected.length)
+    })
+  })
+}
+
+const jumpTo = async (h) => {
+  mode.value = 'preview'
+  activeTocId.value = h.id
+  await nextTick()
+  const box = previewBox.value
+  const target = box?.querySelector(`#${h.id}`)
+  if (!box || !target) return
+  const offset = target.getBoundingClientRect().top - box.getBoundingClientRect().top
+  box.scrollTo({ top: box.scrollTop + offset - 12, behavior: 'smooth' })
+}
+
+const onPreviewScroll = () => {
+  const box = previewBox.value
+  if (!box) return
+  const boxTop = box.getBoundingClientRect().top
+  let current = ''
+  box.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach((el) => {
+    if (el.id && el.getBoundingClientRect().top - boxTop <= 64) current = el.id
+  })
+  // 滚动到底时高亮最后一节
+  if (box.scrollTop + box.clientHeight >= box.scrollHeight - 4) {
+    const marked = box.querySelectorAll('h1[id],h2[id],h3[id],h4[id],h5[id],h6[id]')
+    if (marked.length) current = marked[marked.length - 1].id
+  }
+  activeTocId.value = current
+}
 
 const loadArticle = async () => {
   if (!articleId.value) return
@@ -136,6 +250,7 @@ const loadArticle = async () => {
     form.categoryId = a.categoryId
     form.tagIds = data.tagIds || []
     form.isTopBool = a.isTop === 1
+    articleStatus.value = a.status ?? 0
     initialSnapshot.value = snapshot()
   } finally {
     loading.value = false
@@ -191,8 +306,16 @@ const save = async (status) => {
   }
 }
 
+const onKeydown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    save(0)
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('beforeunload', handleBeforeUnload)
+  window.addEventListener('keydown', onKeydown)
   const [catList, tagList] = await Promise.all([adminGetCategoriesApi(), adminGetTagsApi()])
   categories.value = catList
   tags.value = tagList
@@ -201,81 +324,365 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
+  window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <style scoped>
-.edit-card {
+.edit-page {
+  height: calc(100vh - 100px);
+  display: flex;
+  flex-direction: column;
   background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
+  border: 1px solid var(--xq-line);
   border-radius: 10px;
-  padding: 18px 24px 28px;
-  max-width: 980px;
-  margin: 0 auto;
+  overflow: hidden;
 }
 
-.edit-head {
+.ws-top {
+  flex: none;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
-}
-
-.edit-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.form-row {
-  display: flex;
   gap: 16px;
-  flex-wrap: wrap;
+  height: 52px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--xq-line);
 }
 
-.row-item {
-  flex: 1;
-  min-width: 220px;
+.back-btn {
+  padding: 0;
+  flex: none;
 }
 
-.row-item.small {
-  flex: 0;
-  min-width: 90px;
-}
-
-.cover-row {
+.ws-doc {
   display: flex;
-  align-items: flex-end;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--xq-ink-muted);
+}
+
+.ws-doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 300px;
+}
+
+.ws-pane {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pane-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--xq-ink-muted);
+}
+
+.pane-count {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ---------- 左：目录 ---------- */
+.ws-toc {
+  border-right: 1px solid var(--xq-line);
+  background: #fbf8ee;
+}
+
+.toc-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 16px;
+}
+
+.toc-empty {
+  padding: 18px 12px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--xq-ink-muted);
+}
+
+.toc-item {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xq-ink-soft);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-item:hover {
+  background: rgba(20, 83, 45, 0.06);
+  color: var(--xq-primary);
+}
+
+.toc-item.active {
+  border-left-color: var(--xq-primary);
+  background: rgba(20, 83, 45, 0.08);
+  color: var(--xq-primary);
+  font-weight: 600;
+}
+
+/* ---------- 中：编辑区 ---------- */
+.ws-main {
+  background: var(--xq-sheet);
+}
+
+.ws-title-row {
+  flex: none;
+  padding: 20px 28px 8px;
+}
+
+.title-input :deep(.el-input__wrapper) {
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+
+.title-input :deep(.el-input__inner) {
+  height: 46px;
+  font-family: var(--xq-serif);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--xq-ink);
+}
+
+.title-input :deep(.el-input__inner::placeholder) {
+  color: #b9b0a0;
+  font-weight: 500;
+}
+
+.ws-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 28px 10px;
+  border-bottom: 1px solid var(--xq-line);
+}
+
+.tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tool-btn {
+  padding: 3px 10px;
+  border: 1px solid var(--xq-line);
+  border-radius: 4px;
+  background: var(--xq-sheet);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--xq-ink-soft);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tool-btn:hover {
+  border-color: rgba(20, 83, 45, 0.4);
+  background: rgba(20, 83, 45, 0.05);
+  color: var(--xq-primary);
+}
+
+.mode-switch {
+  flex: none;
+  display: flex;
+  border: 1px solid var(--xq-line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.mode-btn {
+  padding: 4px 14px;
+  border: none;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--xq-ink-muted);
+  cursor: pointer;
+}
+
+.mode-btn.active {
+  background: var(--xq-primary);
+  color: #fffdf7;
+}
+
+.ws-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.ws-textarea {
+  flex: 1;
+  height: 100%;
+}
+
+.ws-textarea :deep(.el-textarea__inner) {
+  height: 100%;
+  padding: 18px 28px 28px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  resize: none;
+  font-family: var(--xq-mono);
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--xq-ink-soft);
+  background: var(--xq-sheet);
+}
+
+.ws-preview {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 32px 48px;
+  position: relative;
+}
+
+.preview-empty {
+  padding-top: 64px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--xq-ink-muted);
+}
+
+/* ---------- 右：发布设置 ---------- */
+.ws-side {
+  border-left: 1px solid var(--xq-line);
+  background: #fbf8ee;
+}
+
+.side-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+.side-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 16px 24px;
+}
+
+.side-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.side-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.side-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--xq-ink-muted);
+}
+
+.side-label i {
+  font-style: normal;
+  color: var(--xq-amber);
 }
 
 .cover-preview {
   position: relative;
+  width: fit-content;
 }
 
 .cover-preview img {
-  width: 160px;
-  height: 90px;
+  display: block;
+  width: 140px;
+  height: 79px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--xq-border);
+  border: 1px solid var(--xq-line);
+  border-radius: 6px;
 }
 
 .cover-remove {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 5px;
+  right: 5px;
   opacity: 0.9;
 }
 
-.content-tabs {
-  width: 100%;
+/* ---------- 底栏 ---------- */
+.ws-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  border-top: 1px solid var(--xq-line);
 }
 
-.preview-body {
-  border: 1px solid var(--xq-border);
-  border-radius: 8px;
-  padding: 16px 20px;
-  min-height: 380px;
-  background: var(--xq-paper);
+.foot-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--xq-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.foot-sep {
+  opacity: 0.5;
+}
+
+.foot-tip {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.foot-actions {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 1240px) {
+  .ws-body {
+    grid-template-columns: 200px minmax(0, 1fr) 270px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .ws-body {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .ws-toc {
+    display: none;
+  }
 }
 </style>

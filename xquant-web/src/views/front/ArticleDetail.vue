@@ -1,6 +1,7 @@
 <template>
   <div class="detail-page">
-    <div class="article-wrap">
+    <div class="detail-wrap" :class="{ 'has-toc': toc.length }">
+      <div class="article-col">
       <div v-if="loading" class="sheet">
         <el-skeleton :rows="8" animated />
       </div>
@@ -19,6 +20,16 @@
               <span class="views"><el-icon><View /></el-icon>{{ article.viewCount }} 次阅读</span>
             </div>
           </header>
+          <details v-if="toc.length" class="toc-mobile">
+            <summary>目录 · {{ toc.length }} 节</summary>
+            <nav class="toc-mobile-nav">
+              <button v-for="h in toc" :key="h.id" type="button" class="toc-link"
+                :style="{ paddingLeft: `${10 + (Math.min(h.level, 4) - 1) * 12}px` }"
+                @click="scrollToHeading(h.id)">
+                {{ h.text }}
+              </button>
+            </nav>
+          </details>
           <div class="markdown-body" v-html="renderedContent"></div>
         </article>
 
@@ -60,20 +71,35 @@
         <p class="nf-title">这篇文章不存在或未发布</p>
         <el-button plain @click="$router.push('/blog')">回到文章索引</el-button>
       </div>
+      </div>
+
+      <aside v-if="!loading && article && toc.length" class="toc-aside">
+        <div class="toc-card">
+          <div class="toc-head">目录</div>
+          <nav class="toc-nav">
+            <button v-for="h in toc" :key="h.id" type="button" class="toc-link"
+              :class="{ active: activeTocId === h.id }"
+              :style="{ paddingLeft: `${10 + (Math.min(h.level, 4) - 1) * 12}px` }"
+              @click="scrollToHeading(h.id)">
+              {{ h.text }}
+            </button>
+          </nav>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View } from '@element-plus/icons-vue'
-import { marked } from 'marked'
 import dayjs from 'dayjs'
 import { addCommentApi, getArticleDetailApi, getCommentsApi } from '../../api'
 import { useUserStore } from '../../stores/user'
 import { openAuthDialog } from '../../stores/authDialog'
+import { renderMarkdown } from '../../utils/markdown'
 import CommentNode from './CommentNode.vue'
 
 const route = useRoute()
@@ -89,11 +115,37 @@ const replyTarget = ref(null)
 
 const issueLabel = computed(() => dayjs().format('YY · MM'))
 // 正文若以一级标题开头则省略，避免与报头标题重复
-const renderedContent = computed(() => {
-  if (!article.value) return ''
+const rendered = computed(() => {
+  if (!article.value) return { html: '', headings: [] }
   const md = (article.value.content || '').replace(/^\s*#\s+.*(?:\r?\n|$)/, '')
-  return marked.parse(md)
+  return renderMarkdown(md)
 })
+const renderedContent = computed(() => rendered.value.html)
+const toc = computed(() => rendered.value.headings)
+const activeTocId = ref('')
+
+const scrollToHeading = (id) => {
+  const el = document.getElementById(id)
+  if (!el) return
+  window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 80, behavior: 'smooth' })
+  activeTocId.value = id
+  document.querySelector('.toc-mobile[open]')?.removeAttribute('open')
+}
+
+const onWindowScroll = () => {
+  const headings = toc.value
+  if (!headings.length) return
+  let current = ''
+  for (const h of headings) {
+    const el = document.getElementById(h.id)
+    if (el && el.getBoundingClientRect().top <= 96) current = h.id
+  }
+  // 滚动到底时高亮最后一节
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    current = headings[headings.length - 1].id
+  }
+  activeTocId.value = current
+}
 const commentCount = computed(() => {
   const count = (list) => list.reduce((sum, item) => sum + 1 + count(item.children || []), 0)
   return count(comments.value)
@@ -105,6 +157,7 @@ const load = async () => {
   loading.value = true
   article.value = null
   comments.value = []
+  activeTocId.value = ''
   try {
     const data = await getArticleDetailApi(route.params.id)
     article.value = data.article
@@ -145,7 +198,14 @@ watch(() => route.params.id, () => {
   if (route.name === 'article') load()
 })
 
-onMounted(load)
+onMounted(() => {
+  load()
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onWindowScroll)
+})
 </script>
 
 <style scoped>
@@ -153,9 +213,22 @@ onMounted(load)
   padding: 40px 20px 64px;
 }
 
-.article-wrap {
-  max-width: 800px;
+.detail-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 820px);
+  justify-content: center;
+  align-items: start;
+  max-width: 1140px;
   margin: 0 auto;
+}
+
+.detail-wrap.has-toc {
+  grid-template-columns: minmax(0, 820px) 232px;
+  gap: 24px;
+}
+
+.article-col {
+  min-width: 0;
 }
 
 .sheet {
@@ -338,6 +411,94 @@ onMounted(load)
   margin-top: 4px;
 }
 
+/* ---------- 目录 ---------- */
+.toc-aside {
+  position: sticky;
+  top: 89px;
+}
+
+.toc-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 120px);
+  padding: 14px 10px 10px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line);
+  border-radius: 10px;
+}
+
+.toc-head {
+  flex: none;
+  padding: 0 8px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px dashed var(--xq-line);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--xq-ink-muted);
+}
+
+.toc-nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.toc-link {
+  padding: 5px 8px 5px 10px;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 4px 4px 0;
+  background: none;
+  text-align: left;
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: var(--xq-ink-muted);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.toc-link:hover {
+  background: rgba(20, 83, 45, 0.05);
+  color: var(--xq-primary);
+}
+
+.toc-link.active {
+  border-left-color: var(--xq-primary);
+  background: rgba(20, 83, 45, 0.07);
+  color: var(--xq-primary);
+  font-weight: 600;
+}
+
+.toc-mobile {
+  display: none;
+  margin: 0 0 26px;
+  padding: 10px 14px;
+  background: #fbf8ee;
+  border: 1px solid var(--xq-line);
+  border-radius: 8px;
+}
+
+.toc-mobile summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--xq-ink-soft);
+}
+
+.toc-mobile-nav {
+  display: flex;
+  flex-direction: column;
+  padding-top: 8px;
+}
+
+.toc-mobile .toc-link {
+  white-space: normal;
+}
+
 .not-found {
   display: flex;
   flex-direction: column;
@@ -358,6 +519,20 @@ onMounted(load)
   font-family: var(--xq-serif);
   font-size: 18px;
   color: var(--xq-ink);
+}
+
+@media (max-width: 1100px) {
+  .detail-wrap.has-toc {
+    grid-template-columns: minmax(0, 820px);
+  }
+
+  .toc-aside {
+    display: none;
+  }
+
+  .toc-mobile {
+    display: block;
+  }
 }
 
 @media (max-width: 900px) {
