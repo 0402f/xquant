@@ -204,21 +204,24 @@
               </el-select>
               <el-input v-model="slide.title" maxlength="40" class="grow" placeholder="轮播标题（纯图片可留空）" />
             </div>
-            <div class="slide-row">
-              <el-input v-model="slide.imageUrl" class="grow" placeholder="图片地址 https://…（可直接粘贴或上传）" clearable />
-              <el-upload :show-file-list="false" :http-request="(opts) => uploadSlideImage(opts, slide)" accept="image/*">
-                <el-button :loading="slide.uploading">{{ slide.imageUrl ? '更换图' : '上传图' }}</el-button>
-              </el-upload>
-            </div>
             <div v-if="slide.type === 'article'" class="slide-row">
               <el-select v-model="slide.articleId" class="grow" filterable remote :remote-method="searchArticles"
-                :loading="articleLoading" placeholder="搜索并选择已发布文章" @change="onArticlePick(slide)">
+                :loading="articleLoading" placeholder="搜索并选择已发布文章（自动带出封面）" @change="onArticlePick(slide)">
                 <el-option v-for="a in articleOptions" :key="a.id" :label="a.title" :value="a.id" />
               </el-select>
             </div>
             <div v-if="slide.type === 'link'" class="slide-row">
               <el-input v-model="slide.linkUrl" class="grow" placeholder="外链地址 https://…（点击新窗口打开）" clearable />
             </div>
+            <div class="slide-row">
+              <el-input v-model="slide.imageUrl" class="grow" placeholder="图片地址 https://…（可直接粘贴或上传）" clearable />
+              <el-upload :show-file-list="false" :http-request="(opts) => uploadSlideImage(opts, slide)" accept="image/*">
+                <el-button :loading="slide.uploading">{{ slide.imageUrl ? '更换图' : '上传图' }}</el-button>
+              </el-upload>
+            </div>
+            <p v-if="slide.type === 'article' && slide.articleId && !slide.imageUrl" class="slide-tip">
+              该文章暂无封面，请上传或填写图片地址
+            </p>
           </div>
           <div class="slide-ops">
             <el-button size="small" text :disabled="i === 0" @click="moveSlide(i, -1)">↑</el-button>
@@ -243,9 +246,9 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import BrandLogo from '../../components/BrandLogo.vue'
 import {
-  adminGetArticlesApi, adminGetAuthorSettingApi, adminGetCarouselSettingApi, adminGetHeroSettingApi,
-  adminGetThemeSettingApi, adminSaveAuthorSettingApi, adminSaveCarouselSettingApi, adminSaveHeroSettingApi,
-  adminSaveThemeSettingApi, uploadFileApi
+  adminGetArticleApi, adminGetArticlesApi, adminGetAuthorSettingApi, adminGetCarouselSettingApi,
+  adminGetHeroSettingApi, adminGetThemeSettingApi, adminSaveAuthorSettingApi, adminSaveCarouselSettingApi,
+  adminSaveHeroSettingApi, adminSaveThemeSettingApi, uploadFileApi
 } from '../../api'
 import { applyTheme } from '../../stores/theme'
 
@@ -423,13 +426,18 @@ const loadCarouselSetting = async () => {
   try {
     const data = await adminGetCarouselSettingApi()
     slides.value = (Array.isArray(data?.slides) ? data.slides : []).map(createSlide)
-    slides.value
-      .filter((s) => s.type === 'article' && s.articleId)
-      .forEach((s) => {
-        if (!articleOptions.value.some((o) => o.id === s.articleId)) {
-          articleOptions.value.push({ id: s.articleId, title: s.title || `文章 #${s.articleId}` })
-        }
-      })
+    const articleSlides = slides.value.filter((s) => s.type === 'article' && s.articleId)
+    for (const s of articleSlides) {
+      if (articleOptions.value.some((o) => o.id === s.articleId)) continue
+      let coverUrl = ''
+      try {
+        const detail = await adminGetArticleApi(s.articleId)
+        coverUrl = detail?.article?.coverUrl || ''
+      } catch (e) {
+        // 详情读取失败时仍回填标题
+      }
+      articleOptions.value.push({ id: s.articleId, title: s.title || `文章 #${s.articleId}`, coverUrl })
+    }
   } catch (e) {
     // 读取失败保持空列表
   }
@@ -439,7 +447,7 @@ const searchArticles = async (keyword) => {
   articleLoading.value = true
   try {
     const data = await adminGetArticlesApi({ page: 1, size: 20, status: 1, keyword: keyword || undefined })
-    const merged = (data?.records || []).map((a) => ({ id: a.id, title: a.title }))
+    const merged = (data?.records || []).map((a) => ({ id: a.id, title: a.title, coverUrl: a.coverUrl || '' }))
     slides.value.forEach((s) => {
       if (s.type === 'article' && s.articleId && !merged.some((o) => o.id === s.articleId)) {
         const picked = articleOptions.value.find((o) => o.id === s.articleId)
@@ -455,10 +463,10 @@ const searchArticles = async (keyword) => {
 }
 
 const onArticlePick = (slide) => {
-  if (!slide.title.trim()) {
-    const picked = articleOptions.value.find((o) => o.id === slide.articleId)
-    if (picked) slide.title = picked.title
-  }
+  const picked = articleOptions.value.find((o) => o.id === slide.articleId)
+  if (!picked) return
+  if (!slide.title.trim()) slide.title = picked.title
+  if (picked.coverUrl) slide.imageUrl = picked.coverUrl
 }
 
 const onSlideTypeChange = (slide) => {
@@ -1005,6 +1013,12 @@ onMounted(() => {
 .slide-type {
   width: 128px;
   flex: none;
+}
+
+.slide-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--xq-amber);
 }
 
 .grow {
