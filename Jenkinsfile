@@ -19,6 +19,8 @@
 // Jira 回写（可选，需在 Jenkins 配置 Atlassian Jira Software Cloud 站点连接）:
 //   提交信息带工单号（如 XQUAN-1）时，构建结果与测试环境部署记录
 //   自动回写到对应 Jira 工单的开发页签。
+//   注意：git 插件 5.11 存在变更集偶发为空的回归，因此工单号不依赖 changeSet，
+//   而是从「上次成功构建..HEAD」的提交信息中直接提取（见 post.always）。
 // ============================================================
 pipeline {
     agent any
@@ -257,14 +259,32 @@ EOF
 
     post {
         always {
-            // 构建结果回写 Jira（按提交信息中的工单号关联）
-            jiraSendBuildInfo()
-            // 测试模式的部署结果回写 Jira（release 模式只归档不部署，不上报部署）
             script {
-                if (env.IS_RELEASE == '0') {
-                    jiraSendDeploymentInfo environmentId: 'xquant-test',
-                                           environmentName: 'test',
-                                           environmentType: 'testing'
+                // git 插件 5.11 的变更集偶发为空（rev-list 回归），
+                // 改为从本次构建涉及的提交信息中直接提取 Jira 工单号（约定如 XQUAN-1）
+                def issueKeys = []
+                try {
+                    def lastBuilt = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
+                    def logRange = lastBuilt ? "${lastBuilt}..${env.GIT_COMMIT}" : '-1'
+                    def commits = sh(script: "git log ${logRange} --pretty=%B", returnStdout: true).trim()
+                    issueKeys = (commits =~ /(?<![A-Za-z0-9])[A-Z][A-Z0-9]+-\d+/).findAll().unique()
+                } catch (Exception e) {
+                    echo "提取 Jira 工单号失败：${e.message}"
+                }
+
+                if (issueKeys) {
+                    echo "本次构建关联 Jira 工单：${issueKeys.join(', ')}"
+                    // branch 参数仅用于插件提取工单号（不展示在 Jira），直接传入工单号即可关联
+                    jiraSendBuildInfo branch: issueKeys.join(' ')
+                    // 测试模式的部署结果回写 Jira（release 模式只归档不部署，不上报部署）
+                    if (env.IS_RELEASE == '0') {
+                        jiraSendDeploymentInfo environmentId: 'xquant-test',
+                                               environmentName: 'test',
+                                               environmentType: 'testing',
+                                               issueKeys: issueKeys
+                    }
+                } else {
+                    echo '提交信息中未找到 Jira 工单号，跳过 Jira 回写'
                 }
             }
         }
