@@ -74,6 +74,23 @@
         </div>
       </div>
 
+      <section class="stack">
+        <header class="stack-head">
+          <div>
+            <p class="about-kicker reveal" style="--d: 0.04s"><span class="kicker-line"></span>山脊栈 · STACK</p>
+            <h2 class="about-title stack-title">
+              <span class="title-mask"><span class="title-line" style="--d: 0.16s">工具与语言</span></span>
+            </h2>
+          </div>
+          <p class="stack-hint reveal" style="--d: 0.3s">拖拽旋转 · DRAG TO SPIN</p>
+        </header>
+        <div class="stack-stage reveal" style="--d: 0.24s">
+          <span class="stack-glow" aria-hidden="true"></span>
+          <span class="stack-orbit" aria-hidden="true"></span>
+          <div ref="sphereRef" class="stack-sphere"></div>
+        </div>
+      </section>
+
       <footer class="about-foot reveal" style="--d: 1s">
         <svg width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
           <path d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5" fill="none" stroke="currentColor"
@@ -88,6 +105,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import TagCloud from 'TagCloud'
 import { getArticlesApi, getAuthorSettingApi, getCategoriesApi } from '../../api'
 import { themeState } from '../../stores/theme'
 import { heroState as hero, loadHero } from '../../stores/hero'
@@ -105,6 +123,7 @@ const clearNav = computed(
 )
 
 const aboutRef = ref(null)
+const sphereRef = ref(null)
 const progress = ref(0)
 const aboutVisible = ref(false)
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
@@ -159,11 +178,33 @@ function backTop() {
 }
 
 let observer = null
+let tagCloud = null
+
+const SPHERE_TAGS = [
+  'Java', 'Spring Boot', 'MyBatis', 'Vue 3', 'TypeScript', 'JavaScript',
+  'Node.js', 'MySQL', 'Redis', 'Docker', 'Jenkins', 'Nginx',
+  'Linux', 'Git', 'Python', 'Go', 'SQL', 'Kafka'
+]
+
+function initSphere() {
+  if (!sphereRef.value) return
+  tagCloud = TagCloud(sphereRef.value, SPHERE_TAGS, {
+    radius: 230,
+    initSpeed: 'slow',
+    maxSpeed: 'fast',
+    direction: 135,
+    keep: true,
+    containerClass: 'stack-cloud',
+    itemClass: 'stack-tag'
+  })
+  if (reduceMotion) tagCloud.pause()
+}
 
 onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true })
   loadHero()
   onScroll()
+  initSphere()
 
   try {
     const saved = await getAuthorSettingApi()
@@ -197,6 +238,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   observer?.disconnect()
+  tagCloud?.destroy()
 })
 </script>
 
@@ -403,6 +445,7 @@ onBeforeUnmount(() => {
 .about-inner {
   position: relative;
   flex: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -701,6 +744,122 @@ onBeforeUnmount(() => {
   margin-left: auto;
 }
 
+/* ---------- 山脊栈 · 3D 标签球 ---------- */
+.stack {
+  margin: 8px 0 64px;
+}
+
+.stack-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.stack-title {
+  font-size: clamp(26px, 3.4vw, 42px);
+}
+
+.stack-hint {
+  margin: 0 0 8px;
+  font-family: var(--xq-art);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: rgba(245, 241, 230, 0.38);
+  white-space: nowrap;
+}
+
+.stack-stage {
+  position: relative;
+  height: 570px;
+  margin-top: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stack-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 640px;
+  height: 640px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 83, 45, 0.42), rgba(20, 83, 45, 0.1) 52%, transparent 68%);
+  pointer-events: none;
+}
+
+.stack-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border: 1px dashed rgba(245, 241, 230, 0.14);
+  border-radius: 50%;
+  animation: ring-spin 70s linear infinite;
+  pointer-events: none;
+}
+
+.stack-orbit::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--xq-amber);
+  opacity: 0.8;
+}
+
+.stack-sphere {
+  position: relative;
+  z-index: 1;
+  width: 460px;
+  height: 460px;
+  cursor: grab;
+}
+
+.stack-sphere:active {
+  cursor: grabbing;
+}
+
+.stack-sphere :deep(.stack-tag) {
+  font-family: var(--xq-art);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  user-select: none;
+  color: rgba(245, 241, 230, 0.82);
+  transition: color 0.2s;
+}
+
+.stack-sphere :deep(.stack-tag:nth-child(4n + 1)) {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.stack-sphere :deep(.stack-tag:nth-child(4n + 2)) {
+  font-size: 15px;
+}
+
+.stack-sphere :deep(.stack-tag:nth-child(4n + 3)) {
+  font-size: 12.5px;
+  color: rgba(200, 139, 74, 0.9);
+}
+
+.stack-sphere :deep(.stack-tag:nth-child(4n)) {
+  font-size: 14px;
+  color: rgba(143, 184, 154, 0.9);
+}
+
+.stack-sphere :deep(.stack-tag:hover) {
+  color: var(--xq-sheet);
+}
+
 .reveal {
   opacity: 0;
   transform: translateY(26px);
@@ -762,11 +921,63 @@ onBeforeUnmount(() => {
   .about-foot {
     flex-wrap: wrap;
   }
+
+  .stack {
+    margin-bottom: 48px;
+  }
+
+  .stack-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .stack-hint {
+    margin: 0;
+  }
+
+  .stack-stage {
+    height: 470px;
+  }
+
+  .stack-sphere {
+    transform: scale(0.72);
+  }
+
+  .stack-glow {
+    width: 520px;
+    height: 520px;
+  }
+
+  .stack-orbit {
+    width: 440px;
+    height: 440px;
+    margin: -220px 0 0 -220px;
+  }
 }
 
 @media (max-width: 640px) {
   .landing-slogan {
     letter-spacing: 0.24em;
+  }
+
+  .stack-stage {
+    height: 360px;
+  }
+
+  .stack-sphere {
+    transform: scale(0.56);
+  }
+
+  .stack-glow {
+    width: 420px;
+    height: 420px;
+  }
+
+  .stack-orbit {
+    width: 330px;
+    height: 330px;
+    margin: -165px 0 0 -165px;
   }
 }
 
@@ -786,6 +997,10 @@ onBeforeUnmount(() => {
   }
 
   .avatar-ring {
+    animation: none;
+  }
+
+  .stack-orbit {
     animation: none;
   }
 
