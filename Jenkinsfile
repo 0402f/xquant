@@ -267,7 +267,11 @@ EOF
                     def lastBuilt = env.GIT_PREVIOUS_SUCCESSFUL_COMMIT
                     def logRange = lastBuilt ? "${lastBuilt}..${env.GIT_COMMIT}" : '-1'
                     def commits = sh(script: "git log ${logRange} --pretty=%B", returnStdout: true).trim()
-                    issueKeys = (commits =~ /(?<![A-Za-z0-9])[A-Z][A-Z0-9]+-\d+/).findAll().unique()
+                    def matcher = commits =~ /(?<![A-Za-z0-9])[A-Z][A-Z0-9]+-\d+/
+                    while (matcher.find()) {
+                        issueKeys << matcher.group()
+                    }
+                    issueKeys = issueKeys.unique()
                 } catch (Exception e) {
                     echo "提取 Jira 工单号失败：${e.message}"
                 }
