@@ -15,6 +15,10 @@
 //   deploy-ssh-key        部署服务器 SSH 私钥（dev@<deploy-host>）
 //   mysql-password 部署服务器 MySQL xquant 账号密码
 //   git-ssh-key      Git 仓库读写密钥（拉取 tags、推送版本 tag）
+//
+// Jira 回写（可选，需在 Jenkins 配置 Atlassian Jira Software Cloud 站点连接）:
+//   提交信息带工单号（如 XQUAN-1）时，构建结果与测试环境部署记录
+//   自动回写到对应 Jira 工单的开发页签。
 // ============================================================
 pipeline {
     agent any
@@ -246,6 +250,18 @@ EOF
     }
 
     post {
+        always {
+            // 构建结果回写 Jira（按提交信息中的工单号关联）
+            jiraSendBuildInfo()
+            // 测试模式的部署结果回写 Jira（release 模式只归档不部署，不上报部署）
+            script {
+                if (env.IS_RELEASE == '0') {
+                    jiraSendDeploymentInfo environmentId: 'xquant-test',
+                                           environmentName: 'test',
+                                           environmentType: 'testing'
+                }
+            }
+        }
         success {
             script {
                 if (env.IS_RELEASE == '1') {
