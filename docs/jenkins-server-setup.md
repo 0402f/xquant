@@ -107,9 +107,14 @@ Node 升级方式（换版本时）：下载新版本解压到 `/opt/` 后，把
 
 流水线行为（`Jenkinsfile` 的 post.always）：
 
-- `jiraSendBuildInfo()`：构建结束上报构建结果
-- `jiraSendDeploymentInfo environmentId: 'xquant-test', environmentName: 'test', environmentType: 'testing'`：test 模式部署后上报测试环境部署事件（release 模式只归档不部署，不上报）
+- 从「上次成功构建..HEAD」的提交信息中提取工单号（正则 `[A-Z][A-Z0-9]+-\d+`）；
+  找到工单号才回写，否则跳过并输出提示日志
+- `jiraSendBuildInfo branch: <工单号>`：构建结束上报构建结果
+  （`branch` 参数在插件内部仅用于提取工单号，不会展示在 Jira）
+- `jiraSendDeploymentInfo environmentId: 'xquant-test', environmentName: 'test', environmentType: 'testing', issueKeys: <工单号>`：test 模式部署后上报测试环境部署事件（release 模式只归档不部署，不上报）
 
-团队约定：**提交信息带上工单号**（如 `fix(xquant): 修复登录超时 XQUAN-12`），Jenkins 从变更记录（changeSet）中提取工单号自动关联。
+团队约定：**提交信息带上工单号**（如 `fix(xquant): 修复登录超时 XQUAN-12`）。
 
-注意：任务已启用 Poll SCM（`H/3`，约每 3 分钟轮询 master），推送后自动触发构建并生成变更集（changeSet），插件从中提取工单号回写 Jira；而手动触发的构建没有变更基线（changeSet 为空），插件会跳过上报（日志出现 `SKIPPED_ISSUE_KEYS_NOT_FOUND`）。内网 Jenkins 无法接收 Gitee 云端 webhook，故用轮询替代。
+已知问题与对策：git 插件 5.11.0 存在变更集（changeSet）偶发为空的回归，构建日志中表现为 `git rev-list --no-walk <旧提交>` 且 Jenkins 界面看不到变更列表。因此工单号**不依赖 changeSet**，而是由流水线直接读 `git log` 提取并显式传给插件，规避该问题。
+
+注意：任务已启用 Poll SCM（`H/3`，约每 3 分钟轮询 master），推送后自动触发构建并回写 Jira。内网 Jenkins 无法接收 Gitee 云端 webhook，故用轮询替代。
