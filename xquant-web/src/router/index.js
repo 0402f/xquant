@@ -60,4 +60,8 @@ router.beforeEach((to) => {
   }
 })
 
+router.afterEach((to) => {
+  document.documentElement.classList.toggle('xq-no-scrollbar', !!to.meta.landing)
+})
+
 export default router
