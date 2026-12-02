@@ -336,6 +336,9 @@ onMounted(async () => {
 .band {
   position: relative;
   overflow: hidden;
+  /* 上提 65px 让深色底延伸到粘性导航下方，配合透明导航融合 */
+  margin-top: -65px;
+  padding-top: 65px;
   color: rgba(245, 241, 230, 0.82);
   background:
     radial-gradient(1100px 520px at 84% -12%, rgba(20, 83, 45, 0.38), transparent 62%),

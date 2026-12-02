@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { openAuthDialog } from '../stores/authDialog'
@@ -66,6 +66,33 @@ const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
+const isBlogIndex = computed(() => route.name === 'blog')
+
+const bandBottom = ref(-1)
+const refreshBand = () => {
+  const band = document.querySelector('.band')
+  bandBottom.value = band ? band.getBoundingClientRect().bottom : -1
+}
+const onViewportChange = () => {
+  if (isBlogIndex.value) refreshBand()
+}
+
+onMounted(() => {
+  loadTheme()
+  if (isLanding.value) loadHero()
+  refreshBand()
+  window.addEventListener('scroll', onViewportChange, { passive: true })
+  window.addEventListener('resize', onViewportChange, { passive: true })
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onViewportChange)
+  window.removeEventListener('resize', onViewportChange)
+})
+
+watch(() => route.fullPath, () => {
+  nextTick(() => requestAnimationFrame(refreshBand))
+})
 
 function hexLuminance(hex) {
   const m = /^#([0-9a-fA-F]{6})$/.exec(hex || '')
@@ -84,9 +111,12 @@ const isLightText = computed(() => {
   return false
 })
 const isLanding = computed(() => !!route.meta.landing)
-const navClear = computed(
-  () => isLanding.value && themeState.navStyle === 'glass' && ['video', 'image'].includes(heroState.type)
-)
+const navClear = computed(() => {
+  if (themeState.navStyle !== 'glass') return false
+  if (isLanding.value) return ['video', 'image'].includes(heroState.type)
+  // 博客页：深色报头仍在导航下方时全透明融合，滚过之后恢复玻璃底
+  return isBlogIndex.value && bandBottom.value > 64
+})
 const headerClass = computed(() => [
   themeState.navStyle === 'glass' ? 'nav-glass' : '',
   navClear.value ? 'nav-glass-clear' : '',
@@ -96,11 +126,6 @@ const headerClass = computed(() => [
 const headerStyle = computed(() =>
   themeState.navStyle === 'custom' ? { background: themeState.navColor } : {}
 )
-
-onMounted(() => {
-  loadTheme()
-  if (isLanding.value) loadHero()
-})
 
 const handleCommand = (command) => {
   if (command === 'logout') {
