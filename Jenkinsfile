@@ -29,6 +29,12 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
+    // 内网 Jenkins 无法接收 Gitee 云端 webhook，用轮询检测 master 变更自动构建；
+    // 由变更触发的构建才会生成 changeSet（Jira 回写依赖它提取工单号）。
+    triggers {
+        pollSCM('H/3 * * * *')
+    }
+
     parameters {
         choice(name: 'RUN_MODE', choices: ['test', 'release'],
                description: 'test = 构建并部署到测试环境；release = 只打包归档并自动打版本 tag（不部署、不动数据库）')
