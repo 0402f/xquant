@@ -6,12 +6,14 @@ import com.xquant.common.exception.BizException;
 import com.xquant.entity.SiteSetting;
 import com.xquant.mapper.SiteSettingMapper;
 import com.xquant.service.SiteSettingService;
+import com.xquant.vo.AuthorSettingVO;
 import com.xquant.vo.HeroSettingVO;
 import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -21,6 +23,7 @@ public class SiteSettingServiceImpl implements SiteSettingService {
 
     private static final String HERO_KEY = "hero";
     private static final String THEME_KEY = "theme";
+    private static final String AUTHOR_KEY = "author";
     private static final Set<String> HERO_TYPES = Set.of("default", "color", "image", "video");
     private static final Set<String> NAV_STYLES = Set.of("paper", "glass", "custom");
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
@@ -70,6 +73,41 @@ public class SiteSettingServiceImpl implements SiteSettingService {
             throw new BizException(400, "导航颜色格式应为 #RRGGBB");
         }
         upsert(THEME_KEY, JSONUtil.toJsonStr(vo));
+        return vo;
+    }
+
+    @Override
+    public AuthorSettingVO getAuthor() {
+        SiteSetting setting = selectByKey(AUTHOR_KEY);
+        if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
+            return new AuthorSettingVO();
+        }
+        try {
+            return JSONUtil.toBean(setting.getSettingValue(), AuthorSettingVO.class);
+        } catch (RuntimeException e) {
+            return new AuthorSettingVO();
+        }
+    }
+
+    @Override
+    public AuthorSettingVO saveAuthor(AuthorSettingVO vo) {
+        if (!StringUtils.hasText(vo.getName())) {
+            throw new BizException(400, "请填写作者昵称");
+        }
+        vo.setName(vo.getName().trim());
+        vo.setRole(vo.getRole() == null ? "" : vo.getRole().trim());
+        vo.setLocation(vo.getLocation() == null ? "" : vo.getLocation().trim());
+        vo.setBio(vo.getBio() == null ? "" : vo.getBio().trim());
+        if (StringUtils.hasText(vo.getAvatarUrl())) {
+            requireHttpUrl(vo.getAvatarUrl().trim(), "头像地址");
+            vo.setAvatarUrl(vo.getAvatarUrl().trim());
+        } else {
+            vo.setAvatarUrl("");
+        }
+        List<String> tags = vo.getTags() == null ? List.of() : vo.getTags().stream()
+                .filter(StringUtils::hasText).map(String::trim).distinct().limit(8).toList();
+        vo.setTags(tags);
+        upsert(AUTHOR_KEY, JSONUtil.toJsonStr(vo));
         return vo;
     }
 

@@ -60,3 +60,6 @@ export const adminSaveHeroSettingApi = (data) => request.put('/admin/settings/he
 export const getThemeSettingApi = () => request.get('/settings/theme')
 export const adminGetThemeSettingApi = () => request.get('/admin/settings/theme')
 export const adminSaveThemeSettingApi = (data) => request.put('/admin/settings/theme', data)
+export const getAuthorSettingApi = () => request.get('/settings/author')
+export const adminGetAuthorSettingApi = () => request.get('/admin/settings/author')
+export const adminSaveAuthorSettingApi = (data) => request.put('/admin/settings/author', data)

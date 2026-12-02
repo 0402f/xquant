@@ -2,6 +2,7 @@ package com.xquant.controller;
 
 import com.xquant.common.result.R;
 import com.xquant.service.SiteSettingService;
+import com.xquant.vo.AuthorSettingVO;
 import com.xquant.vo.HeroSettingVO;
 import com.xquant.vo.ThemeSettingVO;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +25,10 @@ public class SettingController {
     @GetMapping("/settings/theme")
     public R<ThemeSettingVO> getTheme() {
         return R.ok(siteSettingService.getTheme());
+    }
+
+    @GetMapping("/settings/author")
+    public R<AuthorSettingVO> getAuthor() {
+        return R.ok(siteSettingService.getAuthor());
     }
 }

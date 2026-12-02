@@ -115,6 +115,38 @@
         </el-form-item>
       </el-form>
     </div>
+
+    <div class="settings-card author-settings-card">
+      <div class="card-head">
+        <h3 class="card-title">作者信息</h3>
+        <p class="card-sub">首页下滑后「山脊档案」章节展示的作者介绍：昵称、身份、简介与标签</p>
+      </div>
+
+      <el-form label-width="90px">
+        <el-form-item label="昵称">
+          <el-input v-model="author.name" maxlength="20" show-word-limit placeholder="山脊主人" />
+        </el-form-item>
+        <el-form-item label="身份签名">
+          <el-input v-model="author.role" maxlength="40" placeholder="记录技术与思考的人" />
+        </el-form-item>
+        <el-form-item label="坐标">
+          <el-input v-model="author.location" maxlength="30" placeholder="可留空，如：中国 · 杭州" />
+        </el-form-item>
+        <el-form-item label="头像地址">
+          <el-input v-model="author.avatarUrl" placeholder="https://…（留空则以昵称首字印章代替）" clearable />
+        </el-form-item>
+        <el-form-item label="简介">
+          <el-input v-model="author.bio" type="textarea" :rows="4" maxlength="600" show-word-limit
+            placeholder="支持换行分段，首字会自动做成句首装饰" />
+        </el-form-item>
+        <el-form-item label="标签">
+          <el-input v-model="author.tagsText" placeholder="用逗号分隔，最多 8 个，如：技术, 思考, 记录" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :loading="savingAuthor" @click="saveAuthor">保存作者信息</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
   </div>
 </template>
 
@@ -124,8 +156,8 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import BrandLogo from '../../components/BrandLogo.vue'
 import {
-  adminGetHeroSettingApi, adminGetThemeSettingApi,
-  adminSaveHeroSettingApi, adminSaveThemeSettingApi, uploadFileApi
+  adminGetAuthorSettingApi, adminGetHeroSettingApi, adminGetThemeSettingApi,
+  adminSaveAuthorSettingApi, adminSaveHeroSettingApi, adminSaveThemeSettingApi, uploadFileApi
 } from '../../api'
 import { applyTheme } from '../../stores/theme'
 
@@ -134,11 +166,13 @@ const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const savingTheme = ref(false)
+const savingAuthor = ref(false)
 const uploadingImage = ref(false)
 const uploadingVideo = ref(false)
 
 const hero = reactive({ type: 'default', color: '#14532d', imageUrl: '', videoUrl: '' })
 const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
+const author = reactive({ name: '', role: '', location: '', avatarUrl: '', bio: '', tagsText: '' })
 
 const presetColors = ['#14532d', '#0f766e', '#1e3a2f', '#365314', '#9a3412', '#1e293b', '#0f172a']
 
@@ -209,6 +243,44 @@ const saveTheme = async () => {
   }
 }
 
+const loadAuthorSetting = async () => {
+  try {
+    const data = await adminGetAuthorSettingApi()
+    if (!data) return
+    author.name = data.name || ''
+    author.role = data.role || ''
+    author.location = data.location || ''
+    author.avatarUrl = data.avatarUrl || ''
+    author.bio = data.bio || ''
+    author.tagsText = Array.isArray(data.tags) ? data.tags.join('，') : ''
+  } catch (e) {
+    // 读取失败时保持空表单
+  }
+}
+
+const saveAuthor = async () => {
+  if (!author.name.trim()) {
+    ElMessage.warning('请填写作者昵称')
+    return
+  }
+  const tags = author.tagsText.split(/[,，、;；\s]+/).map((t) => t.trim()).filter(Boolean).slice(0, 8)
+  savingAuthor.value = true
+  try {
+    await adminSaveAuthorSettingApi({
+      name: author.name.trim(),
+      role: author.role.trim(),
+      location: author.location.trim(),
+      avatarUrl: author.avatarUrl.trim(),
+      bio: author.bio.trim(),
+      tags
+    })
+    author.tagsText = tags.join('，')
+    ElMessage.success('作者信息已保存')
+  } finally {
+    savingAuthor.value = false
+  }
+}
+
 const uploadImage = async ({ file }) => {
   uploadingImage.value = true
   try {
@@ -256,6 +328,7 @@ const preview = () => {
 onMounted(() => {
   load()
   loadThemeSetting()
+  loadAuthorSetting()
 })
 </script>
 
@@ -424,6 +497,10 @@ onMounted(() => {
 
 /* 导航主题 */
 .theme-card {
+  margin-top: 18px;
+}
+
+.author-settings-card {
   margin-top: 18px;
 }
 
