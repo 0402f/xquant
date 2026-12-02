@@ -92,3 +92,24 @@ Node 升级方式（换版本时）：下载新版本解压到 `/opt/` 后，把
 2. 凭据 `mysql-password`（Secret text，值 `change-me`）
 3. 凭据 `git-ssh-key`（Gitee 仓库拉取用）
 4. 新建 Pipeline 任务，指向 `https://github.com/0402f/xquant.git`，脚本路径 `Jenkinsfile`
+
+## 8. Jira Cloud 回写（2026-12-02 接入）
+
+将构建与部署结果回写到 Jira 工单的「开发」页签。
+
+| 项 | 值 |
+|---|---|
+| Jira 站点 | `https://<your-site>.atlassian.net`（空间 `Xquant`，Key `XQUAN`） |
+| Jira 侧应用 | Jenkins for Jira (Official)，连接名 `xquant-jenkins` |
+| Jenkins 插件 | Atlassian Jira Software Cloud（`atlassian-jira-software-cloud`） |
+| Jenkins 凭据 | `jira-webhook-secret`（Secret text，Jira 向导生成的 Secret） |
+| 站点配置 | Manage Jenkins → Atlassian Jira Software Cloud：site=`<your-site>.atlassian.net` + webhook URL + 上述凭据 |
+
+流水线行为（`Jenkinsfile` 的 post.always）：
+
+- `jiraSendBuildInfo()`：构建结束上报构建结果
+- `jiraSendDeploymentInfo environmentId: 'xquant-test', environmentName: 'test', environmentType: 'testing'`：test 模式部署后上报测试环境部署事件（release 模式只归档不部署，不上报）
+
+团队约定：**提交信息带上工单号**（如 `fix(xquant): 修复登录超时 XQUAN-12`），Jenkins 从变更记录（changeSet）中提取工单号自动关联。
+
+注意：手动触发的构建若 SCM 变更基线为空（changeSet 为空），插件会跳过上报（日志出现 `SKIPPED_ISSUE_KEYS_NOT_FOUND`）；由 SCM 变更触发的构建才能稳定提取工单号。如需推送即自动构建，可在任务中配置 Poll SCM（内网 Jenkins 无法接收 Gitee 云端 webhook）。
