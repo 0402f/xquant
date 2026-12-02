@@ -1,151 +1,172 @@
 <template>
   <div class="settings-page" v-loading="loading">
-    <div class="settings-card">
-      <div class="card-head">
+    <header class="page-head">
+      <div class="page-head-text">
+        <p class="page-kicker">SITE SETTINGS · 前台呈现</p>
+        <p class="page-desc">首页 Hero、导航主题与作者档案——改动即时预览，保存后全站生效。</p>
+      </div>
+      <el-button class="page-preview-btn" @click="preview">预览首页<span class="arrow">→</span></el-button>
+    </header>
+
+    <section class="settings-card hero-card">
+      <header class="card-head">
+        <span class="card-kicker">01 · HERO</span>
         <h3 class="card-title">首页 Hero 背景</h3>
         <p class="card-sub">配置首页顶部报头的背景样式：默认米纸报头、纯色、图片或视频</p>
-      </div>
+      </header>
 
-      <div class="hero-mini" :class="{ 'is-band': miniBand }" :style="miniStyle">
-        <video v-if="hero.type === 'video' && hero.videoUrl" class="mini-media" :src="hero.videoUrl" autoplay muted
-          loop playsinline></video>
-        <div v-if="miniBand" class="mini-mask"></div>
-        <svg v-if="!miniBand" class="mini-ridge" viewBox="0 0 560 150" aria-hidden="true">
-          <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        <div class="mini-inner">
-          <div class="mini-eyebrow">RIDGE · 知识山脊</div>
-          <div class="mini-title">记录技术与思考</div>
-          <div class="mini-meta">
-            <span class="mini-search">搜索文章标题或摘要…</span>
-            <span class="mini-issue">期次 26 · 12</span>
-          </div>
+      <div class="hero-layout">
+        <div class="hero-controls">
+          <el-form label-position="top">
+            <el-form-item label="背景类型">
+              <el-radio-group v-model="hero.type">
+                <el-radio-button value="default">默认报头</el-radio-button>
+                <el-radio-button value="color">纯色</el-radio-button>
+                <el-radio-button value="image">图片</el-radio-button>
+                <el-radio-button value="video">视频</el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+
+            <el-form-item v-if="hero.type === 'color'" label="背景颜色">
+              <div class="field-row">
+                <el-color-picker v-model="hero.color" :predefine="presetColors" />
+                <span class="hint">当前：{{ hero.color }}</span>
+              </div>
+            </el-form-item>
+
+            <template v-if="hero.type === 'image'">
+              <el-form-item label="图片地址">
+                <el-input v-model="hero.imageUrl" placeholder="https://…（可直接粘贴地址或使用下方上传）" clearable />
+              </el-form-item>
+              <el-form-item label="上传图片">
+                <div class="upload-block">
+                  <el-upload :show-file-list="false" :http-request="uploadImage" accept="image/*">
+                    <el-button :loading="uploadingImage">选择图片</el-button>
+                  </el-upload>
+                  <img v-if="hero.imageUrl" :src="hero.imageUrl" class="preview-img" />
+                </div>
+              </el-form-item>
+            </template>
+
+            <template v-if="hero.type === 'video'">
+              <el-form-item label="视频地址">
+                <el-input v-model="hero.videoUrl" placeholder="https://…（mp4 / webm，可直接粘贴地址或使用下方上传）" clearable />
+              </el-form-item>
+              <el-form-item label="上传视频">
+                <div class="upload-block">
+                  <el-upload :show-file-list="false" :http-request="uploadVideo" accept="video/mp4,video/webm">
+                    <el-button :loading="uploadingVideo">选择视频</el-button>
+                  </el-upload>
+                  <video v-if="hero.videoUrl" :src="hero.videoUrl" class="preview-video" muted loop autoplay playsinline />
+                </div>
+              </el-form-item>
+              <p class="field-hint">视频将静音自动循环播放，建议 10MB 以内、深色画面以保证文字可读。</p>
+            </template>
+
+            <div class="form-actions">
+              <el-button type="primary" :loading="saving" @click="save">保存配置</el-button>
+              <el-button @click="preview">预览首页</el-button>
+            </div>
+          </el-form>
         </div>
+
+        <aside class="hero-preview">
+          <div class="hero-mini" :class="{ 'is-band': miniBand }" :style="miniStyle">
+            <video v-if="hero.type === 'video' && hero.videoUrl" class="mini-media" :src="hero.videoUrl" autoplay muted
+              loop playsinline></video>
+            <div v-if="miniBand" class="mini-mask"></div>
+            <svg v-if="!miniBand" class="mini-ridge" viewBox="0 0 560 150" aria-hidden="true">
+              <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="mini-inner">
+              <div class="mini-eyebrow">RIDGE · 知识山脊</div>
+              <div class="mini-title">记录技术与思考</div>
+              <div class="mini-meta">
+                <span class="mini-search">搜索文章标题或摘要…</span>
+                <span class="mini-issue">期次 26 · 12</span>
+              </div>
+            </div>
+          </div>
+          <p class="preview-hint">实时预览，保存后与首页一致</p>
+        </aside>
       </div>
-      <p class="preview-hint">实时预览，保存后与首页一致</p>
+    </section>
 
-      <el-form label-width="90px" class="settings-form">
-        <el-form-item label="背景类型">
-          <el-radio-group v-model="hero.type">
-            <el-radio-button value="default">默认报头</el-radio-button>
-            <el-radio-button value="color">纯色</el-radio-button>
-            <el-radio-button value="image">图片</el-radio-button>
-            <el-radio-button value="video">视频</el-radio-button>
-          </el-radio-group>
-        </el-form-item>
+    <div class="settings-grid">
+      <section class="settings-card theme-card">
+        <header class="card-head">
+          <span class="card-kicker">02 · NAVIGATION</span>
+          <h3 class="card-title">导航栏主题</h3>
+          <p class="card-sub">米纸默认可弱化存在感；深色玻璃在首页背景为视频/图片时自动全透明悬浮，与画面融合，其他页面保持玻璃底；也可自定义颜色</p>
+        </header>
 
-        <el-form-item v-if="hero.type === 'color'" label="背景颜色">
-          <el-color-picker v-model="hero.color" :predefine="presetColors" />
-          <span class="hint">当前：{{ hero.color }}</span>
-        </el-form-item>
+        <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">
+          <BrandLogo :size="22" font-size="14px" />
+          <span class="nav-mini-links">
+            <span class="on">首页</span>
+            <span>博客</span>
+          </span>
+          <span class="nav-mini-user">登录 / 注册</span>
+        </div>
+        <p class="preview-hint">实时预览，保存后全站导航一致</p>
 
-        <template v-if="hero.type === 'image'">
-          <el-form-item label="图片地址">
-            <el-input v-model="hero.imageUrl" placeholder="https://…（可直接粘贴地址或使用下方上传）" clearable />
+        <el-form label-position="top">
+          <el-form-item label="导航样式">
+            <el-radio-group v-model="theme.navStyle">
+              <el-radio-button value="paper">米纸</el-radio-button>
+              <el-radio-button value="glass">深色玻璃</el-radio-button>
+              <el-radio-button value="custom">自定义颜色</el-radio-button>
+            </el-radio-group>
           </el-form-item>
-          <el-form-item label="上传图片">
-            <div class="upload-block">
-              <el-upload :show-file-list="false" :http-request="uploadImage" accept="image/*">
-                <el-button :loading="uploadingImage">上传图片</el-button>
-              </el-upload>
-              <img v-if="hero.imageUrl" :src="hero.imageUrl" class="preview-img" />
+
+          <el-form-item v-if="theme.navStyle === 'custom'" label="导航颜色">
+            <div class="field-row">
+              <el-color-picker v-model="theme.navColor" :predefine="presetColors" />
+              <span class="hint">当前：{{ theme.navColor }}（深色自动配白字）</span>
             </div>
           </el-form-item>
-        </template>
 
-        <template v-if="hero.type === 'video'">
-          <el-form-item label="视频地址">
-            <el-input v-model="hero.videoUrl" placeholder="https://…（mp4 / webm，可直接粘贴地址或使用下方上传）" clearable />
+          <div class="form-actions">
+            <el-button type="primary" :loading="savingTheme" @click="saveTheme">保存主题</el-button>
+          </div>
+        </el-form>
+      </section>
+
+      <section class="settings-card author-settings-card">
+        <header class="card-head">
+          <span class="card-kicker">03 · PROFILE</span>
+          <h3 class="card-title">作者信息</h3>
+          <p class="card-sub">首页下滑后「山脊档案」章节展示的作者介绍：昵称、身份、简介与标签</p>
+        </header>
+
+        <el-form label-position="top">
+          <div class="author-form-grid">
+            <el-form-item label="昵称">
+              <el-input v-model="author.name" maxlength="20" show-word-limit placeholder="山脊主人" />
+            </el-form-item>
+            <el-form-item label="身份签名">
+              <el-input v-model="author.role" maxlength="40" placeholder="记录技术与思考的人" />
+            </el-form-item>
+            <el-form-item label="坐标">
+              <el-input v-model="author.location" maxlength="30" placeholder="可留空，如：中国 · 杭州" />
+            </el-form-item>
+            <el-form-item label="头像地址">
+              <el-input v-model="author.avatarUrl" placeholder="https://…（留空则以昵称首字印章代替）" clearable />
+            </el-form-item>
+          </div>
+          <el-form-item label="简介">
+            <el-input v-model="author.bio" type="textarea" :rows="4" maxlength="600" show-word-limit
+              placeholder="支持换行分段，首字会自动做成句首装饰" />
           </el-form-item>
-          <el-form-item label="上传视频">
-            <div class="upload-block">
-              <el-upload :show-file-list="false" :http-request="uploadVideo" accept="video/mp4,video/webm">
-                <el-button :loading="uploadingVideo">上传视频</el-button>
-              </el-upload>
-              <video v-if="hero.videoUrl" :src="hero.videoUrl" class="preview-video" muted loop autoplay playsinline />
-            </div>
+          <el-form-item label="标签">
+            <el-input v-model="author.tagsText" placeholder="用逗号分隔，最多 8 个，如：技术, 思考, 记录" />
           </el-form-item>
-          <el-form-item>
-            <span class="hint">视频将静音自动循环播放，建议 10MB 以内、深色画面以保证文字可读</span>
-          </el-form-item>
-        </template>
-
-        <el-form-item>
-          <el-button type="primary" :loading="saving" @click="save">保存配置</el-button>
-          <el-button @click="preview">预览首页</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="settings-card theme-card">
-      <div class="card-head">
-        <h3 class="card-title">导航栏主题</h3>
-        <p class="card-sub">
-          前台顶部导航的配色：米纸默认可弱化存在感；深色玻璃在首页背景为视频/图片时自动全透明悬浮，与画面融合，其他页面保持玻璃底；也可自定义颜色
-        </p>
-      </div>
-
-      <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">
-        <BrandLogo :size="22" font-size="14px" />
-        <span class="nav-mini-links">
-          <span class="on">首页</span>
-          <span>博客</span>
-        </span>
-        <span class="nav-mini-user">登录 / 注册</span>
-      </div>
-      <p class="preview-hint">实时预览，保存后全站导航一致</p>
-
-      <el-form label-width="90px">
-        <el-form-item label="导航样式">
-          <el-radio-group v-model="theme.navStyle">
-            <el-radio-button value="paper">米纸</el-radio-button>
-            <el-radio-button value="glass">深色玻璃</el-radio-button>
-            <el-radio-button value="custom">自定义颜色</el-radio-button>
-          </el-radio-group>
-        </el-form-item>
-
-        <el-form-item v-if="theme.navStyle === 'custom'" label="导航颜色">
-          <el-color-picker v-model="theme.navColor" :predefine="presetColors" />
-          <span class="hint">当前：{{ theme.navColor }}（深色自动配白字）</span>
-        </el-form-item>
-
-        <el-form-item>
-          <el-button type="primary" :loading="savingTheme" @click="saveTheme">保存主题</el-button>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div class="settings-card author-settings-card">
-      <div class="card-head">
-        <h3 class="card-title">作者信息</h3>
-        <p class="card-sub">首页下滑后「山脊档案」章节展示的作者介绍：昵称、身份、简介与标签</p>
-      </div>
-
-      <el-form label-width="90px">
-        <el-form-item label="昵称">
-          <el-input v-model="author.name" maxlength="20" show-word-limit placeholder="山脊主人" />
-        </el-form-item>
-        <el-form-item label="身份签名">
-          <el-input v-model="author.role" maxlength="40" placeholder="记录技术与思考的人" />
-        </el-form-item>
-        <el-form-item label="坐标">
-          <el-input v-model="author.location" maxlength="30" placeholder="可留空，如：中国 · 杭州" />
-        </el-form-item>
-        <el-form-item label="头像地址">
-          <el-input v-model="author.avatarUrl" placeholder="https://…（留空则以昵称首字印章代替）" clearable />
-        </el-form-item>
-        <el-form-item label="简介">
-          <el-input v-model="author.bio" type="textarea" :rows="4" maxlength="600" show-word-limit
-            placeholder="支持换行分段，首字会自动做成句首装饰" />
-        </el-form-item>
-        <el-form-item label="标签">
-          <el-input v-model="author.tagsText" placeholder="用逗号分隔，最多 8 个，如：技术, 思考, 记录" />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" :loading="savingAuthor" @click="saveAuthor">保存作者信息</el-button>
-        </el-form-item>
-      </el-form>
+          <div class="form-actions">
+            <el-button type="primary" :loading="savingAuthor" @click="saveAuthor">保存作者信息</el-button>
+          </div>
+        </el-form>
+      </section>
     </div>
   </div>
 </template>
@@ -334,50 +355,131 @@ onMounted(() => {
 
 <style scoped>
 .settings-page {
-  max-width: 860px;
+  max-width: 1180px;
   margin: 0 auto;
 }
 
+/* 页头 */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--xq-border);
+}
+
+.page-kicker {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--xq-amber);
+}
+
+.page-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--xq-text-secondary);
+}
+
+.page-preview-btn .arrow {
+  margin-left: 6px;
+  transition: transform 0.2s;
+}
+
+.page-preview-btn:hover .arrow {
+  transform: translateX(3px);
+}
+
+/* 卡片 */
 .settings-card {
   background: var(--xq-sheet);
   border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 22px 26px 26px;
+  border-radius: 12px;
+  padding: 24px 28px 28px;
+  box-shadow: 0 1px 2px rgba(32, 42, 36, 0.04);
 }
 
 .card-head {
-  margin-bottom: 18px;
+  margin-bottom: 20px;
+}
+
+.card-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--xq-amber);
 }
 
 .card-title {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
 }
 
 .card-sub {
   margin: 0;
+  max-width: 640px;
   font-size: 13px;
+  line-height: 1.65;
   color: var(--xq-text-secondary);
 }
 
 .hint {
-  margin-left: 10px;
   font-size: 12.5px;
   color: var(--xq-text-secondary);
 }
 
+/* Hero：表单 + 大预览 左右分栏 */
+.hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.hero-controls :deep(.el-form-item__label) {
+  padding-bottom: 4px;
+  font-weight: 600;
+  color: var(--xq-ink);
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.field-hint {
+  margin: -8px 0 16px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--xq-text-secondary);
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
 /* 实时报头预览 */
+.hero-preview {
+  position: sticky;
+  top: 16px;
+}
+
 .hero-mini {
   position: relative;
-  height: 168px;
-  margin-bottom: 10px;
+  aspect-ratio: 16 / 9;
   border: 1px solid var(--xq-line);
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
-  background: var(--xq-paper-deep);
-  background-size: cover;
-  background-position: center;
+  background: var(--xq-paper-deep) center / cover no-repeat;
 }
 
 .mini-media {
@@ -398,7 +500,7 @@ onMounted(() => {
   position: absolute;
   right: -30px;
   bottom: -8px;
-  width: 380px;
+  width: 420px;
   color: var(--xq-primary);
   opacity: 0.12;
   pointer-events: none;
@@ -411,11 +513,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 0 32px;
+  padding: 0 38px;
 }
 
 .mini-eyebrow {
-  font-size: 10px;
+  font-size: 10.5px;
   letter-spacing: 0.22em;
   color: var(--xq-ink-muted);
   margin-bottom: 8px;
@@ -423,10 +525,10 @@ onMounted(() => {
 
 .mini-title {
   font-family: var(--xq-serif);
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 700;
   color: var(--xq-ink);
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .mini-meta {
@@ -468,7 +570,7 @@ onMounted(() => {
 }
 
 .preview-hint {
-  margin: 0 0 14px;
+  margin: 10px 2px 0;
   font-size: 12px;
   color: var(--xq-text-secondary);
 }
@@ -495,13 +597,13 @@ onMounted(() => {
   background: #000;
 }
 
-/* 导航主题 */
-.theme-card {
-  margin-top: 18px;
-}
-
-.author-settings-card {
-  margin-top: 18px;
+/* 主题 / 作者 双列 */
+.settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 20px;
+  margin-top: 20px;
+  align-items: start;
 }
 
 .nav-mini {
@@ -561,4 +663,42 @@ onMounted(() => {
   color: var(--xq-sheet);
 }
 
+.theme-card :deep(.el-form) {
+  margin-top: 16px;
+}
+
+.theme-card :deep(.el-form-item__label),
+.author-settings-card :deep(.el-form-item__label) {
+  padding-bottom: 4px;
+  font-weight: 600;
+  color: var(--xq-ink);
+}
+
+.author-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 18px;
+}
+
+@media (max-width: 1100px) {
+  .hero-layout,
+  .settings-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-preview {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .author-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 </style>
