@@ -151,8 +151,20 @@
             <el-form-item label="坐标">
               <el-input v-model="author.location" maxlength="30" placeholder="可留空，如：中国 · 杭州" />
             </el-form-item>
-            <el-form-item label="头像地址">
-              <el-input v-model="author.avatarUrl" placeholder="https://…（留空则以昵称首字印章代替）" clearable />
+            <el-form-item label="头像">
+              <div class="avatar-upload-row">
+                <span class="avatar-preview">
+                  <img v-if="author.avatarUrl" :src="author.avatarUrl" alt="头像预览" />
+                  <span v-else class="avatar-empty">{{ author.name?.[0] || 'R' }}</span>
+                </span>
+                <div class="avatar-actions">
+                  <el-upload :show-file-list="false" :http-request="uploadAvatar" accept="image/*">
+                    <el-button size="small" :loading="uploadingAvatar">{{ author.avatarUrl ? '更换头像' : '上传头像' }}</el-button>
+                  </el-upload>
+                  <el-button v-if="author.avatarUrl" size="small" link type="danger"
+                    @click="author.avatarUrl = ''">移除</el-button>
+                </div>
+              </div>
             </el-form-item>
           </div>
           <el-form-item label="简介">
@@ -190,6 +202,7 @@ const savingTheme = ref(false)
 const savingAuthor = ref(false)
 const uploadingImage = ref(false)
 const uploadingVideo = ref(false)
+const uploadingAvatar = ref(false)
 
 const hero = reactive({ type: 'default', color: '#14532d', imageUrl: '', videoUrl: '' })
 const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
@@ -321,6 +334,17 @@ const uploadVideo = async ({ file }) => {
     ElMessage.success('上传成功')
   } finally {
     uploadingVideo.value = false
+  }
+}
+
+const uploadAvatar = async ({ file }) => {
+  uploadingAvatar.value = true
+  try {
+    const record = await uploadFileApi(file, 'avatar')
+    author.avatarUrl = record.url
+    ElMessage.success('头像已上传')
+  } finally {
+    uploadingAvatar.value = false
   }
 }
 
@@ -678,6 +702,44 @@ onMounted(() => {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0 18px;
+}
+
+.avatar-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar-preview {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1px solid var(--xq-border);
+  background: var(--xq-paper-deep);
+}
+
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-empty {
+  font-family: var(--xq-serif);
+  font-size: 24px;
+  font-style: italic;
+  color: var(--xq-primary);
+}
+
+.avatar-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 @media (max-width: 1100px) {
