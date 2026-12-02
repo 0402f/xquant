@@ -265,7 +265,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12.5px;
+  font-family: var(--xq-art);
+  font-size: 13px;
   letter-spacing: 0.26em;
   color: var(--xq-ink-muted);
   margin-bottom: 22px;
@@ -280,17 +281,18 @@ onBeforeUnmount(() => {
 
 .landing-title {
   margin: 0 0 20px;
-  font-family: var(--xq-serif);
-  font-size: clamp(40px, 6vw, 66px);
+  font-family: var(--xq-art);
+  font-size: clamp(42px, 6.4vw, 72px);
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--xq-ink);
 }
 
 .landing-slogan {
   margin: 0;
-  font-size: 15px;
+  font-family: var(--xq-art);
+  font-size: 16px;
   letter-spacing: 0.36em;
   color: var(--xq-ink-muted);
 }
@@ -410,7 +412,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 12px;
   margin: 0;
-  font-size: 12px;
+  font-family: var(--xq-art);
+  font-size: 12.5px;
   letter-spacing: 0.34em;
   color: rgba(245, 241, 230, 0.55);
 }
@@ -424,11 +427,11 @@ onBeforeUnmount(() => {
 
 .about-title {
   margin: 26px 0 0;
-  font-family: var(--xq-serif);
-  font-size: clamp(32px, 4.4vw, 54px);
+  font-family: var(--xq-art);
+  font-size: clamp(34px, 4.6vw, 58px);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.25;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
   color: var(--xq-sheet);
 }
 
@@ -488,8 +491,8 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(245, 241, 230, 0.18);
   background: rgba(20, 83, 45, 0.55);
   color: var(--xq-sheet);
-  font-family: var(--xq-serif);
-  font-size: 46px;
+  font-family: var(--xq-art);
+  font-size: 50px;
 }
 
 .avatar-fallback {
@@ -524,22 +527,24 @@ onBeforeUnmount(() => {
 
 .author-name {
   margin: 0 0 10px;
-  font-family: var(--xq-serif);
-  font-size: 26px;
-  letter-spacing: 0.06em;
+  font-family: var(--xq-art);
+  font-size: 28px;
+  letter-spacing: 0.08em;
   color: var(--xq-sheet);
 }
 
 .author-role {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-family: var(--xq-art);
+  font-size: 14.5px;
   letter-spacing: 0.08em;
   color: rgba(245, 241, 230, 0.66);
 }
 
 .author-loc {
   margin: 0;
-  font-size: 12.5px;
+  font-family: var(--xq-art);
+  font-size: 13px;
   letter-spacing: 0.12em;
   color: rgba(245, 241, 230, 0.42);
 }
@@ -554,7 +559,8 @@ onBeforeUnmount(() => {
 }
 
 .tag {
-  font-size: 12px;
+  font-family: var(--xq-art);
+  font-size: 12.5px;
   letter-spacing: 0.1em;
   padding: 5px 12px;
   border-radius: 999px;
@@ -574,17 +580,18 @@ onBeforeUnmount(() => {
 .bio {
   max-width: 640px;
   margin: 0 0 22px;
-  font-size: 15.5px;
+  font-family: var(--xq-art);
+  font-size: 16.5px;
   line-height: 2.05;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   color: rgba(245, 241, 230, 0.76);
 }
 
 .bio:first-child::first-letter {
   float: left;
   margin: 8px 12px 0 0;
-  font-family: var(--xq-serif);
-  font-size: 46px;
+  font-family: var(--xq-art);
+  font-size: 52px;
   line-height: 0.9;
   color: var(--xq-amber);
 }
@@ -603,15 +610,16 @@ onBeforeUnmount(() => {
 }
 
 .stat strong {
-  font-family: var(--xq-serif);
-  font-size: 32px;
+  font-family: var(--xq-art);
+  font-size: 34px;
   font-weight: 700;
   line-height: 1;
   color: var(--xq-sheet);
 }
 
 .stat span {
-  font-size: 12px;
+  font-family: var(--xq-art);
+  font-size: 12.5px;
   letter-spacing: 0.16em;
   color: rgba(245, 241, 230, 0.45);
 }
@@ -636,7 +644,8 @@ onBeforeUnmount(() => {
   padding: 12px 26px;
   border: 1px solid rgba(245, 241, 230, 0.34);
   color: var(--xq-sheet);
-  font-size: 13.5px;
+  font-family: var(--xq-art);
+  font-size: 14px;
   letter-spacing: 0.16em;
   transition: background 0.25s, color 0.25s, border-color 0.25s;
 }
@@ -660,7 +669,8 @@ onBeforeUnmount(() => {
   border: none;
   background: none;
   color: rgba(245, 241, 230, 0.5);
-  font-size: 13px;
+  font-family: var(--xq-art);
+  font-size: 13.5px;
   letter-spacing: 0.16em;
   cursor: pointer;
   transition: color 0.2s;
@@ -678,7 +688,8 @@ onBeforeUnmount(() => {
   padding-top: 24px;
   border-top: 1px solid rgba(245, 241, 230, 0.1);
   color: rgba(245, 241, 230, 0.4);
-  font-size: 12px;
+  font-family: var(--xq-art);
+  font-size: 12.5px;
   letter-spacing: 0.1em;
 }
 
