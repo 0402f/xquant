@@ -200,26 +200,11 @@ function initSphere() {
   if (reduceMotion) tagCloud.pause()
 }
 
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true })
   loadHero()
   onScroll()
   initSphere()
-
-  try {
-    const saved = await getAuthorSettingApi()
-    if (saved && typeof saved === 'object') Object.assign(author, saved)
-  } catch (e) {}
-
-  try {
-    const data = await getArticlesApi({ page: 1, size: 1 })
-    articleTotal.value = data?.total ?? 0
-  } catch (e) {}
-
-  try {
-    const cats = await getCategoriesApi()
-    categoryTotal.value = Array.isArray(cats) ? cats.length : 0
-  } catch (e) {}
 
   if (aboutRef.value) {
     observer = new IntersectionObserver(
@@ -233,6 +218,22 @@ onMounted(async () => {
     )
     observer.observe(aboutRef.value)
   }
+
+  getAuthorSettingApi()
+    .then((saved) => {
+      if (saved && typeof saved === 'object') Object.assign(author, saved)
+    })
+    .catch(() => {})
+  getArticlesApi({ page: 1, size: 1 })
+    .then((data) => {
+      articleTotal.value = data?.total ?? 0
+    })
+    .catch(() => {})
+  getCategoriesApi()
+    .then((cats) => {
+      categoryTotal.value = Array.isArray(cats) ? cats.length : 0
+    })
+    .catch(() => {})
 })
 
 onBeforeUnmount(() => {
