@@ -7,12 +7,31 @@
 
       <p class="aside-label">工作台 · CONSOLE</p>
       <nav class="aside-nav">
-        <button v-for="group in adminNav" :key="group.key" type="button" class="nav-item"
-          :class="{ active: group.key === activeGroup.key }" @click="go(group.path)">
-          <el-icon class="nav-icon"><component :is="group.icon" /></el-icon>
-          <span class="nav-label">{{ group.label }}</span>
-          <span v-if="group.tabs.length" class="nav-count">{{ group.tabs.length }}</span>
-        </button>
+        <template v-for="group in adminNav" :key="group.key">
+          <button v-if="!group.tabs.length" type="button" class="nav-item"
+            :class="{ active: isGroupActive(group) }" @click="go(group.path)">
+            <el-icon class="nav-icon"><component :is="group.icon" /></el-icon>
+            <span class="nav-label">{{ group.label }}</span>
+          </button>
+
+          <template v-else>
+            <button type="button" class="nav-item nav-parent"
+              :class="{ 'is-current': isGroupActive(group), 'is-open': isExpanded(group.key) }"
+              @click="toggleGroup(group)">
+              <el-icon class="nav-icon"><component :is="group.icon" /></el-icon>
+              <span class="nav-label">{{ group.label }}</span>
+              <el-icon class="nav-arrow"><ArrowRight /></el-icon>
+            </button>
+            <div class="nav-subs" :class="{ open: isExpanded(group.key) }">
+              <div class="nav-subs-inner">
+                <button v-for="tab in group.tabs" :key="tab.path" type="button" class="nav-sub"
+                  :class="{ active: isTabActive(tab) }" @click="go(tab.path)">
+                  <span class="sub-dot" aria-hidden="true"></span>{{ tab.label }}
+                </button>
+              </div>
+            </div>
+          </template>
+        </template>
       </nav>
 
       <div class="aside-foot">
@@ -47,13 +66,6 @@
         </div>
       </header>
 
-      <nav v-if="activeGroup.tabs.length" class="admin-tabs">
-        <button v-for="tab in activeGroup.tabs" :key="tab.path" type="button" class="admin-tab"
-          :class="{ active: isTabActive(tab) }" @click="go(tab.path)">
-          <span class="tab-dot" aria-hidden="true"></span>{{ tab.label }}
-        </button>
-      </nav>
-
       <main class="admin-main">
         <router-view />
       </main>
@@ -62,8 +74,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ArrowRight } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import BrandLogo from '../components/BrandLogo.vue'
 import { adminNav } from './adminNav'
@@ -93,10 +106,30 @@ const activeGroup = computed(() => {
     : group.key === 'dashboard' && name === 'dashboard')) || adminNav[0]
 })
 
+const isGroupActive = (group) => group.key === activeGroup.value.key
 const isTabActive = (tab) => tab.names.includes(route.name)
+
+const expandedKeys = reactive(new Set())
+const isExpanded = (key) => expandedKeys.has(key)
+
+watch(() => activeGroup.value.key, (key) => {
+  if (!activeGroup.value.tabs.length) return
+  expandedKeys.clear()
+  expandedKeys.add(key)
+}, { immediate: true })
 
 const go = (path) => {
   if (route.path !== path) router.push(path)
+}
+
+const toggleGroup = (group) => {
+  if (expandedKeys.has(group.key)) {
+    expandedKeys.delete(group.key)
+    return
+  }
+  expandedKeys.clear()
+  expandedKeys.add(group.key)
+  if (!isGroupActive(group)) go(group.tabs[0].path)
 }
 
 const handleCommand = (command) => {
@@ -177,6 +210,8 @@ const handleCommand = (command) => {
   flex-direction: column;
   gap: 4px;
   padding: 2px 12px;
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .nav-item {
@@ -217,7 +252,8 @@ const handleCommand = (command) => {
   color: var(--adm-cream);
 }
 
-.nav-item.active .nav-icon {
+.nav-item.active .nav-icon,
+.nav-item.nav-parent.is-current .nav-icon {
   color: var(--adm-amber);
 }
 
@@ -226,15 +262,92 @@ const handleCommand = (command) => {
   text-align: left;
 }
 
-.nav-count {
-  font-family: var(--xq-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: rgba(242, 239, 228, 0.3);
+/* 有子项的分组父级：当前分组时轻量高亮，不抢子项的指示条 */
+.nav-item.nav-parent.is-current {
+  background: rgba(255, 253, 247, 0.05);
+  border-color: rgba(255, 253, 247, 0.08);
+  color: #fffdf7;
 }
 
-.nav-item.active .nav-count {
-  color: var(--adm-amber);
+.nav-arrow {
+  font-size: 12px;
+  color: rgba(242, 239, 228, 0.3);
+  transition: transform 0.22s ease, color 0.18s ease;
+}
+
+.nav-item.nav-parent:hover .nav-arrow {
+  color: rgba(242, 239, 228, 0.55);
+}
+
+.nav-item.nav-parent.is-open .nav-arrow {
+  transform: rotate(90deg);
+  color: rgba(242, 239, 228, 0.55);
+}
+
+/* 二级菜单：展开/收起 + 缩进子项 */
+.nav-subs {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.nav-subs.open {
+  grid-template-rows: 1fr;
+}
+
+.nav-subs-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-sub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 12px 0 27px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: rgba(242, 239, 228, 0.5);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.nav-sub:hover {
+  background: rgba(255, 253, 247, 0.05);
+  color: var(--adm-cream);
+}
+
+.nav-sub.active {
+  background: linear-gradient(90deg, rgba(27, 67, 50, 0.7), rgba(20, 53, 38, 0.3));
+  border-color: rgba(255, 253, 247, 0.07);
+  color: #fffdf7;
+  font-weight: 600;
+}
+
+.sub-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(242, 239, 228, 0.22);
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nav-sub:hover .sub-dot {
+  background: rgba(242, 239, 228, 0.45);
+}
+
+.nav-sub.active .sub-dot {
+  background: var(--adm-amber);
+  box-shadow: 0 0 6px rgba(217, 160, 91, 0.5);
 }
 
 .aside-foot {
@@ -344,76 +457,6 @@ const handleCommand = (command) => {
 .user-name {
   font-size: 13px;
   color: var(--xq-ink-soft);
-}
-
-/* ---------- 二级 Tab ---------- */
-.admin-tabs {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  gap: 28px;
-  padding: 0 24px;
-  background: var(--xq-sheet);
-  border-bottom: 1px solid var(--xq-line);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.admin-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.admin-tab {
-  position: relative;
-  flex: none;
-  padding: 12px 1px 11px;
-  border: none;
-  background: none;
-  font-size: 13.5px;
-  letter-spacing: 0.04em;
-  color: var(--xq-ink-muted);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.18s ease;
-}
-
-.admin-tab::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  border-radius: 1px;
-  background: transparent;
-  transition: background-color 0.18s ease;
-}
-
-.admin-tab:hover {
-  color: var(--xq-primary);
-}
-
-.admin-tab.active {
-  color: var(--xq-ink);
-  font-weight: 600;
-}
-
-.admin-tab.active::after {
-  background: var(--xq-primary);
-}
-
-.tab-dot {
-  display: none;
-  width: 5px;
-  height: 5px;
-  margin-right: 7px;
-  border-radius: 50%;
-  background: var(--xq-amber);
-  vertical-align: 2px;
-}
-
-.admin-tab.active .tab-dot {
-  display: inline-block;
 }
 
 /* ---------- 内容区 ---------- */
