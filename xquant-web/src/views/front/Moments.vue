@@ -67,6 +67,8 @@
     <el-dialog
       v-model="composerVisible"
       class="moment-dialog"
+      modal-class="moment-modal"
+      width="min(600px, calc(100vw - 40px))"
       append-to-body
       align-center
       :close-on-click-modal="false"
@@ -75,44 +77,64 @@
     >
       <template #header>
         <div class="dialog-head">
-          <span class="dialog-kicker">MOMENT · 说说</span>
+          <div class="dialog-head-row">
+            <span class="dialog-kicker">MOMENT · 说说</span>
+            <span class="dialog-head-rule" aria-hidden="true"></span>
+            <span class="dialog-date">{{ dialogDate }}</span>
+          </div>
           <span class="dialog-title">{{ editingId ? '编辑这条说说' : '记录此刻' }}</span>
+          <svg class="dialog-swash" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M1.5 4.8 C 18 7.2, 34 6.8, 50 4.8 C 66 2.8, 82 2.4, 98.5 4.4"
+              fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          </svg>
         </div>
       </template>
       <div class="composer">
-        <el-input
-          ref="contentInput"
-          v-model="draft"
-          type="textarea"
-          :autosize="{ minRows: 3, maxRows: 8 }"
-          maxlength="1000"
-          show-word-limit
-          placeholder="想发什么发什么…"
-          @keydown.ctrl.enter.prevent="submit"
-        />
-        <div class="draft-images">
-          <div v-for="(img, i) in draftImages" :key="img" class="draft-img">
-            <img :src="img" alt="" />
-            <button type="button" class="draft-img-remove" title="移除图片" @click="draftImages.splice(i, 1)">×</button>
+        <div class="writing-sheet">
+          <el-input
+            ref="contentInput"
+            v-model="draft"
+            type="textarea"
+            :autosize="{ minRows: 3, maxRows: 8 }"
+            maxlength="1000"
+            show-word-limit
+            placeholder="想发什么发什么…"
+            @keydown.ctrl.enter.prevent="submit"
+          />
+        </div>
+        <div class="draft-section">
+          <div class="draft-head">
+            <span class="draft-label">配图</span>
+            <span class="draft-rule" aria-hidden="true"></span>
+            <span class="draft-count">{{ draftImages.length }} / 9</span>
           </div>
-          <el-upload
-            v-if="draftImages.length < 9"
-            :show-file-list="false"
-            accept="image/*"
-            :http-request="uploadImage"
-            :disabled="uploading"
-          >
-            <div class="draft-add" :class="{ 'is-uploading': uploading }">
-              <el-icon v-if="!uploading"><Plus /></el-icon>
-              <el-icon v-else class="is-loading"><Loading /></el-icon>
+          <div class="draft-images">
+            <div v-for="(img, i) in draftImages" :key="img" class="draft-img">
+              <img :src="img" alt="" />
+              <button type="button" class="draft-img-remove" title="移除图片" @click="draftImages.splice(i, 1)">×</button>
             </div>
-          </el-upload>
+            <el-upload
+              v-if="draftImages.length < 9"
+              :show-file-list="false"
+              accept="image/*"
+              :http-request="uploadImage"
+              :disabled="uploading"
+            >
+              <div class="draft-add" :class="{ 'is-uploading': uploading }">
+                <el-icon v-if="!uploading"><Plus /></el-icon>
+                <el-icon v-else class="is-loading"><Loading /></el-icon>
+              </div>
+            </el-upload>
+          </div>
         </div>
       </div>
       <template #footer>
-        <span class="composer-hint">Ctrl + Enter {{ editingId ? '保存' : '发布' }}</span>
-        <el-button @click="composerVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submit">
+        <span class="composer-hint">
+          <kbd>Ctrl</kbd><i>+</i><kbd>Enter</kbd>
+          <em>{{ editingId ? '保存' : '发布' }}</em>
+        </span>
+        <el-button text class="dialog-cancel" @click="composerVisible = false">取消</el-button>
+        <el-button type="primary" class="dialog-submit" :loading="saving" @click="submit">
           {{ editingId ? '保存修改' : '发布' }}
         </el-button>
       </template>
@@ -148,6 +170,7 @@ const composerVisible = ref(false)
 const draft = ref('')
 const draftImages = ref([])
 const editingId = ref(null)
+const dialogDate = ref('')
 
 const formatDate = (value) => (value ? dayjs(value).format('YYYY.MM.DD') : '')
 const formatClock = (value) => (value ? dayjs(value).format('HH:mm') : '')
@@ -171,8 +194,10 @@ const openComposer = (moment) => {
     editingId.value = moment.id
     draft.value = moment.content
     draftImages.value = [...moment.images]
+    dialogDate.value = formatDate(moment.createdAt)
   } else {
     resetDraft()
+    dialogDate.value = dayjs().format('YYYY.MM.DD')
   }
   composerVisible.value = true
 }
@@ -547,71 +572,221 @@ onMounted(() => fetchPage(1, false))
 }
 
 /* ---------- 发布弹窗 ---------- */
-.moment-dialog {
-  --el-dialog-width: min(560px, calc(100vw - 40px));
-  border-radius: 16px;
+/* el-dialog 是 Teleport 根：作用域属性挂不到弹窗根元素，
+   弹窗根与内部 EP 结构必须用 :global 锚定 */
+:global(.moment-dialog) {
+  --el-dialog-width: min(600px, calc(100vw - 40px));
+  --el-dialog-padding-primary: 0;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--xq-line) 75%, transparent);
   background: var(--xq-sheet);
+  overflow: hidden;
+  box-shadow: 0 26px 70px -18px rgba(14, 22, 17, 0.4), 0 6px 20px rgba(14, 22, 17, 0.12);
 }
 
-.moment-dialog :deep(.el-dialog__header) {
-  padding: 20px 22px 6px;
+:global(.moment-dialog::before) {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--xq-amber), var(--xq-primary) 55%, transparent 94%);
+  opacity: 0.75;
+}
+
+:global(.moment-dialog .el-dialog__header) {
+  padding: 24px 58px 0 26px;
   margin-right: 0;
 }
 
-.moment-dialog :deep(.el-dialog__body) {
-  padding: 10px 22px 4px;
+:global(.moment-dialog .el-dialog__headerbtn) {
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background 0.18s ease;
 }
 
-.moment-dialog :deep(.el-dialog__footer) {
-  padding: 12px 22px 20px;
+:global(.moment-dialog .el-dialog__headerbtn:hover) {
+  background: color-mix(in srgb, var(--xq-primary) 10%, transparent);
+}
+
+:global(.moment-dialog .el-dialog__headerbtn .el-dialog__close) {
+  color: var(--xq-ink-muted);
+  font-size: 15px;
+  transition: color 0.18s ease;
+}
+
+:global(.moment-dialog .el-dialog__headerbtn:hover .el-dialog__close) {
+  color: var(--xq-primary);
+}
+
+:global(.moment-dialog .el-dialog__body) {
+  padding: 16px 26px 2px;
+}
+
+:global(.moment-dialog .el-dialog__footer) {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding: 15px 26px 20px;
+  border-top: 1px solid var(--xq-line);
 }
 
 .dialog-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+}
+
+.dialog-head-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .dialog-kicker {
+  white-space: nowrap;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.26em;
   color: var(--xq-amber);
 }
 
+.dialog-head-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--xq-line);
+  transform: translateY(-3px);
+}
+
+.dialog-date {
+  white-space: nowrap;
+  font-family: var(--xq-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: var(--xq-ink-muted);
+}
+
 .dialog-title {
+  margin-top: 6px;
   font-family: var(--xq-serif);
-  font-size: 19px;
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--xq-ink);
 }
 
-.composer :deep(.el-textarea__inner) {
-  font-size: 14.5px;
-  line-height: 1.8;
-  background: var(--xq-paper);
-  box-shadow: 0 0 0 1px var(--xq-line) inset;
+.dialog-swash {
+  display: block;
+  width: 78px;
+  height: 5px;
+  margin-top: 7px;
+  color: var(--xq-amber);
+  opacity: 0.85;
 }
 
+/* 信纸书写区：横格线 + 聚焦光圈 */
+.writing-sheet {
+  --xq-rule-line: color-mix(in srgb, var(--xq-line) 60%, transparent);
+  position: relative;
+  border: 1px solid var(--xq-line);
+  border-radius: 14px;
+  background: var(--xq-paper);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.writing-sheet:focus-within {
+  border-color: color-mix(in srgb, var(--xq-primary) 50%, var(--xq-line));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--xq-primary) 9%, transparent);
+}
+
+.composer :deep(.el-textarea__inner) {
+  padding: 16px 20px 32px;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 28px;
+  color: var(--xq-ink-soft);
+  background: transparent;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, var(--xq-rule-line) 27px 28px);
+  background-position: 0 16px;
+  border: none;
+  border-radius: 14px;
+  box-shadow: none;
+  resize: none;
+}
+
+.composer :deep(.el-textarea__inner:hover),
 .composer :deep(.el-textarea__inner:focus) {
-  box-shadow: 0 0 0 1px var(--xq-primary) inset;
+  box-shadow: none;
+}
+
+.composer :deep(.el-textarea__inner::placeholder) {
+  font-family: var(--xq-serif);
+  letter-spacing: 0.05em;
+  color: var(--xq-ink-muted);
+  opacity: 0.7;
+}
+
+.composer :deep(.el-input__count) {
+  right: 12px;
+  bottom: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--xq-paper);
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--xq-ink-muted);
+  line-height: 1.6;
+}
+
+.draft-section {
+  margin-top: 16px;
+}
+
+.draft-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.draft-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--xq-ink-muted);
+}
+
+.draft-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--xq-line);
+  transform: translateY(-3px);
+}
+
+.draft-count {
+  font-family: var(--xq-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--xq-ink-muted);
+  opacity: 0.8;
 }
 
 .draft-images {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 9px;
 }
 
 .draft-img {
   position: relative;
-  width: 74px;
-  height: 74px;
-  border-radius: 8px;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--xq-line);
 }
@@ -627,13 +802,13 @@ onMounted(() => fetchPage(1, false))
   position: absolute;
   top: 3px;
   right: 3px;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border: none;
   border-radius: 50%;
   background: rgba(14, 22, 17, 0.62);
   color: #fffdf7;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1;
   cursor: pointer;
   display: flex;
@@ -646,22 +821,31 @@ onMounted(() => fetchPage(1, false))
 }
 
 .draft-add {
-  width: 74px;
-  height: 74px;
+  width: 72px;
+  height: 72px;
   border: 1px dashed var(--xq-line-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   color: var(--xq-ink-muted);
   cursor: pointer;
-  transition: color 0.18s, border-color 0.18s;
+  transition: color 0.18s, border-color 0.18s, background 0.18s;
 }
 
 .draft-add:hover {
   color: var(--xq-primary);
-  border-color: var(--xq-primary);
+  border-color: color-mix(in srgb, var(--xq-primary) 55%, var(--xq-line-strong));
+  background: color-mix(in srgb, var(--xq-primary) 5%, transparent);
+}
+
+.draft-add .el-icon {
+  transition: transform 0.22s ease;
+}
+
+.draft-add:not(.is-uploading):hover .el-icon {
+  transform: rotate(90deg);
 }
 
 .draft-add.is-uploading {
@@ -670,10 +854,58 @@ onMounted(() => fetchPage(1, false))
 
 .composer-hint {
   margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
-  letter-spacing: 0.05em;
   color: var(--xq-ink-muted);
-  opacity: 0.7;
+  opacity: 0.85;
+}
+
+.composer-hint kbd {
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border: 1px solid var(--xq-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--xq-sheet);
+  color: var(--xq-ink-soft);
+}
+
+.composer-hint i {
+  font-style: normal;
+  opacity: 0.6;
+}
+
+.composer-hint em {
+  font-style: normal;
+  margin-left: 2px;
+  letter-spacing: 0.06em;
+}
+
+.dialog-cancel {
+  color: var(--xq-ink-muted);
+  letter-spacing: 0.06em;
+}
+
+.dialog-cancel:hover {
+  color: var(--xq-ink);
+  background: color-mix(in srgb, var(--xq-primary) 8%, transparent);
+}
+
+.dialog-submit {
+  height: 38px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--xq-primary) 45%, transparent);
+}
+
+:global(.moment-modal) {
+  backdrop-filter: blur(4px);
 }
 
 /* ---------- 移动端：左轴单列 ---------- */
@@ -730,6 +962,35 @@ onMounted(() => fetchPage(1, false))
 
   .moment-images {
     grid-template-columns: repeat(3, minmax(0, 96px));
+  }
+}
+
+@media (max-width: 560px) {
+  :global(.moment-dialog .el-dialog__header) {
+    padding: 20px 54px 0 20px;
+  }
+
+  :global(.moment-dialog .el-dialog__body) {
+    padding: 14px 20px 0;
+  }
+
+  :global(.moment-dialog .el-dialog__footer) {
+    margin-top: 14px;
+    padding: 13px 20px 16px;
+  }
+
+  .dialog-title {
+    font-size: 20px;
+  }
+
+  .composer-hint {
+    display: none;
+  }
+
+  .draft-img,
+  .draft-add {
+    width: 64px;
+    height: 64px;
   }
 }
 </style>
