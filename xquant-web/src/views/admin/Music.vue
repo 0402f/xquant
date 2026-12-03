@@ -73,13 +73,16 @@
           <h3 class="card-title">我喜欢的音乐<span v-if="total > 0" class="title-count">共 {{ total }} 首</span></h3>
         </div>
         <div class="list-tools">
+          <el-button plain :disabled="!songs.length" @click="playAll">
+            <el-icon class="play-all-icon"><VideoPlay /></el-icon>播放全部
+          </el-button>
           <el-input v-model="query.keyword" placeholder="搜索歌曲 / 歌手 / 专辑" clearable style="width: 220px"
             @keyup.enter="reload" @clear="reload" />
           <el-button @click="reload">查询</el-button>
         </div>
       </header>
 
-      <el-table :data="songs" v-loading="loading" stripe>
+      <el-table :data="songs" v-loading="loading" stripe :row-class-name="rowClassName">
         <el-table-column label="#" width="56">
           <template #default="{ $index }">
             <span class="row-index">{{ (query.page - 1) * query.size + $index + 1 }}</span>
@@ -88,7 +91,16 @@
         <el-table-column label="歌曲" min-width="250">
           <template #default="{ row }">
             <div class="song-cell">
-              <img class="song-cover" :src="row.coverUrl" alt="" loading="lazy" />
+              <div class="song-cover-wrap" :class="{ 'is-active': isCurrent(row) }">
+                <img class="song-cover" :src="row.coverUrl" alt="" loading="lazy" />
+                <button class="cover-play" type="button"
+                  :title="isCurrent(row) && playerState.playing ? '暂停' : '播放'" @click="playRow(row)">
+                  <el-icon>
+                    <VideoPause v-if="isCurrent(row) && playerState.playing" />
+                    <VideoPlay v-else />
+                  </el-icon>
+                </button>
+              </div>
               <div class="song-meta">
                 <div class="song-name" :title="row.name">{{ row.name }}</div>
                 <div class="song-artist" :title="row.artists">{{ row.artists }}</div>
@@ -127,6 +139,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   adminMusicAccountApi,
@@ -136,6 +149,7 @@ import {
   adminMusicStartQrApi,
   adminMusicSyncApi
 } from '../../api'
+import { playerState, playSong, togglePlay } from '../../stores/musicPlayer'
 
 const account = ref(null)
 const songs = ref([])
@@ -164,6 +178,22 @@ const lastSyncText = computed(() => (account.value?.syncedAt
 const formatDuration = (ms) => {
   const seconds = Math.round((ms || 0) / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+const isCurrent = (row) => playerState.song?.songId === row.songId
+
+const rowClassName = ({ row }) => (isCurrent(row) ? 'is-playing-row' : '')
+
+const playRow = (row) => {
+  if (isCurrent(row)) {
+    togglePlay()
+    return
+  }
+  playSong(row, songs.value)
+}
+
+const playAll = () => {
+  if (songs.value.length) playSong(songs.value[0], songs.value)
 }
 
 const stopPolling = () => {
@@ -635,6 +665,47 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 11px;
   min-width: 0;
+}
+
+.song-cover-wrap {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+}
+
+.cover-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: rgba(10, 23, 16, 0.55);
+  color: #fffdf7;
+  font-size: 16px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.song-cover-wrap:hover .cover-play,
+.song-cover-wrap.is-active .cover-play {
+  opacity: 1;
+}
+
+.play-all-icon {
+  margin-right: 5px;
+}
+
+.music-grid :deep(.el-table__row.is-playing-row > td.el-table__cell) {
+  background: rgba(20, 83, 45, 0.08) !important;
+}
+
+.music-grid :deep(.el-table__row.is-playing-row .song-name) {
+  color: var(--xq-primary);
 }
 
 .song-cover {

@@ -3,8 +3,10 @@ package com.xquant.service;
 import com.xquant.common.result.PageResult;
 import com.xquant.vo.MusicAccountVO;
 import com.xquant.vo.MusicLikedSongVO;
+import com.xquant.vo.MusicLyricVO;
 import com.xquant.vo.MusicQrStatusVO;
 import com.xquant.vo.MusicQrVO;
+import com.xquant.vo.MusicSongUrlVO;
 import com.xquant.vo.MusicSyncVO;
 
 public interface MusicService {
@@ -20,4 +22,8 @@ public interface MusicService {
     MusicSyncVO syncLiked();
 
     PageResult<MusicLikedSongVO> pageLiked(long page, long size, String keyword);
+
+    MusicSongUrlVO songUrl(Long id, String level);
+
+    MusicLyricVO lyric(Long id);
 }

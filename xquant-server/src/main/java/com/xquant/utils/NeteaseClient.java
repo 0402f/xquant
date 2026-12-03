@@ -3,6 +3,7 @@ package com.xquant.utils;
 import cn.hutool.core.codec.Base64;
 import cn.hutool.core.util.HexUtil;
 import cn.hutool.core.util.RandomUtil;
+import cn.hutool.crypto.digest.DigestUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.xquant.common.exception.BizException;
@@ -28,18 +29,22 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 网易云音乐 weapi 客户端：AES 两次 CBC 加密 + RSA 无填充加密，模拟浏览器请求。
- * 接口路径沿用 `/api/xxx` 写法，请求时映射为 https://music.163.com/weapi/xxx。
+ * 网易云音乐客户端：同时支持 weapi（登录/歌单，AES-CBC 双次 + RSA 无填充，music.163.com）
+ * 与 eapi（播放地址/歌词，AES-ECB + MD5 摘要，interface.music.163.com）。
+ * 接口路径沿用 NeteaseCloudMusicApi 的 `/api/xxx` 写法。
  */
 @Component
-public class WeapiClient {
+public class NeteaseClient {
 
-    private static final String BASE = "https://music.163.com";
+    private static final String WEB_BASE = "https://music.163.com";
+    private static final String API_BASE = "https://interface.music.163.com";
     private static final String IV = "0102030405060708";
     private static final String PRESET_KEY = "0CoJUm6Qyw8W8jud";
+    private static final String EAPI_KEY = "e82ckenh8dichen8";
     private static final String BASE62 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    private static final String UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    private static final String WEB_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0";
+    private static final String API_UA = "NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)";
     private static final String NET_EASE_PUBLIC_KEY = """
             MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDgtQn2JZ34ZC28NWYpAUd98iZ37BUrX/aKzmFbt7clFSs6\
             sXqHauqKWqdtLkF2KexO40H1YTX8z2lSgBBOAxLsvaklV8k4cBFK9snQXE9/DDaFt6Rr7iVZMldczhC0JNg\
@@ -56,7 +61,7 @@ public class WeapiClient {
     @Value("${xquant.music.real-ip:}")
     private String realIp = "";
 
-    public WeapiClient() {
+    public NeteaseClient() {
         try {
             byte[] der = Base64.decode(NET_EASE_PUBLIC_KEY);
             rsaKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
@@ -96,16 +101,60 @@ public class WeapiClient {
         String form = "params=" + URLEncoder.encode(params, StandardCharsets.UTF_8)
                 + "&encSecKey=" + URLEncoder.encode(encSecKey, StandardCharsets.UTF_8);
 
-        HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + "/weapi/" + apiPath.substring(5)))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(WEB_BASE + "/weapi/" + apiPath.substring(5)))
                 .timeout(Duration.ofSeconds(15))
                 .header("Content-Type", "application/x-www-form-urlencoded")
-                .header("User-Agent", UA)
-                .header("Referer", BASE)
+                .header("User-Agent", WEB_UA)
+                .header("Referer", WEB_BASE)
                 .header("X-Real-IP", realIp)
                 .header("X-Forwarded-For", realIp)
                 .header("Cookie", cookieHeader(cookie))
                 .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8))
                 .build();
+        return send(request);
+    }
+
+    public Response eapiPost(String apiPath, Map<String, Object> data, String rawCookie) {
+        Map<String, String> stored = parseCookie(rawCookie);
+        Map<String, Object> header = new LinkedHashMap<>();
+        header.put("osver", "Microsoft-Windows-10-Professional-build-19045-64bit");
+        header.put("deviceId", DEVICE_ID);
+        header.put("os", "pc");
+        header.put("appver", "3.1.17.204416");
+        header.put("versioncode", "140");
+        header.put("mobilename", "");
+        header.put("buildver", String.valueOf(System.currentTimeMillis() / 1000));
+        header.put("resolution", "1920x1080");
+        header.put("__csrf", stored.getOrDefault("__csrf", ""));
+        header.put("channel", "netease");
+        header.put("requestId", System.currentTimeMillis() + "_" + String.format("%04d", RandomUtil.randomInt(10000)));
+        if (stored.containsKey("MUSIC_U")) {
+            header.put("MUSIC_U", stored.get("MUSIC_U"));
+        }
+        if (stored.containsKey("MUSIC_A")) {
+            header.put("MUSIC_A", stored.get("MUSIC_A"));
+        }
+
+        Map<String, Object> payload = new LinkedHashMap<>(data);
+        payload.put("header", header);
+        String text = JSONUtil.toJsonStr(payload);
+        String digest = DigestUtil.md5Hex("nobody" + apiPath + "use" + text + "md5forencrypt");
+        String message = apiPath + "-36cd479b6b5-" + text + "-36cd479b6b5-" + digest;
+        String form = "params=" + URLEncoder.encode(aesEcbHex(message), StandardCharsets.UTF_8);
+
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API_BASE + "/eapi/" + apiPath.substring(5)))
+                .timeout(Duration.ofSeconds(15))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .header("User-Agent", API_UA)
+                .header("X-Real-IP", realIp)
+                .header("X-Forwarded-For", realIp)
+                .header("Cookie", encodeCookieHeader(header))
+                .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8))
+                .build();
+        return send(request);
+    }
+
+    private Response send(HttpRequest request) {
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             JSONObject body = JSONUtil.parseObj(response.body());
@@ -164,6 +213,19 @@ public class WeapiClient {
         return sb.toString();
     }
 
+    /** eapi 的 Cookie 头按 encodeURIComponent 语义编码取值 */
+    private static String encodeCookieHeader(Map<String, Object> cookie) {
+        StringBuilder sb = new StringBuilder();
+        cookie.forEach((key, value) -> {
+            if (!sb.isEmpty()) {
+                sb.append("; ");
+            }
+            sb.append(key).append('=')
+                    .append(URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8).replace("+", "%20"));
+        });
+        return sb.toString();
+    }
+
     private static String randomBase62(int length) {
         StringBuilder sb = new StringBuilder(length);
         for (int i = 0; i < length; i++) {
@@ -180,6 +242,16 @@ public class WeapiClient {
             return Base64.encode(cipher.doFinal(text.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             throw new IllegalStateException("weapi AES 加密失败", e);
+        }
+    }
+
+    private static String aesEcbHex(String text) {
+        try {
+            Cipher cipher = Cipher.getInstance("AES/ECB/PKCS5Padding");
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(EAPI_KEY.getBytes(StandardCharsets.UTF_8), "AES"));
+            return HexUtil.encodeHexStr(cipher.doFinal(text.getBytes(StandardCharsets.UTF_8))).toUpperCase();
+        } catch (Exception e) {
+            throw new IllegalStateException("eapi AES 加密失败", e);
         }
     }
 

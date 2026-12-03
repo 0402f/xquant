@@ -66,10 +66,12 @@
         </div>
       </header>
 
-      <main class="admin-main">
+      <main class="admin-main" :class="{ 'has-player': playerState.visible }">
         <router-view />
       </main>
     </div>
+
+    <MusicPlayerBar />
   </div>
 </template>
 
@@ -78,7 +80,9 @@ import { computed, reactive, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
+import { playerState } from '../stores/musicPlayer'
 import BrandLogo from '../components/BrandLogo.vue'
+import MusicPlayerBar from '../components/MusicPlayerBar.vue'
 import { adminNav } from './adminNav'
 
 const store = useUserStore()
@@ -467,5 +471,10 @@ const handleCommand = (command) => {
   overflow-y: auto;
   padding: 20px 24px 28px;
   background: var(--xq-paper);
+  transition: padding-bottom 0.3s ease;
+}
+
+.admin-main.has-player {
+  padding-bottom: 104px;
 }
 </style>

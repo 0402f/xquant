@@ -5,8 +5,10 @@ import com.xquant.common.result.R;
 import com.xquant.service.MusicService;
 import com.xquant.vo.MusicAccountVO;
 import com.xquant.vo.MusicLikedSongVO;
+import com.xquant.vo.MusicLyricVO;
 import com.xquant.vo.MusicQrStatusVO;
 import com.xquant.vo.MusicQrVO;
+import com.xquant.vo.MusicSongUrlVO;
 import com.xquant.vo.MusicSyncVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -54,5 +56,16 @@ public class AdminMusicController {
                                                  @RequestParam(defaultValue = "20") long size,
                                                  @RequestParam(required = false) String keyword) {
         return R.ok(musicService.pageLiked(page, size, keyword));
+    }
+
+    @GetMapping("/songs/{id}/url")
+    public R<MusicSongUrlVO> songUrl(@PathVariable Long id,
+                                     @RequestParam(defaultValue = "exhigh") String level) {
+        return R.ok(musicService.songUrl(id, level));
+    }
+
+    @GetMapping("/songs/{id}/lyric")
+    public R<MusicLyricVO> lyric(@PathVariable Long id) {
+        return R.ok(musicService.lyric(id));
     }
 }

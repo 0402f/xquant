@@ -66,6 +66,8 @@ export const adminMusicAccountApi = () => request.get('/admin/music/account')
 export const adminMusicLogoutApi = () => request.post('/admin/music/logout')
 export const adminMusicSyncApi = () => request.post('/admin/music/sync')
 export const adminMusicSongsApi = (params) => request.get('/admin/music/songs', { params })
+export const adminMusicSongUrlApi = (id, level = 'exhigh') => request.get(`/admin/music/songs/${id}/url`, { params: { level } })
+export const adminMusicLyricApi = (id) => request.get(`/admin/music/songs/${id}/lyric`)
 
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')
