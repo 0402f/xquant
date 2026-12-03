@@ -11,6 +11,16 @@
           <router-link to="/moments" class="nav-link">说说</router-link>
         </nav>
         <div class="user-area">
+          <el-tooltip :content="isDark ? '切换到亮色' : '切换到暗色'" placement="bottom" :show-after="360">
+            <button
+              type="button"
+              class="theme-toggle"
+              :aria-label="isDark ? '切换到亮色主题' : '切换到暗色主题'"
+              @click="onToggleColorMode"
+            >
+              <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
+            </button>
+          </el-tooltip>
           <el-button v-if="store.isAdmin" text class="admin-entry" @click="$router.push('/admin')">
             管理后台
           </el-button>
@@ -57,10 +67,12 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Moon, Sunny } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { openAuthDialog } from '../stores/authDialog'
 import { themeState, loadTheme } from '../stores/theme'
 import { heroState, loadHero } from '../stores/hero'
+import { colorMode, toggleColorMode } from '../stores/colorMode'
 import BrandLogo from '../components/BrandLogo.vue'
 
 const store = useUserStore()
@@ -122,6 +134,7 @@ const headerClass = computed(() => [
   themeState.navStyle === 'glass' ? 'nav-glass' : '',
   navClear.value ? 'nav-glass-clear' : '',
   themeState.navStyle === 'custom' ? 'nav-custom' : '',
+  themeState.navStyle === 'custom' && !isLightText.value ? 'nav-fixed-ink' : '',
   isLightText.value ? 'nav-light' : ''
 ])
 const headerStyle = computed(() =>
@@ -134,6 +147,9 @@ const handleCommand = (command) => {
     router.push('/')
   }
 }
+
+const isDark = computed(() => colorMode.value === 'dark')
+const onToggleColorMode = () => toggleColorMode(route.path)
 </script>
 
 <style scoped>
@@ -166,15 +182,15 @@ const handleCommand = (command) => {
 }
 
 .site-header.nav-light {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .nav-light .brand {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .nav-light :deep(.brand-logo) {
-  --brand-mark: var(--xq-sheet);
+  --brand-mark: #fffdf7;
 }
 
 .nav-light .nav-link {
@@ -182,12 +198,12 @@ const handleCommand = (command) => {
 }
 
 .nav-light .nav-link:hover {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .nav-light .nav-link.router-link-exact-active,
 .nav-light .nav-link.is-active {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .nav-light .admin-entry,
@@ -197,7 +213,7 @@ const handleCommand = (command) => {
 
 .nav-light .admin-entry:hover,
 .nav-light .login-entry:hover {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .nav-light .user-chip {
@@ -210,7 +226,7 @@ const handleCommand = (command) => {
 }
 
 .nav-light .user-name {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .header-inner {
@@ -266,6 +282,67 @@ const handleCommand = (command) => {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.theme-toggle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--xq-line);
+  background: var(--xq-sheet);
+  color: var(--xq-ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s, background 0.18s;
+}
+
+.theme-toggle:hover {
+  color: var(--xq-primary);
+  border-color: var(--xq-line-strong);
+}
+
+.nav-light .theme-toggle {
+  background: rgba(255, 253, 247, 0.08);
+  border-color: rgba(255, 253, 247, 0.3);
+  color: rgba(255, 253, 247, 0.78);
+}
+
+.nav-light .theme-toggle:hover {
+  color: #fffdf7;
+  border-color: rgba(255, 253, 247, 0.55);
+}
+
+/* 自定义浅色导航：暗色主题下仍钉住墨色文字 */
+.nav-fixed-ink .brand,
+.nav-fixed-ink .nav-link.router-link-exact-active,
+.nav-fixed-ink .nav-link.is-active,
+.nav-fixed-ink .user-name {
+  color: #202a24;
+}
+
+.nav-fixed-ink .nav-link {
+  color: rgba(32, 42, 36, 0.68);
+}
+
+.nav-fixed-ink .nav-link:hover {
+  color: #14532d;
+}
+
+.nav-fixed-ink :deep(.brand-logo) {
+  --brand-mark: #14532d;
+}
+
+.nav-fixed-ink .admin-entry,
+.nav-fixed-ink .login-entry {
+  color: rgba(32, 42, 36, 0.68);
+}
+
+.nav-fixed-ink .admin-entry:hover,
+.nav-fixed-ink .login-entry:hover {
+  color: #14532d;
 }
 
 .admin-entry,
@@ -374,6 +451,13 @@ const handleCommand = (command) => {
 
   .user-chip {
     padding: 4px 5px;
+  }
+}
+
+/* 窄屏隐藏主题切换，保住导航不横向溢出 */
+@media (max-width: 480px) {
+  .theme-toggle {
+    display: none;
   }
 }
 

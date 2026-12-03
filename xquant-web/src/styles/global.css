@@ -391,3 +391,83 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
   font-weight: 600;
   color: var(--xq-ink);
 }
+
+/* ============================================================
+   明暗主题 —— html.xq-dark 由前台导航切换（admin 路由不生效）
+   深松绿纸面 + 奶油墨色，保持山脊志的油墨气质
+   ============================================================ */
+html,
+body {
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html.xq-dark {
+  color-scheme: dark;
+  --xq-paper: #0e1611;
+  --xq-paper-deep: #131d16;
+  --xq-sheet: #17231b;
+  --xq-ink: #eae5d6;
+  --xq-ink-soft: #c7c2b2;
+  --xq-ink-muted: #929b8f;
+  --xq-primary: #4a9b6c;
+  --xq-primary-deep: #3d8f5f;
+  --xq-amber: #d9843f;
+  --xq-line: #27342b;
+  --xq-line-strong: #3c4b40;
+
+  --el-color-primary: #357f55;
+  --el-color-primary-light-3: #4f9370;
+  --el-color-primary-light-5: #6ba985;
+  --el-color-primary-light-7: #8cc09f;
+  --el-color-primary-light-8: #a3cfb3;
+  --el-color-primary-light-9: #1b2c21;
+  --el-color-primary-dark-2: #2c6b47;
+  --el-color-success: #4f9e70;
+  --el-color-warning: #d0871f;
+  --el-color-danger: #d96a5d;
+  --el-color-error: #d96a5d;
+  --el-color-info: #8d968a;
+  --el-bg-color: var(--xq-sheet);
+  --el-bg-color-page: var(--xq-paper);
+  --el-bg-color-overlay: #1b2a20;
+  --el-fill-color-blank: var(--xq-sheet);
+  --el-fill-color-light: #1e2d23;
+  --el-text-color-primary: var(--xq-ink);
+  --el-text-color-regular: var(--xq-ink-soft);
+  --el-text-color-secondary: var(--xq-ink-muted);
+  --el-text-color-placeholder: #6e7a6f;
+  --el-border-color: var(--xq-line);
+  --el-border-color-light: #2b3a30;
+  --el-border-color-lighter: #223027;
+  --el-border-color-extra-light: #1d2a22;
+  --el-border-color-dark: var(--xq-line-strong);
+  --el-mask-color: rgba(6, 10, 8, 0.65);
+}
+
+/* 前台页头（纸面样式时）跟随暗色，玻璃/透明样式保持自身 */
+html.xq-dark .site-header:not(.nav-glass):not(.nav-glass-clear) {
+  background: rgba(14, 22, 17, 0.92);
+  border-bottom-color: var(--xq-line);
+}
+
+/* 正文渲染的浅色底块 */
+html.xq-dark .markdown-body code {
+  background: #1f2e24;
+}
+
+html.xq-dark .markdown-body blockquote {
+  background: #17251c;
+}
+
+/* 前台纸面组件在暗色下的阴影加深 */
+html.xq-dark .moment-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html.xq-dark .moment:hover .moment-card {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+html.xq-dark .fab-publish {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+}

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import { openAuthDialog } from '../stores/authDialog'
+import { applyColorMode } from '../stores/colorMode'
 
 const routes = [
   {
@@ -64,6 +65,7 @@ router.beforeEach((to) => {
 router.afterEach((to) => {
   document.documentElement.classList.toggle('xq-no-scrollbar', !!to.meta.landing)
   document.body.classList.toggle('xq-admin', to.path.startsWith('/admin'))
+  applyColorMode(to.path)
 })
 
 export default router
