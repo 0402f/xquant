@@ -1,6 +1,9 @@
 <template>
   <div class="detail-page">
     <div class="detail-wrap" :class="{ 'has-toc': toc.length }">
+      <div class="detail-topbar">
+        <el-button text class="back-btn" @click="$router.push('/blog')">← 返回博客</el-button>
+      </div>
       <div class="article-col">
       <div v-if="loading" class="sheet">
         <el-skeleton :rows="8" animated />
@@ -87,17 +90,58 @@
           </nav>
         </div>
       </aside>
+
+      <aside v-if="!loading && article" class="side-rail">
+        <div class="rail-card rail-author">
+          <img v-if="author.avatarUrl && !avatarBroken" class="rail-avatar" :src="author.avatarUrl"
+            :alt="author.name" @error="avatarBroken = true" />
+          <span v-else class="rail-avatar rail-avatar-fallback">{{ author.name?.[0] || 'R' }}</span>
+          <div class="rail-author-info">
+            <div class="rail-author-name">{{ author.name }}</div>
+            <div v-if="author.role" class="rail-author-role">{{ author.role }}</div>
+          </div>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-head">本篇</div>
+          <div class="rail-meta">
+            <div class="rail-row">
+              <span class="rail-key">期次</span>
+              <span class="rail-val">RIDGE · {{ issueLabel }}</span>
+            </div>
+            <div class="rail-row">
+              <span class="rail-key">发布</span>
+              <span class="rail-val">{{ formatDate(article.publishedAt || article.createdAt) }}</span>
+            </div>
+            <div class="rail-row">
+              <span class="rail-key">阅读</span>
+              <span class="rail-val">{{ article.viewCount }} 次</span>
+            </div>
+          </div>
+          <div v-if="tags.length" class="rail-tags">
+            <span v-for="tag in tags" :key="tag.id" class="rail-tag">#{{ tag.name }}</span>
+          </div>
+        </div>
+
+        <div class="rail-card rail-motto">
+          <svg class="rail-ridge" viewBox="0 0 120 34" aria-hidden="true">
+            <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p>在知识山脊上，持续前行。</p>
+        </div>
+      </aside>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import { addCommentApi, getArticleDetailApi, getCommentsApi } from '../../api'
+import { addCommentApi, getArticleDetailApi, getAuthorSettingApi, getCommentsApi } from '../../api'
 import { useUserStore } from '../../stores/user'
 import { openAuthDialog } from '../../stores/authDialog'
 import { renderMarkdown } from '../../utils/markdown'
@@ -113,6 +157,24 @@ const comments = ref([])
 const newComment = ref('')
 const submitting = ref(false)
 const replyTarget = ref(null)
+
+const author = reactive({
+  name: '山脊主人',
+  role: '记录技术与思考的人',
+  avatarUrl: ''
+})
+const avatarBroken = ref(false)
+
+const loadAuthor = async () => {
+  try {
+    const saved = await getAuthorSettingApi()
+    if (saved && typeof saved === 'object') {
+      if (saved.name) author.name = saved.name
+      if (saved.role) author.role = saved.role
+      author.avatarUrl = saved.avatarUrl || ''
+    }
+  } catch {}
+}
 
 const issueLabel = computed(() => dayjs().format('YY · MM'))
 const rendered = computed(() => {
@@ -200,6 +262,7 @@ watch(() => route.params.id, () => {
 
 onMounted(() => {
   load()
+  loadAuthor()
   window.addEventListener('scroll', onWindowScroll, { passive: true })
 })
 
@@ -215,28 +278,41 @@ onBeforeUnmount(() => {
 
 .detail-wrap {
   display: grid;
-  grid-template-columns: minmax(0, 820px);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  grid-template-areas:
+    'top top'
+    'article side';
+  gap: 0 24px;
   align-items: start;
-  max-width: 1140px;
+  max-width: 1240px;
   margin: 0 auto;
 }
 
 .detail-wrap.has-toc {
-  grid-template-columns: 232px minmax(0, 820px);
-  grid-template-areas: 'toc article';
-  gap: 24px;
+  grid-template-columns: 236px minmax(0, 1fr) 268px;
+  grid-template-areas:
+    'top top top'
+    'toc article side';
+  max-width: 1460px;
 }
 
-.detail-wrap.has-toc .article-col {
-  grid-area: article;
+.detail-topbar {
+  grid-area: top;
+  padding: 0 0 14px;
 }
 
-.detail-wrap.has-toc .toc-aside {
-  grid-area: toc;
+.back-btn {
+  padding: 0;
+  font-size: 13px;
+  color: var(--xq-ink-muted);
+}
+
+.back-btn:hover {
+  color: var(--xq-primary);
 }
 
 .article-col {
+  grid-area: article;
   min-width: 0;
 }
 
@@ -431,8 +507,146 @@ onBeforeUnmount(() => {
 
 /* ---------- 目录 ---------- */
 .toc-aside {
+  grid-area: toc;
   position: sticky;
   top: 89px;
+}
+
+/* ---------- 右侧信息栏 ---------- */
+.side-rail {
+  grid-area: side;
+  position: sticky;
+  top: 89px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rail-card {
+  padding: 16px;
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-line);
+  border-radius: 10px;
+}
+
+.rail-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rail-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--xq-line);
+}
+
+.rail-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--xq-primary);
+  color: #fffdf7;
+  font-family: var(--xq-serif);
+  font-size: 18px;
+  border: none;
+}
+
+.rail-author-info {
+  min-width: 0;
+}
+
+.rail-author-name {
+  font-family: var(--xq-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--xq-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-author-role {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--xq-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-head {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed var(--xq-line);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--xq-ink-muted);
+}
+
+.rail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--xq-ink-soft);
+}
+
+.rail-key {
+  flex: none;
+  color: var(--xq-ink-muted);
+}
+
+.rail-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.rail-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--xq-line);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: var(--xq-ink-muted);
+}
+
+.rail-motto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px;
+}
+
+.rail-ridge {
+  width: 96px;
+  color: var(--xq-primary);
+  opacity: 0.5;
+}
+
+.rail-motto p {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--xq-ink-muted);
 }
 
 .toc-card {
@@ -539,10 +753,34 @@ onBeforeUnmount(() => {
   color: var(--xq-ink);
 }
 
+@media (max-width: 1240px) {
+  .detail-wrap {
+    grid-template-columns: minmax(0, 860px);
+    grid-template-areas:
+      'top'
+      'article';
+    justify-content: center;
+    max-width: 1140px;
+  }
+
+  .detail-wrap.has-toc {
+    grid-template-columns: 232px minmax(0, 820px);
+    grid-template-areas:
+      'top top'
+      'toc article';
+  }
+
+  .side-rail {
+    display: none;
+  }
+}
+
 @media (max-width: 1100px) {
   .detail-wrap.has-toc {
     grid-template-columns: minmax(0, 820px);
-    grid-template-areas: 'article';
+    grid-template-areas:
+      'top'
+      'article';
   }
 
   .toc-aside {
