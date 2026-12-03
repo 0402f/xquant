@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .edit-page {
-  height: calc(100vh - 100px);
+  height: calc(100vh - 155px);
   display: flex;
   flex-direction: column;
   background: var(--xq-sheet);

@@ -1,12 +1,9 @@
 <template>
   <div class="settings-page" v-loading="loading">
-    <header class="page-head">
-      <div class="page-head-text">
-        <p class="page-kicker">SITE SETTINGS · 前台呈现</p>
-        <p class="page-desc">首页 Hero、导航主题、作者档案与博客轮播——改动即时预览，保存后全站生效。</p>
-      </div>
+    <div class="page-intro">
+      <p class="page-desc">首页 Hero、导航主题、作者档案与博客轮播——改动即时预览，保存后全站生效。</p>
       <el-button class="page-preview-btn" @click="preview">预览首页<span class="arrow">→</span></el-button>
-    </header>
+    </div>
 
     <section class="settings-card hero-card">
       <header class="card-head">
@@ -613,23 +610,13 @@ onMounted(() => {
   margin: 0 auto;
 }
 
-/* 页头 */
-.page-head {
+/* 页内说明行 */
+.page-intro {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 22px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--xq-border);
-}
-
-.page-kicker {
-  margin: 0 0 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: var(--xq-amber);
+  margin-bottom: 18px;
 }
 
 .page-desc {
@@ -1121,9 +1108,10 @@ onMounted(() => {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .page-head {
+  .page-intro {
     flex-direction: column;
     align-items: flex-start;
+    gap: 10px;
   }
 
   .slide-item {
