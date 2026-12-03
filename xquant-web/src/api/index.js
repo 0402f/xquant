@@ -17,6 +17,12 @@ export const getTagsApi = () => request.get('/tags')
 export const getCommentsApi = (articleId) => request.get(`/articles/${articleId}/comments`)
 export const addCommentApi = (articleId, data) => request.post(`/articles/${articleId}/comments`, data)
 
+// ---------- 说说 ----------
+export const getMomentsApi = (params) => request.get('/moments', { params })
+export const adminCreateMomentApi = (data) => request.post('/admin/moments', data)
+export const adminUpdateMomentApi = (id, data) => request.put(`/admin/moments/${id}`, data)
+export const adminDeleteMomentApi = (id) => request.delete(`/admin/moments/${id}`)
+
 // ---------- 管理后台：文章 ----------
 export const adminGetArticlesApi = (params) => request.get('/admin/articles', { params })
 export const adminGetArticleApi = (id) => request.get(`/admin/articles/${id}`)

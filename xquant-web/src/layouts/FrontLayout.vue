@@ -8,6 +8,7 @@
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
+          <router-link to="/moments" class="nav-link">说说</router-link>
         </nav>
         <div class="user-area">
           <el-button v-if="store.isAdmin" text class="admin-entry" @click="$router.push('/admin')">
@@ -342,15 +343,28 @@ const handleCommand = (command) => {
 
 @media (max-width: 640px) {
   .header-inner {
-    gap: 12px;
+    gap: 10px;
+    padding: 0 14px;
   }
 
   .nav {
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .nav-link {
+    font-size: 14px;
+  }
+
+  .user-area {
+    gap: 2px;
+  }
+
+  .login-entry {
+    padding: 8px 6px;
   }
 
   .register-btn {
-    padding: 6px 12px;
+    padding: 6px 10px;
   }
 
   /* 移动端只留头像，避免登录态导航横向溢出 */
@@ -360,6 +374,16 @@ const handleCommand = (command) => {
 
   .user-chip {
     padding: 4px 5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .nav {
+    gap: 8px;
+  }
+
+  .nav-link {
+    font-size: 13.5px;
   }
 }
 </style>

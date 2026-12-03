@@ -9,7 +9,8 @@ const routes = [
     children: [
       { path: '', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue') },
-      { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') }
+      { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') },
+      { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue') }
     ]
   },
   {
