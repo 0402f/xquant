@@ -63,6 +63,20 @@
               <p class="field-hint">视频将静音自动循环播放，建议 10MB 以内、深色画面以保证文字可读。</p>
             </template>
 
+            <el-divider content-position="left">Hero 文案</el-divider>
+            <el-form-item label="眉标小字">
+              <el-input v-model="hero.eyebrow" maxlength="40" show-word-limit
+                placeholder="RIDGE · 知识山脊（留空使用默认）" clearable />
+            </el-form-item>
+            <el-form-item label="主标题">
+              <el-input v-model="hero.title" maxlength="60" show-word-limit
+                placeholder="记录技术与思考（留空使用默认）" clearable />
+            </el-form-item>
+            <el-form-item label="副标语">
+              <el-input v-model="hero.slogan" maxlength="80" show-word-limit
+                placeholder="在知识山脊上，持续前行（留空使用默认）" clearable />
+            </el-form-item>
+
             <div class="form-actions">
               <el-button type="primary" :loading="saving" @click="save">保存配置</el-button>
               <el-button @click="preview">预览首页</el-button>
@@ -80,8 +94,9 @@
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             <div class="mini-inner">
-              <div class="mini-eyebrow">RIDGE · 知识山脊</div>
-              <div class="mini-title">记录技术与思考</div>
+              <div class="mini-eyebrow">{{ hero.eyebrow || HERO_TEXT_DEFAULTS.eyebrow }}</div>
+              <div class="mini-title">{{ hero.title || HERO_TEXT_DEFAULTS.title }}</div>
+              <div class="mini-slogan">{{ hero.slogan || HERO_TEXT_DEFAULTS.slogan }}</div>
               <div class="mini-meta">
                 <span class="mini-search">搜索文章标题或摘要…</span>
                 <span class="mini-issue">期次 26 · 12</span>
@@ -251,6 +266,7 @@ import {
   adminSaveHeroSettingApi, adminSaveThemeSettingApi, uploadFileApi
 } from '../../api'
 import { applyTheme } from '../../stores/theme'
+import { HERO_TEXT_DEFAULTS } from '../../stores/hero'
 
 const router = useRouter()
 
@@ -266,7 +282,13 @@ const slides = ref([])
 const articleOptions = ref([])
 const articleLoading = ref(false)
 
-const hero = reactive({ type: 'default', color: '#14532d', imageUrl: '', videoUrl: '' })
+const hero = reactive({
+  type: 'default',
+  color: '#14532d',
+  imageUrl: '',
+  videoUrl: '',
+  ...HERO_TEXT_DEFAULTS
+})
 const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
 const author = reactive({ name: '', role: '', location: '', avatarUrl: '', bio: '', tagsText: '' })
 
@@ -710,7 +732,7 @@ onMounted(() => {
 .mini-mask {
   position: absolute;
   inset: 0;
-  background: rgba(14, 22, 17, 0.45);
+  background: rgba(14, 22, 17, 0.32);
 }
 
 .mini-ridge {
@@ -745,7 +767,20 @@ onMounted(() => {
   font-size: 34px;
   font-weight: 700;
   color: var(--xq-ink);
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-slogan {
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: var(--xq-ink-muted);
+  margin-bottom: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mini-meta {
@@ -776,8 +811,9 @@ onMounted(() => {
 }
 
 .is-band .mini-eyebrow,
+.is-band .mini-slogan,
 .is-band .mini-issue {
-  color: rgba(255, 253, 247, 0.78);
+  color: rgba(255, 253, 247, 0.88);
 }
 
 .is-band .mini-search {

@@ -193,6 +193,9 @@ public class SiteSettingServiceImpl implements SiteSettingService {
         if (vo.getType() == null || !HERO_TYPES.contains(vo.getType())) {
             throw new BizException(400, "不支持的背景类型");
         }
+        vo.setEyebrow(normalizeHeroText(vo.getEyebrow(), 40, "眉标文案"));
+        vo.setTitle(normalizeHeroText(vo.getTitle(), 60, "主标题"));
+        vo.setSlogan(normalizeHeroText(vo.getSlogan(), 80, "副标语"));
         switch (vo.getType()) {
             case "color" -> {
                 if (!StringUtils.hasText(vo.getColor()) || !HEX_COLOR.matcher(vo.getColor()).matches()) {
@@ -203,6 +206,14 @@ public class SiteSettingServiceImpl implements SiteSettingService {
             case "video" -> requireHttpUrl(vo.getVideoUrl(), "请填写视频地址");
             default -> { }
         }
+    }
+
+    private String normalizeHeroText(String text, int maxLength, String label) {
+        String value = text == null ? "" : text.trim();
+        if (value.length() > maxLength) {
+            throw new BizException(400, label + "最多 " + maxLength + " 个字符");
+        }
+        return value;
     }
 
     private void requireHttpUrl(String url, String message) {

@@ -14,4 +14,13 @@ public class HeroSettingVO {
     private String imageUrl = "";
 
     private String videoUrl = "";
+
+    /** 小字眉标，留空时前台使用默认文案 */
+    private String eyebrow = "RIDGE · 知识山脊";
+
+    /** 主标题，留空时前台使用默认文案 */
+    private String title = "记录技术与思考";
+
+    /** 副标语，留空时前台使用默认文案 */
+    private String slogan = "在知识山脊上，持续前行";
 }

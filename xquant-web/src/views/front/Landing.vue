@@ -7,9 +7,9 @@
         fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <div class="landing-center">
-      <div class="landing-eyebrow" :style="exitStyle(0)"><span class="dot"></span>RIDGE · 知识山脊</div>
-      <h1 class="landing-title" :style="exitStyle(1)">记录技术与思考</h1>
-      <p class="landing-slogan" :style="exitStyle(2)">在知识山脊上，持续前行</p>
+      <div class="landing-eyebrow" :style="exitStyle(0)"><span class="dot"></span>{{ heroText.eyebrow }}</div>
+      <h1 class="landing-title" :style="exitStyle(1)">{{ heroText.title }}</h1>
+      <p class="landing-slogan" :style="exitStyle(2)">{{ heroText.slogan }}</p>
     </div>
     <div class="landing-scroll" :style="{ opacity: String(Math.max(0, 1 - progress * 1.8)) }" aria-hidden="true">
       <span>继续下滑</span>
@@ -108,7 +108,13 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import TagCloud from 'TagCloud'
 import { getArticlesApi, getAuthorSettingApi, getCategoriesApi } from '../../api'
 import { themeState } from '../../stores/theme'
-import { heroState as hero, loadHero } from '../../stores/hero'
+import { HERO_TEXT_DEFAULTS, heroState as hero, loadHero } from '../../stores/hero'
+
+const heroText = computed(() => ({
+  eyebrow: hero.eyebrow || HERO_TEXT_DEFAULTS.eyebrow,
+  title: hero.title || HERO_TEXT_DEFAULTS.title,
+  slogan: hero.slogan || HERO_TEXT_DEFAULTS.slogan
+}))
 
 const isVideo = computed(() => hero.type === 'video' && !!hero.videoUrl)
 const isImage = computed(() => hero.type === 'image' && !!hero.imageUrl)
@@ -272,7 +278,7 @@ onBeforeUnmount(() => {
 .landing-mask {
   position: absolute;
   inset: 0;
-  background: rgba(14, 22, 17, 0.45);
+  background: rgba(14, 22, 17, 0.32);
 }
 
 .landing-ridge {
@@ -342,12 +348,13 @@ onBeforeUnmount(() => {
 
 .is-band .landing-title {
   color: var(--xq-sheet);
-  text-shadow: 0 2px 24px rgba(14, 22, 17, 0.35);
+  text-shadow: 0 2px 28px rgba(14, 22, 17, 0.55), 0 1px 4px rgba(14, 22, 17, 0.4);
 }
 
 .is-band .landing-slogan,
 .is-band .landing-eyebrow {
-  color: rgba(255, 253, 247, 0.8);
+  color: rgba(255, 253, 247, 0.88);
+  text-shadow: 0 1px 12px rgba(14, 22, 17, 0.5);
 }
 
 .landing-scroll {
