@@ -33,6 +33,9 @@ xquant:
   jwt:
     secret: ${JWT_SECRET:change-me-in-production-0123456789abcdef}
     expire-days: 7
+  music:
+    # 请求网易云时携带的 X-Real-IP，规避风控 -460，可按需换成自己的出口 IP
+    real-ip: ${MUSIC_REAL_IP:}
 
 aliyun:
   oss:

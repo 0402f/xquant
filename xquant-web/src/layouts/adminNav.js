@@ -1,4 +1,4 @@
-import { ChatDotRound, Collection, DataLine, Setting } from '@element-plus/icons-vue'
+import { ChatDotRound, Collection, DataLine, Headset, Setting } from '@element-plus/icons-vue'
 
 export const adminNav = [
   {
@@ -30,6 +30,16 @@ export const adminNav = [
     tabs: [
       { label: '评论管理', path: '/admin/comments', names: ['adminComments'] },
       { label: '用户管理', path: '/admin/users', names: ['adminUsers'] }
+    ]
+  },
+  {
+    key: 'music',
+    label: '音乐管理',
+    en: 'MUSIC',
+    icon: Headset,
+    path: '/admin/music',
+    tabs: [
+      { label: '我喜欢的音乐', path: '/admin/music', names: ['adminMusic'] }
     ]
   },
   {

@@ -94,6 +94,7 @@ const titles = {
   adminComments: '评论管理',
   adminUsers: '用户管理',
   adminFiles: '文件管理',
+  adminMusic: '我喜欢的音乐',
   adminSettings: '站点设置'
 }
 

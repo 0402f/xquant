@@ -59,6 +59,14 @@ export const adminGetFilesApi = (params) => request.get('/admin/files', { params
 
 export const adminGetDashboardApi = () => request.get('/admin/dashboard/stats')
 
+// ---------- 管理后台：音乐（网易云） ----------
+export const adminMusicStartQrApi = () => request.post('/admin/music/qr')
+export const adminMusicPollQrApi = (key) => request.get(`/admin/music/qr/${key}`)
+export const adminMusicAccountApi = () => request.get('/admin/music/account')
+export const adminMusicLogoutApi = () => request.post('/admin/music/logout')
+export const adminMusicSyncApi = () => request.post('/admin/music/sync')
+export const adminMusicSongsApi = (params) => request.get('/admin/music/songs', { params })
+
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')
 export const adminGetHeroSettingApi = () => request.get('/admin/settings/hero')
