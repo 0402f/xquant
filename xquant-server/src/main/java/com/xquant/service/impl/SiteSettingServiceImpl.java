@@ -101,6 +101,8 @@ public class SiteSettingServiceImpl implements SiteSettingService {
         vo.setRole(vo.getRole() == null ? "" : vo.getRole().trim());
         vo.setLocation(vo.getLocation() == null ? "" : vo.getLocation().trim());
         vo.setBio(vo.getBio() == null ? "" : vo.getBio().trim());
+        vo.setProfileKicker(normalizeText(vo.getProfileKicker(), 40, "档案眉标"));
+        vo.setProfileTitle(normalizeText(vo.getProfileTitle(), 60, "档案标题"));
         if (StringUtils.hasText(vo.getAvatarUrl())) {
             requireHttpUrl(vo.getAvatarUrl().trim(), "头像地址");
             vo.setAvatarUrl(vo.getAvatarUrl().trim());
@@ -193,9 +195,9 @@ public class SiteSettingServiceImpl implements SiteSettingService {
         if (vo.getType() == null || !HERO_TYPES.contains(vo.getType())) {
             throw new BizException(400, "不支持的背景类型");
         }
-        vo.setEyebrow(normalizeHeroText(vo.getEyebrow(), 40, "眉标文案"));
-        vo.setTitle(normalizeHeroText(vo.getTitle(), 60, "主标题"));
-        vo.setSlogan(normalizeHeroText(vo.getSlogan(), 80, "副标语"));
+        vo.setEyebrow(normalizeText(vo.getEyebrow(), 40, "眉标文案"));
+        vo.setTitle(normalizeText(vo.getTitle(), 60, "主标题"));
+        vo.setSlogan(normalizeText(vo.getSlogan(), 80, "副标语"));
         switch (vo.getType()) {
             case "color" -> {
                 if (!StringUtils.hasText(vo.getColor()) || !HEX_COLOR.matcher(vo.getColor()).matches()) {
@@ -208,7 +210,7 @@ public class SiteSettingServiceImpl implements SiteSettingService {
         }
     }
 
-    private String normalizeHeroText(String text, int maxLength, String label) {
+    private String normalizeText(String text, int maxLength, String label) {
         String value = text == null ? "" : text.trim();
         if (value.length() > maxLength) {
             throw new BizException(400, label + "最多 " + maxLength + " 个字符");

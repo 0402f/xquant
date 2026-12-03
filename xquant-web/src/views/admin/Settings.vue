@@ -157,6 +157,14 @@
 
         <el-form label-position="top">
           <div class="author-form-grid">
+            <el-form-item label="档案眉标">
+              <el-input v-model="author.profileKicker" maxlength="40" show-word-limit
+                placeholder="山脊档案 · PROFILE（留空使用默认）" clearable />
+            </el-form-item>
+            <el-form-item label="档案标题">
+              <el-input v-model="author.profileTitle" maxlength="60" show-word-limit
+                placeholder="在山脊上写作的人（留空使用默认）" clearable />
+            </el-form-item>
             <el-form-item label="昵称">
               <el-input v-model="author.name" maxlength="20" show-word-limit placeholder="山脊主人" />
             </el-form-item>
@@ -290,7 +298,10 @@ const hero = reactive({
   ...HERO_TEXT_DEFAULTS
 })
 const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
-const author = reactive({ name: '', role: '', location: '', avatarUrl: '', bio: '', tagsText: '' })
+const author = reactive({
+  name: '', role: '', location: '', avatarUrl: '', bio: '', tagsText: '',
+  profileKicker: '', profileTitle: ''
+})
 
 const presetColors = ['#14532d', '#0f766e', '#1e3a2f', '#365314', '#9a3412', '#1e293b', '#0f172a']
 
@@ -371,6 +382,8 @@ const loadAuthorSetting = async () => {
     author.avatarUrl = data.avatarUrl || ''
     author.bio = data.bio || ''
     author.tagsText = Array.isArray(data.tags) ? data.tags.join('，') : ''
+    author.profileKicker = data.profileKicker || ''
+    author.profileTitle = data.profileTitle || ''
   } catch (e) {
     // 读取失败时保持空表单
   }
@@ -390,7 +403,9 @@ const saveAuthor = async () => {
       location: author.location.trim(),
       avatarUrl: author.avatarUrl.trim(),
       bio: author.bio.trim(),
-      tags
+      tags,
+      profileKicker: author.profileKicker.trim(),
+      profileTitle: author.profileTitle.trim()
     })
     author.tagsText = tags.join('，')
     ElMessage.success('作者信息已保存')

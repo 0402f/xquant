@@ -24,4 +24,10 @@ public class AuthorSettingVO {
 
     /** 兴趣 / 技能标签 */
     private List<String> tags = List.of("技术", "思考", "记录");
+
+    /** 山脊档案章节眉标，留空时前台使用默认文案 */
+    private String profileKicker = "山脊档案 · PROFILE";
+
+    /** 山脊档案章节主标题，留空时前台使用默认文案 */
+    private String profileTitle = "在山脊上写作的人";
 }

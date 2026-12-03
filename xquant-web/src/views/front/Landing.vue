@@ -25,9 +25,9 @@
 
     <div class="xq-container about-inner">
       <header class="about-head">
-        <p class="about-kicker reveal" style="--d: 0.05s"><span class="kicker-line"></span>山脊档案 · PROFILE</p>
+        <p class="about-kicker reveal" style="--d: 0.05s"><span class="kicker-line"></span>{{ profileKicker }}</p>
         <h2 class="about-title">
-          <span class="title-mask"><span class="title-line" style="--d: 0.18s">在山脊上写作的人</span></span>
+          <span class="title-mask"><span class="title-line" style="--d: 0.18s">{{ profileTitle }}</span></span>
         </h2>
       </header>
 
@@ -168,9 +168,13 @@ const author = reactive({
   location: '',
   avatarUrl: '',
   bio: '这里记录技术实践与日常思考。\n\n写作是把散落的想法钉在山脊上的过程——每一篇文章，都是一段向上的路。',
-  tags: ['技术', '思考', '记录']
+  tags: ['技术', '思考', '记录'],
+  profileKicker: '',
+  profileTitle: ''
 })
 const avatarBroken = ref(false)
+const profileKicker = computed(() => author.profileKicker || '山脊档案 · PROFILE')
+const profileTitle = computed(() => author.profileTitle || '在山脊上写作的人')
 const articleTotal = ref(null)
 const categoryTotal = ref(null)
 const year = new Date().getFullYear()
