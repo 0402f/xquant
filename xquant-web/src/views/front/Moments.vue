@@ -23,18 +23,16 @@
               </header>
               <p class="moment-content">{{ moment.content }}</p>
               <div v-if="moment.images.length" class="moment-images" :class="{ 'is-single': moment.images.length === 1 }">
-                <el-image
+                <button
                   v-for="(img, i) in moment.images"
                   :key="img"
-                  :src="img"
-                  fit="cover"
-                  loading="lazy"
-                  :preview-src-list="moment.images"
-                  :initial-index="i"
-                  preview-teleported
-                  hide-on-click-modal
+                  type="button"
                   class="moment-image"
-                />
+                  :aria-label="`查看第 ${i + 1} 张配图`"
+                  @click="openPreview(moment, i)"
+                >
+                  <img :src="img" alt="" loading="lazy" />
+                </button>
               </div>
             </div>
           </article>
@@ -139,11 +137,59 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <Teleport to="body">
+      <transition name="preview">
+        <div v-if="preview.open" class="photo-viewer" @click.self="closePreview">
+          <figure class="photo-card" role="dialog" aria-modal="true" aria-label="说说配图预览">
+            <header class="photo-head">
+              <span class="photo-kicker">MOMENT · 说说</span>
+              <span class="photo-head-rule" aria-hidden="true"></span>
+              <time class="photo-date">{{ preview.date }}</time>
+              <span v-if="preview.images.length > 1" class="photo-count">{{ preview.index + 1 }} / {{ preview.images.length }}</span>
+              <button type="button" class="photo-close" aria-label="关闭预览" @click="closePreview">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </button>
+            </header>
+            <div class="photo-stage">
+              <button v-if="preview.images.length > 1" type="button" class="photo-nav is-prev"
+                aria-label="上一张" @click="stepPreview(-1)">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M10 3 L5 8 L10 13" fill="none"
+                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <transition name="photo-swap" mode="out-in">
+                <img :key="preview.images[preview.index]" class="photo-img"
+                  :src="preview.images[preview.index]" alt="" />
+              </transition>
+              <button v-if="preview.images.length > 1" type="button" class="photo-nav is-next"
+                aria-label="下一张" @click="stepPreview(1)">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6 3 L11 8 L6 13" fill="none"
+                    stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+            <footer v-if="preview.text || preview.images.length > 1" class="photo-foot">
+              <p v-if="preview.text" class="photo-caption">{{ preview.text }}</p>
+              <span class="photo-tip">
+                <template v-if="preview.images.length > 1"><kbd>←</kbd><kbd>→</kbd> 切换<i>·</i></template>
+                <kbd>Esc</kbd> 关闭
+              </span>
+            </footer>
+          </figure>
+        </div>
+      </transition>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { EditPen, Loading, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -264,7 +310,49 @@ const remove = async (moment) => {
   await fetchPage(1, false)
 }
 
-onMounted(() => fetchPage(1, false))
+const preview = ref({ open: false, images: [], index: 0, date: '', text: '' })
+
+const openPreview = (moment, index) => {
+  preview.value = {
+    open: true,
+    images: moment.images,
+    index,
+    date: formatDate(moment.createdAt),
+    text: moment.content
+  }
+}
+
+const closePreview = () => {
+  preview.value = { ...preview.value, open: false }
+}
+
+const stepPreview = (dir) => {
+  if (!preview.value.open) return
+  const len = preview.value.images.length
+  preview.value = { ...preview.value, index: (preview.value.index + dir + len) % len }
+}
+
+const onPreviewKey = (event) => {
+  if (!preview.value.open) return
+  const key = event.key
+  if (key === 'Escape') closePreview()
+  else if (key === 'ArrowLeft') stepPreview(-1)
+  else if (key === 'ArrowRight') stepPreview(1)
+}
+
+watch(() => preview.value.open, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
+onMounted(() => {
+  fetchPage(1, false)
+  window.addEventListener('keydown', onPreviewKey)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onPreviewKey)
+  document.body.style.overflow = ''
+})
 </script>
 
 <style scoped>
@@ -481,16 +569,280 @@ onMounted(() => fetchPage(1, false))
 }
 
 .moment-image {
+  display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  padding: 0;
   border: 1px solid var(--xq-line);
+  border-radius: 8px;
   overflow: hidden;
+  background: var(--xq-paper);
   cursor: zoom-in;
+}
+
+.moment-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+
+.moment-image:hover img {
+  transform: scale(1.045);
+}
+
+.moment-image:focus-visible {
+  outline: 2px solid var(--xq-primary);
+  outline-offset: 2px;
 }
 
 .moment-images.is-single .moment-image {
   aspect-ratio: 4 / 3;
+}
+
+/* ---------- 配图卡片式预览 ---------- */
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 16, 12, 0.66);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overscroll-behavior: contain;
+}
+
+.photo-card {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(940px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  border: 1px solid color-mix(in srgb, var(--xq-line) 75%, transparent);
+  border-radius: 18px;
+  background: var(--xq-sheet);
+  box-shadow: 0 34px 90px -20px rgba(8, 14, 10, 0.55), 0 10px 28px rgba(8, 14, 10, 0.22);
+  overflow: hidden;
+}
+
+.photo-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--xq-amber), var(--xq-primary) 55%, transparent 94%);
+  opacity: 0.75;
+}
+
+.photo-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px 11px 20px;
+  border-bottom: 1px solid var(--xq-line);
+}
+
+.photo-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--xq-amber);
+  white-space: nowrap;
+}
+
+.photo-head-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--xq-line);
+}
+
+.photo-date {
+  font-family: var(--xq-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--xq-ink-muted);
+  white-space: nowrap;
+}
+
+.photo-count {
+  padding: 3px 9px;
+  border: 1px solid var(--xq-line);
+  border-radius: 999px;
+  font-family: var(--xq-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--xq-ink-muted);
+  white-space: nowrap;
+}
+
+.photo-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--xq-ink-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.photo-close svg {
+  width: 13px;
+  height: 13px;
+}
+
+.photo-close:hover {
+  color: var(--xq-primary);
+  background: color-mix(in srgb, var(--xq-primary) 9%, transparent);
+  border-color: var(--xq-line);
+}
+
+.photo-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 62px;
+  background: var(--xq-paper);
+}
+
+.photo-img {
+  display: block;
+  max-width: 100%;
+  max-height: min(60vh, calc(100vh - 230px), 620px);
+  border: 1px solid var(--xq-line);
+  border-radius: 10px;
+  background: var(--xq-sheet);
+  box-shadow: 0 18px 44px -16px rgba(14, 22, 17, 0.35);
+}
+
+.photo-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--xq-line);
+  border-radius: 50%;
+  background: var(--xq-sheet);
+  color: var(--xq-ink-soft);
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(14, 22, 17, 0.14);
+  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.photo-nav svg {
+  width: 14px;
+  height: 14px;
+}
+
+.photo-nav.is-prev {
+  left: 12px;
+}
+
+.photo-nav.is-next {
+  right: 12px;
+}
+
+.photo-nav:hover {
+  color: var(--xq-primary);
+  border-color: color-mix(in srgb, var(--xq-primary) 45%, var(--xq-line));
+  transform: translateY(-50%) scale(1.06);
+}
+
+.photo-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 20px 13px;
+  border-top: 1px solid var(--xq-line);
+}
+
+.photo-caption {
+  flex: 1;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--xq-ink-muted);
+  word-break: break-word;
+}
+
+.photo-tip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: var(--xq-ink-muted);
+  white-space: nowrap;
+}
+
+.photo-tip kbd {
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  padding: 1px 6px;
+  border: 1px solid var(--xq-line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--xq-sheet);
+}
+
+.photo-tip i {
+  margin: 0 2px;
+  font-style: normal;
+  opacity: 0.55;
+}
+
+.preview-enter-active,
+.preview-leave-active {
+  transition: opacity 0.26s ease;
+}
+
+.preview-enter-active .photo-card,
+.preview-leave-active .photo-card {
+  transition: transform 0.3s cubic-bezier(0.2, 0.65, 0.3, 1), opacity 0.26s ease;
+}
+
+.preview-enter-from,
+.preview-leave-to {
+  opacity: 0;
+}
+
+.preview-enter-from .photo-card,
+.preview-leave-to .photo-card {
+  transform: translateY(16px) scale(0.965);
+  opacity: 0;
+}
+
+.photo-swap-enter-active,
+.photo-swap-leave-active {
+  transition: opacity 0.16s ease;
+}
+
+.photo-swap-enter-from,
+.photo-swap-leave-to {
+  opacity: 0;
 }
 
 /* ---------- 空态与翻页 ---------- */
@@ -962,6 +1314,56 @@ onMounted(() => fetchPage(1, false))
 
   .moment-images {
     grid-template-columns: repeat(3, minmax(0, 96px));
+  }
+
+  .photo-viewer {
+    padding: 12px;
+  }
+
+  .photo-card {
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    border-radius: 14px;
+  }
+
+  .photo-head {
+    gap: 8px;
+    padding: 11px 10px 10px 14px;
+  }
+
+  .photo-kicker {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+  }
+
+  .photo-stage {
+    padding: 12px 46px;
+  }
+
+  .photo-img {
+    max-height: min(56vh, calc(100vh - 210px));
+    border-radius: 8px;
+  }
+
+  .photo-nav {
+    width: 32px;
+    height: 32px;
+  }
+
+  .photo-nav.is-prev {
+    left: 7px;
+  }
+
+  .photo-nav.is-next {
+    right: 7px;
+  }
+
+  .photo-foot {
+    padding: 10px 14px 12px;
+  }
+
+  .photo-tip {
+    display: none;
   }
 }
 
