@@ -82,6 +82,15 @@
         </div>
       </header>
 
+      <div v-if="frontSong" class="front-bar">
+        <span class="front-kicker">ON AIR · 前台开播</span>
+        <span class="front-song">
+          <span class="front-name">{{ frontSong.name }}</span>
+          <em>{{ frontSong.artists }}</em>
+        </span>
+        <el-button link size="small" class="front-clear" @click="toggleFront(frontSong)">撤下</el-button>
+      </div>
+
       <el-table :data="songs" v-loading="loading" stripe :row-class-name="rowClassName">
         <el-table-column label="#" width="56">
           <template #default="{ $index }">
@@ -118,6 +127,19 @@
             <span v-else class="free-label">免费</span>
           </template>
         </el-table-column>
+        <el-table-column label="前台" width="70" align="center">
+          <template #default="{ row }">
+            <el-tooltip :content="isFront(row) ? '撤下前台播放' : '设为前台播放'" placement="top" :show-after="240">
+              <button type="button" class="front-star" :class="{ 'is-front': isFront(row) }"
+                @click="toggleFront(row)">
+                <el-icon>
+                  <StarFilled v-if="isFront(row)" />
+                  <Star v-else />
+                </el-icon>
+              </button>
+            </el-tooltip>
+          </template>
+        </el-table-column>
         <template #empty>
           <div class="list-empty">
             <p>{{ account ? '还没有同步过喜欢列表' : '登录网易云账号后，即可同步「我喜欢的音乐」' }}</p>
@@ -139,12 +161,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
+import { Star, StarFilled, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   adminMusicAccountApi,
+  adminMusicClearFrontSongApi,
+  adminMusicFrontSongApi,
   adminMusicLogoutApi,
   adminMusicPollQrApi,
+  adminMusicSetFrontSongApi,
   adminMusicSongsApi,
   adminMusicStartQrApi,
   adminMusicSyncApi
@@ -156,6 +181,7 @@ const songs = ref([])
 const total = ref(0)
 const loading = ref(false)
 const syncing = ref(false)
+const frontSong = ref(null)
 const query = reactive({ page: 1, size: 10, keyword: '' })
 
 const qr = reactive({ key: '', image: '', status: 'loading' })
@@ -194,6 +220,27 @@ const playRow = (row) => {
 
 const playAll = () => {
   if (songs.value.length) playSong(songs.value[0], songs.value)
+}
+
+const isFront = (row) => frontSong.value?.songId === row.songId
+
+const loadFront = async () => {
+  try {
+    frontSong.value = await adminMusicFrontSongApi()
+  } catch (e) {
+    frontSong.value = null
+  }
+}
+
+const toggleFront = async (row) => {
+  if (isFront(row)) {
+    await adminMusicClearFrontSongApi()
+    frontSong.value = null
+    ElMessage.success('已撤下前台开播曲目')
+  } else {
+    frontSong.value = await adminMusicSetFrontSongApi(row.songId)
+    ElMessage.success(`「${row.name}」已设为前台开播曲目`)
+  }
 }
 
 const stopPolling = () => {
@@ -254,6 +301,7 @@ const sync = async (fromLogin = false) => {
       : `同步完成，共 ${data.total} 首`)
     await loadAccount()
     await loadSongs()
+    await loadFront()
   } finally {
     syncing.value = false
   }
@@ -320,6 +368,7 @@ onMounted(async () => {
   await loadAccount()
   if (account.value) {
     loadSongs()
+    loadFront()
   } else {
     startQr()
   }
@@ -652,6 +701,79 @@ onBeforeUnmount(() => {
 .list-tools {
   display: flex;
   gap: 10px;
+}
+
+/* ---------- 前台开播指定 ---------- */
+.front-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border: 1px solid rgba(176, 118, 44, 0.28);
+  border-radius: 10px;
+  background: linear-gradient(120deg, rgba(176, 118, 44, 0.09), rgba(20, 83, 45, 0.05));
+}
+
+.front-kicker {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--xq-amber);
+}
+
+.front-song {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--xq-ink);
+}
+
+.front-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.front-song em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--xq-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.front-clear {
+  flex: none;
+  color: var(--xq-ink-muted);
+}
+
+.front-star {
+  display: inline-flex;
+  padding: 3px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--xq-line-strong);
+  transition: color 0.18s, transform 0.18s;
+}
+
+.front-star:hover {
+  color: var(--xq-amber);
+  transform: scale(1.12);
+}
+
+.front-star.is-front {
+  color: var(--xq-amber);
 }
 
 .row-index {

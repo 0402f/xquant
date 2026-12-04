@@ -1,10 +1,11 @@
 import { reactive } from 'vue'
 import { ElMessage } from 'element-plus'
-import { adminMusicLyricApi, adminMusicSongUrlApi } from '../api'
+import { musicLyricApi, musicSongUrlApi } from '../api'
 
 /**
- * 后台试听播放器：模块级单例，audio 元素常驻，
- * 切换管理后台路由时播放不中断。
+ * 山脊电台播放器：模块级单例，audio 元素常驻，
+ * 管理后台与公共页面共用，切换路由播放不中断。
+ * 走公共 /api/music 接口（后台接口同源同实现，无需区分）。
  */
 export const playerState = reactive({
   visible: false,
@@ -56,19 +57,27 @@ const resetLyric = () => {
   playerState.lyricSongId = null
 }
 
+let lyricPendingId = null
+
 const loadLyric = async (songId) => {
-  if (!songId || playerState.lyricSongId === songId) return
+  if (!songId || playerState.lyricSongId === songId || lyricPendingId === songId) return
+  lyricPendingId = songId
   playerState.lyricLoading = true
   try {
-    const data = await adminMusicLyricApi(songId)
+    const data = await musicLyricApi(songId)
     if (playerState.song?.songId !== songId) return
     playerState.lyric = data
     playerState.lyricSongId = songId
   } catch (e) {
     // 歌词获取失败不打断播放，错误提示由 request 拦截器处理
   } finally {
+    if (lyricPendingId === songId) lyricPendingId = null
     playerState.lyricLoading = false
   }
+}
+
+export const ensureLyric = () => {
+  if (playerState.song) loadLyric(playerState.song.songId)
 }
 
 const load = async (song) => {
@@ -81,8 +90,9 @@ const load = async (song) => {
   playerState.duration = (song.duration || 0) / 1000
   resetLyric()
   if (playerState.lyricOpen) loadLyric(song.songId)
+  audio.loop = playerState.queue.length <= 1
   try {
-    const data = await adminMusicSongUrlApi(song.songId)
+    const data = await musicSongUrlApi(song.songId)
     if (playerState.song?.songId !== song.songId) return
     playerState.level = data.level || ''
     playerState.trial = !!data.trial

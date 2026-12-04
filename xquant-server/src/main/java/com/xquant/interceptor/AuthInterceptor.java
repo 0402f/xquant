@@ -41,6 +41,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             return true;
         }
         return "GET".equals(method) && (path.startsWith("/api/articles")
+                || path.startsWith("/api/music")
                 || "/api/moments".equals(path)
                 || "/api/categories".equals(path)
                 || "/api/tags".equals(path)

@@ -43,6 +43,7 @@
               注册
             </el-button>
           </template>
+          <HeaderMusic />
         </div>
       </div>
     </header>
@@ -74,6 +75,7 @@ import { themeState, loadTheme } from '../stores/theme'
 import { heroState, loadHero } from '../stores/hero'
 import { colorMode, toggleColorMode } from '../stores/colorMode'
 import BrandLogo from '../components/BrandLogo.vue'
+import HeaderMusic from '../components/HeaderMusic.vue'
 
 const store = useUserStore()
 const router = useRouter()
@@ -183,6 +185,10 @@ const onToggleColorMode = () => toggleColorMode(route.path)
 
 .site-header.nav-light {
   color: #fffdf7;
+  --hm-ink: rgba(255, 253, 247, 0.92);
+  --hm-muted: rgba(255, 253, 247, 0.6);
+  --hm-line: rgba(255, 253, 247, 0.28);
+  --hm-chip: rgba(255, 253, 247, 0.08);
 }
 
 .nav-light .brand {
@@ -316,6 +322,13 @@ const onToggleColorMode = () => toggleColorMode(route.path)
 }
 
 /* 自定义浅色导航：暗色主题下仍钉住墨色文字 */
+.nav-fixed-ink {
+  --hm-ink: rgba(32, 42, 36, 0.78);
+  --hm-muted: rgba(32, 42, 36, 0.55);
+  --hm-line: rgba(32, 42, 36, 0.22);
+  --hm-chip: rgba(255, 253, 247, 0.4);
+}
+
 .nav-fixed-ink .brand,
 .nav-fixed-ink .nav-link.router-link-exact-active,
 .nav-fixed-ink .nav-link.is-active,

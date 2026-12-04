@@ -59,6 +59,11 @@ export const adminGetFilesApi = (params) => request.get('/admin/files', { params
 
 export const adminGetDashboardApi = () => request.get('/admin/dashboard/stats')
 
+// ---------- 公共端：音乐（山脊电台） ----------
+export const musicFrontSongApi = () => request.get('/music/front')
+export const musicSongUrlApi = (id, level = 'exhigh') => request.get(`/music/songs/${id}/url`, { params: { level } })
+export const musicLyricApi = (id) => request.get(`/music/songs/${id}/lyric`)
+
 // ---------- 管理后台：音乐（网易云） ----------
 export const adminMusicStartQrApi = () => request.post('/admin/music/qr')
 export const adminMusicPollQrApi = (key) => request.get(`/admin/music/qr/${key}`)
@@ -68,6 +73,9 @@ export const adminMusicSyncApi = () => request.post('/admin/music/sync')
 export const adminMusicSongsApi = (params) => request.get('/admin/music/songs', { params })
 export const adminMusicSongUrlApi = (id, level = 'exhigh') => request.get(`/admin/music/songs/${id}/url`, { params: { level } })
 export const adminMusicLyricApi = (id) => request.get(`/admin/music/songs/${id}/lyric`)
+export const adminMusicFrontSongApi = () => request.get('/admin/music/front')
+export const adminMusicSetFrontSongApi = (songId) => request.put('/admin/music/front', { songId })
+export const adminMusicClearFrontSongApi = () => request.delete('/admin/music/front')
 
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')

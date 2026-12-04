@@ -47,6 +47,7 @@ import java.util.stream.Collectors;
 public class MusicServiceImpl implements MusicService {
 
     private static final String ACCOUNT_KEY = "music_account";
+    private static final String FRONT_SONG_KEY = "music_front_song_id";
     private static final String LOGIN_URL = "https://music.163.com/login?codekey=";
     private static final int SESSION_SECONDS = 180;
     private static final int DETAIL_CHUNK = 200;
@@ -141,11 +142,7 @@ public class MusicServiceImpl implements MusicService {
         if (session == null) {
             return;
         }
-        SiteSetting setting = selectSetting();
-        if (setting != null) {
-            setting.setSettingValue("");
-            siteSettingMapper.updateById(setting);
-        }
+        saveSetting(ACCOUNT_KEY, "");
     }
 
     @Override
@@ -224,6 +221,38 @@ public class MusicServiceImpl implements MusicService {
         session.set("syncedAt", now.toString());
         saveSessionJson(session);
         return new MusicSyncVO(songs.size(), now);
+    }
+
+    @Override
+    public MusicLikedSongVO frontSong() {
+        SiteSetting setting = selectSetting(FRONT_SONG_KEY);
+        if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
+            return null;
+        }
+        try {
+            MusicLikedSong song = musicLikedSongMapper.selectById(Long.parseLong(setting.getSettingValue().trim()));
+            return song == null ? null : MusicLikedSongVO.of(song);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    @Override
+    public MusicLikedSongVO setFrontSong(Long songId) {
+        if (songId == null) {
+            throw new BizException(400, "请选择要展示的歌曲");
+        }
+        MusicLikedSong song = musicLikedSongMapper.selectById(songId);
+        if (song == null) {
+            throw new BizException(400, "该歌曲不在喜欢列表中，请先同步喜欢列表");
+        }
+        saveSetting(FRONT_SONG_KEY, String.valueOf(songId));
+        return MusicLikedSongVO.of(song);
+    }
+
+    @Override
+    public void clearFrontSong() {
+        saveSetting(FRONT_SONG_KEY, "");
     }
 
     @Override
@@ -394,20 +423,24 @@ public class MusicServiceImpl implements MusicService {
     }
 
     private void saveSessionJson(JSONObject session) {
-        SiteSetting setting = selectSetting();
+        saveSetting(ACCOUNT_KEY, session.toString());
+    }
+
+    private void saveSetting(String key, String value) {
+        SiteSetting setting = selectSetting(key);
         if (setting == null) {
             setting = new SiteSetting();
-            setting.setSettingKey(ACCOUNT_KEY);
-            setting.setSettingValue(session.toString());
+            setting.setSettingKey(key);
+            setting.setSettingValue(value);
             siteSettingMapper.insert(setting);
         } else {
-            setting.setSettingValue(session.toString());
+            setting.setSettingValue(value);
             siteSettingMapper.updateById(setting);
         }
     }
 
     private JSONObject loadSession() {
-        SiteSetting setting = selectSetting();
+        SiteSetting setting = selectSetting(ACCOUNT_KEY);
         if (setting == null || !StringUtils.hasText(setting.getSettingValue())) {
             return null;
         }
@@ -419,9 +452,9 @@ public class MusicServiceImpl implements MusicService {
         }
     }
 
-    private SiteSetting selectSetting() {
+    private SiteSetting selectSetting(String key) {
         return siteSettingMapper.selectOne(new LambdaQueryWrapper<SiteSetting>()
-                .eq(SiteSetting::getSettingKey, ACCOUNT_KEY));
+                .eq(SiteSetting::getSettingKey, key));
     }
 
     private LocalDateTime readTime(String text) {

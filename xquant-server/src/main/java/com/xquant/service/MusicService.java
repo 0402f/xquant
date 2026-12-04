@@ -23,6 +23,12 @@ public interface MusicService {
 
     PageResult<MusicLikedSongVO> pageLiked(long page, long size, String keyword);
 
+    MusicLikedSongVO frontSong();
+
+    MusicLikedSongVO setFrontSong(Long songId);
+
+    void clearFrontSong();
+
     MusicSongUrlVO songUrl(Long id, String level);
 
     MusicLyricVO lyric(Long id);
