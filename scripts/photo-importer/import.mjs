@@ -162,13 +162,15 @@ async function main() {
       try {
         let buffer = fs.readFileSync(item.file)
         let uploadName = name
-        const ext = path.extname(name).toLowerCase()
+        let ext = path.extname(name).toLowerCase()
         if (ext === '.heic' || ext === '.heif') {
           buffer = await heicConvert({ buffer, format: 'JPEG', quality: 0.92 })
           uploadName = name.replace(/\.(heic|heif)$/i, '.jpg')
+          ext = '.jpg'
         }
+        const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg'
         const form = new FormData()
-        form.append('file', new Blob([buffer], { type: 'image/jpeg' }), uploadName)
+        form.append('file', new Blob([buffer], { type: mime }), uploadName)
         form.append('module', 'gallery')
         const record = await api('/api/files/upload', { method: 'POST', headers: auth, body: form })
         const created = await api('/api/admin/gallery/photos', {

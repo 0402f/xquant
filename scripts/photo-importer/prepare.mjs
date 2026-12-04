@@ -28,12 +28,22 @@ const walk = (folder, outList = []) => {
   return outList
 }
 
+const sniffKind = (buf) => {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8) return 'jpg'
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png'
+  if (buf.length >= 12 && buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') return 'webp'
+  if (buf.length >= 12 && buf.slice(4, 12).toString().startsWith('ftyp')) return 'heic'
+  return 'unknown'
+}
+
 const files = walk(src)
 console.log(`发现 ${files.length} 张图片，开始处理…`)
 fs.mkdirSync(out, { recursive: true })
 
 const manifest = []
+const invalid = []
 let converted = 0
+let renamed = 0
 let exifDate = 0
 let fallback = 0
 let gpsCount = 0
@@ -69,16 +79,29 @@ for (const file of files) {
   const targetDir = path.join(out, targetMonth)
   fs.mkdirSync(targetDir, { recursive: true })
 
-  const ext = path.extname(file).toLowerCase()
+  const buffer = fs.readFileSync(file)
+  const kind = sniffKind(buffer)
+  if (kind === 'unknown') {
+    invalid.push(rel)
+    continue
+  }
   const base = path.basename(file, path.extname(file))
-  let targetName = path.basename(file)
-  if (ext === '.heic' || ext === '.heif') {
-    const buffer = await heicConvert({ buffer: fs.readFileSync(file), format: 'JPEG', quality: 0.92 })
+  let targetName
+  if (kind === 'heic') {
+    const jpgBuffer = await heicConvert({ buffer, format: 'JPEG', quality: 0.92 })
     targetName = `${base}.jpg`
-    fs.writeFileSync(path.join(targetDir, targetName), buffer)
+    fs.writeFileSync(path.join(targetDir, targetName), jpgBuffer)
     converted += 1
   } else {
-    fs.copyFileSync(file, path.join(targetDir, targetName))
+    targetName = `${base}.${kind}`
+    if (targetName.toLowerCase() !== path.basename(file).toLowerCase()) renamed += 1
+    let finalName = targetName
+    let dup = 2
+    while (fs.existsSync(path.join(targetDir, finalName))) {
+      finalName = `${base}-${dup++}.${kind}`
+    }
+    targetName = finalName
+    fs.writeFileSync(path.join(targetDir, targetName), buffer)
   }
 
   manifest.push({
@@ -94,5 +117,10 @@ manifest.sort((a, b) => (a.shotDate || '').localeCompare(b.shotDate || ''))
 fs.writeFileSync(path.join(out, 'manifest.json'), JSON.stringify(manifest, null, 2))
 console.log(`完成：${manifest.length} 张 → ${out}`)
 console.log(`  EXIF 日期：${exifDate} 张，按月份兜底：${fallback} 张`)
-console.log(`  HEIC 转 JPG：${converted} 张，含 GPS：${gpsCount} 张`)
+console.log(`  HEIC 转 JPG：${converted} 张，扩展名纠正：${renamed} 张，含 GPS：${gpsCount} 张`)
+if (invalid.length) {
+  console.log(`  无法识别/已损坏（跳过 ${invalid.length} 张）：`)
+  invalid.slice(0, 10).forEach((f) => console.log('    ' + f))
+  fs.writeFileSync(path.join(out, 'invalid-files.json'), JSON.stringify(invalid, null, 2))
+}
 console.log('  元数据清单：' + path.join(out, 'manifest.json'))
