@@ -30,6 +30,7 @@ const routes = [
       { path: 'users', name: 'adminUsers', component: () => import('../views/admin/Users.vue') },
       { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') },
       { path: 'music', name: 'adminMusic', component: () => import('../views/admin/Music.vue') },
+      { path: 'gallery', name: 'adminGallery', component: () => import('../views/admin/Gallery.vue') },
       { path: 'settings', name: 'adminSettings', component: () => import('../views/admin/Settings.vue') }
     ]
   },

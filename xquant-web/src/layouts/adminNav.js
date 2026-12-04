@@ -17,6 +17,7 @@ export const adminNav = [
     path: '/admin/articles',
     tabs: [
       { label: '文章管理', path: '/admin/articles', names: ['adminArticles', 'adminArticleEdit'] },
+      { label: '相册管理', path: '/admin/gallery', names: ['adminGallery'] },
       { label: '分类管理', path: '/admin/categories', names: ['adminCategories'] },
       { label: '标签管理', path: '/admin/tags', names: ['adminTags'] }
     ]

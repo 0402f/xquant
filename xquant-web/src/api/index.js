@@ -77,6 +77,13 @@ export const adminMusicFrontSongApi = () => request.get('/admin/music/front')
 export const adminMusicSetFrontSongApi = (songId) => request.put('/admin/music/front', { songId })
 export const adminMusicClearFrontSongApi = () => request.delete('/admin/music/front')
 
+// ---------- 相册 / 画廊 ----------
+export const getGalleryPhotosApi = () => request.get('/gallery/photos')
+export const adminGetGalleryPhotosApi = () => request.get('/admin/gallery/photos')
+export const adminCreateGalleryPhotoApi = (data) => request.post('/admin/gallery/photos', data)
+export const adminUpdateGalleryPhotoApi = (id, data) => request.put(`/admin/gallery/photos/${id}`, data)
+export const adminDeleteGalleryPhotoApi = (id) => request.delete(`/admin/gallery/photos/${id}`)
+
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')
 export const adminGetHeroSettingApi = () => request.get('/admin/settings/hero')

@@ -1,87 +1,92 @@
 <template>
-  <div class="gallery-page">
-    <!-- 曲面墙模式 -->
-    <div
-      v-if="mode === 'wall'"
-      class="wall-stage"
-      @mousemove="onMouseMove"
-      @mouseleave="onMouseLeave"
-      @wheel.prevent="onWheel"
-    >
-      <div class="wall-persp">
-        <div class="wall-world" :style="worldStyle">
-          <button
-            v-for="card in wallCards"
-            :key="card.key"
-            type="button"
-            class="w-card"
-            :style="cardStyle(card)"
-            @mouseenter="targetSpeed = 0.22"
-            @mouseleave="targetSpeed = 1"
-            @click="openDetail(card.art)"
-          >
-            <span class="w-card-mat">
-              <span class="w-card-art">
-                <img :src="card.art.img" :alt="card.art.title" draggable="false"
-                  :style="{ filter: `hue-rotate(${card.hue}deg) saturate(1.04) brightness(1.14)` }" />
-              </span>
-              <span class="w-card-cap">{{ card.art.title }}</span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div class="wall-vignette" aria-hidden="true"></div>
-
-      <header class="wall-head">
-        <p class="w-kicker">RIDGE · PRINT WALL</p>
-        <h1 class="w-title">曲面画廊</h1>
-        <p class="w-sub">滚动向里推进 · 停下自动漫游 · 悬停减速 · 点击放大查看</p>
-      </header>
-
-      <div class="wall-tools">
-        <div class="mode-switch">
-          <button type="button" :class="{ active: mode === 'wall' }" @click="switchMode('wall')">曲面</button>
-          <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 列表模式 -->
-    <div v-else class="list-view">
-      <header class="list-head xq-container">
-        <p class="w-kicker">RIDGE · PRINT WALL</p>
-        <h1 class="list-title">全部作品</h1>
-        <p class="w-sub">{{ artworks.length }} 幅 · 点击放大查看</p>
-      </header>
-      <div class="list-grid xq-container">
-        <button v-for="art in artworks" :key="art.id" type="button" class="list-card" @click="openDetail(art)">
-          <span class="list-frame">
-            <img :src="art.img" :alt="art.title" loading="lazy" />
-          </span>
-          <span class="list-meta">
-            <span class="list-name">{{ art.title }}</span>
-            <span class="list-go">查看 →</span>
-          </span>
+  <div class="memoir-page">
+    <header class="memoir-hero xq-container">
+      <p class="m-kicker">RIDGE · PHOTO MEMOIR</p>
+      <h1 class="m-title">影像回忆录</h1>
+      <p class="m-sub" v-if="!loading && photos.length">
+        共 {{ photos.length }} 张照片 · 跨越 {{ groups.length }} 个年份 · 点击任意照片查看详情
+      </p>
+      <p class="m-sub" v-else>把走过的路，按年份铺开</p>
+      <nav v-if="groups.length > 1" class="year-nav">
+        <button v-for="group in groups" :key="group.year" type="button" class="year-chip"
+          @click="jumpYear(group.year)">
+          {{ group.year }}
         </button>
-      </div>
-      <div class="wall-tools">
-        <div class="mode-switch">
-          <button type="button" :class="{ active: mode === 'wall' }" @click="switchMode('wall')">曲面</button>
-          <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
-        </div>
-      </div>
+      </nav>
+    </header>
+
+    <div v-if="loading" class="memoir-state xq-container">
+      <el-skeleton :rows="8" animated />
     </div>
+
+    <div v-else-if="loadError" class="memoir-state xq-container">
+      <p class="state-text">照片加载失败，请稍后重试</p>
+      <el-button type="primary" plain size="small" @click="load">重新加载</el-button>
+    </div>
+
+    <div v-else-if="!photos.length" class="memoir-state xq-container">
+      <svg class="state-ridge" viewBox="0 0 120 34" aria-hidden="true">
+        <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
+          stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <p class="state-text">还没有照片</p>
+      <p class="state-hint">登录后台「相册管理」上传第一组照片，这里就会按年度生成你的回忆录</p>
+    </div>
+
+    <template v-else>
+      <section v-for="(group, gi) in groups" :key="group.year" class="year-band"
+        :data-year="group.year">
+        <header class="band-head xq-container">
+          <div class="band-titles">
+            <span class="band-index">{{ String(gi + 1).padStart(2, '0') }}</span>
+            <h2 class="band-year">{{ group.year }}</h2>
+            <span class="band-count">{{ group.items.length }} 张</span>
+          </div>
+          <span class="band-line" aria-hidden="true"></span>
+        </header>
+
+        <div class="flow-rows">
+          <div
+            v-for="row in group.rows"
+            :key="`${group.year}-${row.ri}`"
+            class="flow-row"
+            @mouseenter="hoverKey = `${group.year}-${row.ri}`"
+            @mouseleave="hoverKey = ''"
+          >
+            <div class="flow-track" :style="{ transform: `translateX(${rowTf[`${group.year}-${row.ri}`] ?? '-0%'})` }">
+              <button
+                v-for="item in row.track"
+                :key="item.key"
+                type="button"
+                class="flow-photo"
+                :title="item.title || item.shotDate || ''"
+                @click="openDetail(item)"
+              >
+                <img :src="item.imageUrl" :alt="item.title || '照片'" loading="lazy" decoding="async" draggable="false" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="memoir-foot xq-container">
+        <svg width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
+          <path d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5" fill="none" stroke="currentColor"
+            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Ridge · 每一帧，都是走过的路</span>
+      </footer>
+    </template>
   </div>
 
-  <!-- 放大查看 -->
+  <!-- 照片详情 -->
   <Teleport to="body">
-    <Transition name="zoom-fade">
-      <div v-if="current" class="zoom-overlay" @click.self="closeDetail">
-        <div class="zoom-topbar">
-          <span class="zoom-brand">RIDGE · PRINT WALL</span>
-          <span class="zoom-counter">{{ currentNo }} / {{ totalNo }}</span>
-          <button type="button" class="zoom-close" aria-label="关闭" @click="closeDetail">
+    <Transition name="photo-fade">
+      <div v-if="current" class="photo-overlay" @click.self="closeDetail">
+        <div class="photo-topbar">
+          <span class="photo-brand">RIDGE · PHOTO MEMOIR</span>
+          <span class="photo-counter">{{ currentNo }} / {{ totalNo }}</span>
+          <button type="button" class="photo-close" aria-label="关闭" @click="closeDetail">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -89,35 +94,23 @@
           </button>
         </div>
 
-        <div class="zoom-stage">
-          <div class="zoom-card">
-            <img :src="current.img" :alt="current.title" />
-            <span class="zoom-card-cap">{{ current.title }}</span>
+        <div class="photo-stage">
+          <div class="photo-frame">
+            <img :key="current.id" :src="current.imageUrl" :alt="current.title || '照片'" />
           </div>
         </div>
 
-        <aside class="zoom-index">
-          <p class="zoom-index-head">Index</p>
-          <button
-            v-for="(art, i) in artworks"
-            :key="art.id"
-            type="button"
-            class="zoom-index-item"
-            :class="{ active: art.id === current.id }"
-            @click="current = art"
-          >
-            <span class="idx-line"></span>
-            <span class="idx-no">{{ String(i + 1).padStart(2, '0') }}</span>
-            <span class="idx-name">{{ art.title }}</span>
-          </button>
-        </aside>
-
-        <div class="zoom-info">
-          <h2 class="zoom-title">{{ current.title }}</h2>
-          <p class="zoom-desc">{{ current.desc }}</p>
-          <div class="zoom-nav">
-            <button type="button" class="nav-btn" @click="stepArt(-1)">← 上一幅</button>
-            <button type="button" class="nav-btn" @click="stepArt(1)">下一幅 →</button>
+        <div class="photo-info">
+          <div class="photo-meta">
+            <span v-if="current.shotDate" class="meta-chip">{{ current.shotDate }}</span>
+            <span v-if="current.location" class="meta-chip">{{ current.location }}</span>
+          </div>
+          <h2 class="photo-title">{{ current.title || '未命名照片' }}</h2>
+          <p v-if="current.description" class="photo-desc">{{ current.description }}</p>
+          <div class="photo-nav">
+            <button type="button" class="nav-btn" @click="step(-1)">← 上一张</button>
+            <button type="button" class="nav-btn" @click="step(1)">下一张 →</button>
+            <span class="nav-hint">ESC 关闭 · ←/→ 切换</span>
           </div>
         </div>
       </div>
@@ -127,184 +120,88 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { getGalleryPhotosApi } from '../../api'
 
-const PALETTES = [
-  { sky1: '#0e2018', sky2: '#27412f', sun: '#e8c48c', m1: '#3d5a47', m2: '#22382c', m3: '#0c1712' },
-  { sky1: '#101c2c', sky2: '#2c4a63', sun: '#e6d5a8', m1: '#44627a', m2: '#263f52', m3: '#0b1520' },
-  { sky1: '#241a12', sky2: '#5a3b22', sun: '#f0c987', m1: '#6b4a2e', m2: '#43301f', m3: '#16100a' },
-  { sky1: '#1a1420', sky2: '#453055', sun: '#e9c9a0', m1: '#59406b', m2: '#38294a', m3: '#120d18' },
-  { sky1: '#0f1d1f', sky2: '#1f4a4e', sun: '#dfc089', m1: '#2f6367', m2: '#1c4145', m3: '#081416' },
-  { sky1: '#20140f', sky2: '#54251c', sun: '#f2b87e', m1: '#6e352a', m2: '#472019', m3: '#150c09' },
-  { sky1: '#14201b', sky2: '#33524a', sun: '#e8d3a4', m1: '#4a6e63', m2: '#2c453e', m3: '#0d1814' },
-  { sky1: '#181818', sky2: '#3c3c3c', sun: '#d9c9a8', m1: '#555555', m2: '#363636', m3: '#101010' },
-  { sky1: '#101724', sky2: '#223147', sun: '#e6c089', m1: '#334a66', m2: '#1f3145', m3: '#0a1119' }
-]
+const loading = ref(true)
+const loadError = ref(false)
+const photos = ref([])
 
-function artSvg(seed, pal) {
-  const w = 600
-  const h = 780
-  let s = seed * 97 + 13
-  const rnd = () => {
-    s = (s * 9301 + 49297) % 233280
-    return s / 233280
+const load = async () => {
+  loading.value = true
+  loadError.value = false
+  try {
+    const data = await getGalleryPhotosApi()
+    photos.value = Array.isArray(data) ? data : []
+  } catch (e) {
+    loadError.value = true
+  } finally {
+    loading.value = false
   }
-  const ridge = (y0, amp, n) => {
-    let d = `M0 ${h} L0 ${y0}`
-    for (let i = 1; i <= n; i++) {
-      const x = Math.round((w / n) * i)
-      const y = Math.round(y0 - amp * (0.25 + rnd() * 0.75) * (i % 2 ? 1 : 0.45))
-      d += ` L${x} ${y}`
-    }
-    return `${d} L${w} ${h} Z`
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
-    `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${pal.sky1}"/><stop offset="1" stop-color="${pal.sky2}"/>` +
-    `</linearGradient><radialGradient id="v" cx="0.5" cy="0.42" r="0.9">` +
-    `<stop offset="0.55" stop-color="rgba(0,0,0,0)"/><stop offset="1" stop-color="rgba(0,0,0,0.38)"/>` +
-    `</radialGradient></defs>` +
-    `<rect width="${w}" height="${h}" fill="url(#g)"/>` +
-    `<circle cx="${Math.round(90 + rnd() * 380)}" cy="${Math.round(110 + rnd() * 130)}" r="${Math.round(48 + rnd() * 36)}" fill="${pal.sun}" opacity="0.82"/>` +
-    `<path d="${ridge(h * 0.52, 150, 7)}" fill="${pal.m1}" opacity="0.85"/>` +
-    `<path d="${ridge(h * 0.66, 120, 9)}" fill="${pal.m2}" opacity="0.92"/>` +
-    `<path d="${ridge(h * 0.8, 80, 11)}" fill="${pal.m3}"/>` +
-    `<rect width="${w}" height="${h}" fill="url(#v)"/></svg>`
 }
 
-const TITLES = [
-  ['山脊晨曦', '清晨第一束光翻过垭口，群峰像被唤醒的脊背。'],
-  ['雾中松林', '雾把松针磨成细密的笔触，只在风经过时露出墨色。'],
-  ['苔原阶地', '苔藓顺着等高线生长，山把时间叠成了台阶。'],
-  ['暮色垭口', '最后一抹琥珀色停在垭口的刀刃上。'],
-  ['溪谷回声', '水声在谷底折返，悬成一条看不见的线。'],
-  ['雪线之上', '雪线是一条沉默的分界，上方只有风的声音。'],
-  ['风的形状', '看不见风，只能看见它练习过的山形。'],
-  ['岩层纪事', '每一层岩石，都是大地写给自己的编年史。'],
-  ['归途灯火', '山脚亮起第一盏灯时，山脊就成了归途的标尺。']
-]
+/* ---------- 年度分组与流动行 ---------- */
+const MIN_SET = 7
 
-const artworks = TITLES.map(([title, desc], i) => ({
-  id: `ridge-${i + 1}`,
-  no: `NO.${String(i + 1).padStart(2, '0')}`,
-  title,
-  desc,
-  img: `data:image/svg+xml,${encodeURIComponent(artSvg(i + 3, PALETTES[i]))}`
-}))
+const buildRows = (items) => {
+  const rowCount = items.length >= 8 ? 3 : items.length >= 4 ? 2 : 1
+  const buckets = Array.from({ length: rowCount }, () => [])
+  items.forEach((item, i) => buckets[i % rowCount].push(item))
+  return buckets.map((bucket, ri) => {
+    const base = bucket.length ? bucket : items
+    const filled = []
+    const target = Math.max(MIN_SET, base.length)
+    for (let i = 0; i < target; i++) filled.push(base[i % base.length])
+    const track = [...filled, ...filled].map((item, i) => ({ ...item, key: `${item.id}-${ri}-${i}` }))
+    return { ri, track }
+  })
+}
 
-/* ---------- 曲面墙几何 ---------- */
-const ARC_LEN = 3600
-const COL_GAP = 200
-const COLS = 18
-const ROW_YS = [-840, -560, -280, 0, 280, 560, 840]
-const CURVE_RADIUS = 2400
-const LEFT_X = -1150
-const Z_BASE = 120
-const AUTO_SPEED = 150
-
-const mode = ref('wall')
-const flow = ref(0)
-const boost = ref(0)
-const reveal = ref(0)
-const targetSpeed = ref(1)
-let speedFactor = 1
-const cam = reactive({ rx: 0, ry: 0 })
-const camTarget = reactive({ x: 0, y: 0 })
-
-const wallCards = computed(() => {
-  const cards = []
-  for (let c = 0; c < COLS; c++) {
-    for (let r = 0; r < ROW_YS.length; r++) {
-      const idx = c * ROW_YS.length + r
-      const art = artworks[idx % artworks.length]
-      const stagger = (r % 2) * 130 + ((idx * 31) % 40)
-      const s = ((((c * COL_GAP + stagger - flow.value) % ARC_LEN) + ARC_LEN) % ARC_LEN)
-      const theta = s / CURVE_RADIUS
-      const x = LEFT_X + CURVE_RADIUS * Math.sin(theta) + (((idx * 37) % 36) - 18)
-      const z = Z_BASE - CURVE_RADIUS * (1 - Math.cos(theta))
-      const y = ROW_YS[r] + (((idx * 29) % 30) - 15)
-      const ry = -(theta * 180) / Math.PI
-      const w = 150 + ((idx * 53) % 46)
-      const h = Math.round(w * 1.32)
-      let opacity = Math.min(1, s / 240, (ARC_LEN - s) / 700)
-      const delay = (c + r) * 28
-      const rev = Math.min(1, Math.max(0, (reveal.value * 1400 - delay) / 900))
-      opacity *= rev
-      if (opacity < 0.02) continue
-      cards.push({
-        key: idx, art, x, y, z, ry, w, h,
-        hue: ((idx * 47) % 40) - 20,
-        opacity
-      })
-    }
+const groups = computed(() => {
+  const map = new Map()
+  for (const photo of photos.value) {
+    const year = photo.shotDate ? photo.shotDate.slice(0, 4) : '未标年份'
+    if (!map.has(year)) map.set(year, [])
+    map.get(year).push(photo)
   }
-  return cards
+  const result = [...map.entries()].map(([year, items]) => ({
+    year,
+    items,
+    rows: buildRows(items)
+  }))
+  result.sort((a, b) => {
+    if (a.year === '未标年份') return 1
+    if (b.year === '未标年份') return -1
+    return b.year.localeCompare(a.year)
+  })
+  return result
 })
 
-const cardStyle = (c) => ({
-  width: `${c.w}px`,
-  height: `${c.h}px`,
-  transform: `translate(-50%, -50%) translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotateY(${c.ry.toFixed(1)}deg)`,
-  opacity: c.opacity.toFixed(3)
-})
+const hoverKey = ref('')
+const rowTf = reactive({})
+const rowPos = reactive({})
+let boost = 0
 
-const worldStyle = computed(() => ({
-  transform: `rotateX(${cam.rx.toFixed(2)}deg) rotateY(${(cam.ry - 20).toFixed(2)}deg)`
-}))
-
-const onMouseMove = (e) => {
-  const rect = e.currentTarget.getBoundingClientRect()
-  const dx = (e.clientX - rect.left) / rect.width - 0.5
-  const dy = (e.clientY - rect.top) / rect.height - 0.5
-  camTarget.x = dy * -2
-  camTarget.y = dx * 2.6
+const initRowPos = () => {
+  for (const group of groups.value) {
+    for (const row of group.rows) {
+      const key = `${group.year}-${row.ri}`
+      if (rowPos[key] === undefined) {
+        rowPos[key] = ((group.year.charCodeAt(0) + row.ri * 37) % 100) / 100
+      }
+    }
+  }
 }
 
-const onMouseLeave = () => {
-  camTarget.x = 0
-  camTarget.y = 0
-  targetSpeed.value = 1
+const onWheelBoost = () => {
+  boost = Math.min(3, boost + 0.8)
 }
 
-const onWheel = (e) => {
-  boost.value = Math.min(1600, boost.value + Math.abs(e.deltaY) * 1.8)
+const onScroll = () => {
+  boost = Math.min(3.5, boost + 0.55)
 }
 
-/* ---------- 放大查看 ---------- */
-const current = ref(null)
-const currentIndex = computed(() =>
-  current.value ? artworks.findIndex((a) => a.id === current.value.id) : -1
-)
-const currentNo = computed(() => String(currentIndex.value + 1).padStart(2, '0'))
-const totalNo = computed(() => String(artworks.length).padStart(2, '0'))
+const BASE_SPEED = 0.007
 
-const openDetail = (art) => {
-  current.value = art
-  targetSpeed.value = 1
-}
-const closeDetail = () => {
-  current.value = null
-}
-const stepArt = (dir) => {
-  const len = artworks.length
-  if (!len) return
-  const next = (currentIndex.value + dir + len) % len
-  current.value = artworks[next]
-}
-
-const switchMode = (next) => {
-  if (mode.value === next) return
-  mode.value = next
-  window.scrollTo({ top: 0 })
-}
-
-const onKeydown = (e) => {
-  if (!current.value) return
-  if (e.key === 'Escape') current.value = null
-  else if (e.key === 'ArrowLeft') stepArt(-1)
-  else if (e.key === 'ArrowRight') stepArt(1)
-}
-
-/* ---------- 动画循环 ---------- */
 let rafId = 0
 let lastTs = 0
 const tick = (ts) => {
@@ -315,311 +212,304 @@ const tick = (ts) => {
   }
   const dt = Math.min(64, ts - lastTs)
   lastTs = ts
-  if (mode.value !== 'wall' || document.hidden) return
-  if (reveal.value < 1) reveal.value = Math.min(1, reveal.value + dt / 1100)
-  if (!current.value) {
-    speedFactor += (targetSpeed.value - speedFactor) * Math.min(1, dt / 160)
-    flow.value += ((AUTO_SPEED * speedFactor + boost.value) * dt) / 1000
-    boost.value *= Math.exp(-dt / 450)
-  } else {
-    flow.value += ((AUTO_SPEED * 0.12) * dt) / 1000
+  if (document.hidden || current.value) return
+  boost *= Math.exp(-dt / 700)
+  for (const group of groups.value) {
+    for (const row of group.rows) {
+      const key = `${group.year}-${row.ri}`
+      const dir = row.ri % 2 === 0 ? 1 : -1
+      const paused = hoverKey.value === key
+      if (!paused) {
+        const speed = BASE_SPEED + boost * 0.012
+        rowPos[key] = (rowPos[key] + dir * speed * (dt / 1000)) % 1
+        if (rowPos[key] < 0) rowPos[key] += 1
+      }
+      const pos = rowPos[key] ?? 0
+      const x = dir > 0 ? -(pos * 50) : -(50 - pos * 50)
+      rowTf[key] = `${x.toFixed(3)}%`
+    }
   }
-  cam.rx += (camTarget.x - cam.rx) * Math.min(1, dt / 240)
-  cam.ry += (camTarget.y - cam.ry) * Math.min(1, dt / 240)
+}
+
+const jumpYear = (year) => {
+  const el = document.querySelector(`[data-year="${year}"]`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+/* ---------- 详情 ---------- */
+const current = ref(null)
+const flatPhotos = computed(() => {
+  const list = []
+  for (const group of groups.value) {
+    for (const item of group.items) list.push(item)
+  }
+  return list
+})
+const currentIndex = computed(() =>
+  current.value ? flatPhotos.value.findIndex((p) => p.id === current.value.id) : -1
+)
+const currentNo = computed(() => String(currentIndex.value + 1).padStart(2, '0'))
+const totalNo = computed(() => String(flatPhotos.value.length).padStart(2, '0'))
+
+const openDetail = (photo) => {
+  current.value = photo
+}
+const closeDetail = () => {
+  current.value = null
+}
+const step = (dir) => {
+  const len = flatPhotos.value.length
+  if (!len) return
+  const next = (currentIndex.value + dir + len) % len
+  current.value = flatPhotos.value[next]
+}
+
+const onKeydown = (e) => {
+  if (!current.value) return
+  if (e.key === 'Escape') current.value = null
+  else if (e.key === 'ArrowLeft') step(-1)
+  else if (e.key === 'ArrowRight') step(1)
 }
 
 onMounted(() => {
-  const narrow = window.matchMedia?.('(max-width: 768px)').matches
-  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  if (narrow || reduceMotion) mode.value = 'list'
+  load().then(initRowPos)
+  window.addEventListener('wheel', onWheelBoost, { passive: true })
+  window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('keydown', onKeydown)
   rafId = requestAnimationFrame(tick)
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(rafId)
+  window.removeEventListener('wheel', onWheelBoost)
+  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
 <style scoped>
-.gallery-page {
-  background: #0b1410;
+.memoir-page {
+  background:
+    radial-gradient(1000px 500px at 78% -8%, rgba(28, 62, 44, 0.4), transparent 62%),
+    linear-gradient(180deg, #081009 0%, #0b1410 40%, #060b08 100%);
   min-height: calc(100vh - 64px);
+  color: rgba(245, 241, 230, 0.8);
+  padding-bottom: 20px;
 }
 
-/* ---------- 曲面墙 ---------- */
-.wall-stage {
-  position: relative;
-  height: calc(100vh - 64px);
-  min-height: 520px;
-  overflow: hidden;
-  background:
-    radial-gradient(1100px 600px at 30% 46%, rgba(28, 60, 43, 0.42), transparent 62%),
-    linear-gradient(180deg, #060b08 0%, #0b1410 52%, #050907 100%);
+/* ---------- 头部 ---------- */
+.memoir-hero {
+  padding-top: 64px;
+  padding-bottom: 24px;
 }
 
-.wall-persp {
-  position: absolute;
-  inset: 0;
-  perspective: 1300px;
-  perspective-origin: 42% 46%;
-}
-
-.wall-world {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-
-.w-card {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  will-change: transform, opacity;
-}
-
-.w-card-mat {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 7px 7px 0;
-  background: #ece6d8;
-  border: 1px solid rgba(120, 95, 60, 0.5);
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.5),
-    inset 0 0 0 1px rgba(255, 252, 240, 0.5);
-  transition: box-shadow 0.25s, filter 0.25s;
-}
-
-.w-card:hover .w-card-mat {
-  box-shadow:
-    0 22px 54px rgba(217, 160, 91, 0.3),
-    0 0 0 1px rgba(217, 160, 91, 0.6);
-  filter: brightness(1.05);
-}
-
-.w-card-art {
-  display: block;
-  flex: 1;
-  min-height: 0;
-  background: #0d1a12;
-}
-
-.w-card-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.w-card-cap {
-  flex: none;
-  padding: 5px 2px 6px;
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  color: #4a3b26;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.wall-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent 72%, rgba(3, 6, 4, 0.5) 100%),
-    radial-gradient(120% 90% at 36% 46%, transparent 56%, rgba(3, 6, 4, 0.82) 100%),
-    linear-gradient(180deg, rgba(4, 8, 5, 0.5), transparent 18%, transparent 82%, rgba(4, 8, 5, 0.62));
-}
-
-.wall-head {
-  position: absolute;
-  top: 30px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  width: 100%;
-  text-align: center;
-  color: rgba(245, 241, 230, 0.82);
-  pointer-events: none;
-}
-
-.w-kicker {
+.m-kicker {
   margin: 0;
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.34em;
   color: var(--xq-amber);
 }
 
-.w-title {
-  margin: 12px 0 8px;
+.m-title {
+  margin: 16px 0 12px;
   font-family: var(--xq-serif);
-  font-size: clamp(28px, 3.8vw, 42px);
-  letter-spacing: 0.16em;
+  font-size: clamp(36px, 5vw, 58px);
+  letter-spacing: 0.14em;
   color: #fffdf7;
 }
 
-.w-sub {
+.m-sub {
   margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.16em;
+  font-size: 13px;
+  letter-spacing: 0.14em;
   color: rgba(245, 241, 230, 0.42);
 }
 
-.wall-tools {
-  position: absolute;
-  right: max(20px, calc((100vw - 1440px) / 2 + 20px));
-  top: 20px;
-  z-index: 6;
-}
-
-.mode-switch {
+.year-nav {
   display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  border: 1px solid rgba(245, 241, 230, 0.18);
-  background: rgba(11, 20, 16, 0.72);
-  backdrop-filter: blur(8px);
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
 }
 
-.mode-switch button {
-  padding: 7px 16px;
-  border: none;
+.year-chip {
+  padding: 6px 16px;
+  border: 1px solid rgba(245, 241, 230, 0.2);
   border-radius: 999px;
   background: none;
+  font-family: var(--xq-mono);
   font-size: 12.5px;
-  letter-spacing: 0.14em;
-  color: rgba(245, 241, 230, 0.55);
+  letter-spacing: 0.1em;
+  color: rgba(245, 241, 230, 0.6);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: border-color 0.2s, color 0.2s;
 }
 
-.mode-switch button.active {
-  background: var(--xq-amber);
-  color: #14231a;
-  font-weight: 600;
+.year-chip:hover {
+  border-color: var(--xq-amber);
+  color: #f0c489;
 }
 
-/* ---------- 列表 ---------- */
-.list-view {
-  position: relative;
-  padding: 56px 0 72px;
-  background:
-    radial-gradient(900px 420px at 50% -10%, rgba(28, 62, 44, 0.45), transparent 65%),
-    #0b1410;
-  min-height: calc(100vh - 64px);
+/* ---------- 状态 ---------- */
+.memoir-state {
+  padding: 60px 20px 100px;
+  text-align: center;
 }
 
-.list-view .wall-tools {
-  top: 76px;
+.state-ridge {
+  width: 104px;
+  color: var(--xq-primary);
+  opacity: 0.4;
+  margin-bottom: 10px;
 }
 
-.list-head {
-  color: rgba(245, 241, 230, 0.82);
+.state-text {
+  margin: 8px 0;
+  font-size: 15px;
+  color: rgba(245, 241, 230, 0.6);
 }
 
-.list-title {
-  margin: 12px 0 8px;
+.state-hint {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: rgba(245, 241, 230, 0.32);
+}
+
+/* ---------- 年份区 ---------- */
+.year-band {
+  padding: 34px 0 44px;
+}
+
+.band-head {
+  position: sticky;
+  top: 64px;
+  z-index: 3;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  background: linear-gradient(180deg, rgba(8, 16, 9, 0.94), rgba(8, 16, 9, 0.72) 70%, transparent);
+}
+
+.band-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.band-index {
+  font-family: var(--xq-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--xq-amber);
+  opacity: 0.8;
+}
+
+.band-year {
+  margin: 0;
   font-family: var(--xq-serif);
-  font-size: clamp(30px, 4vw, 44px);
-  letter-spacing: 0.12em;
+  font-size: clamp(30px, 3.6vw, 46px);
+  letter-spacing: 0.1em;
   color: #fffdf7;
 }
 
-.list-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 34px 30px;
-  margin-top: 44px;
+.band-count {
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  color: rgba(245, 241, 230, 0.4);
 }
 
-.list-card {
+.band-line {
   display: block;
-  padding: 0;
+  margin-top: 12px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 160, 91, 0.45), rgba(245, 241, 230, 0.08));
+}
+
+/* ---------- 流动照片行 ---------- */
+.flow-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  padding: 8px 0;
+}
+
+.flow-row {
+  overflow: hidden;
+}
+
+.flow-track {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 16px;
+  will-change: transform;
+}
+
+.flow-photo {
+  flex: none;
+  height: 250px;
+  padding: 6px;
   border: none;
-  background: none;
-  cursor: pointer;
-  text-align: left;
+  background: #ece6d8;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  cursor: zoom-in;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.list-frame {
-  display: block;
-  padding: 10px;
-  background: linear-gradient(145deg, #7d5b36, #4c3720 55%, #6a4c2c);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+.flow-photo:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 44px rgba(217, 160, 91, 0.24);
 }
 
-.list-frame img {
+.flow-photo img {
   display: block;
-  width: 100%;
-  aspect-ratio: 10 / 13;
+  height: 100%;
+  width: auto;
+  max-width: 460px;
   object-fit: cover;
 }
 
-.list-card:hover .list-frame {
-  transform: translateY(-6px);
-  box-shadow: 0 26px 50px rgba(217, 160, 91, 0.22);
-}
-
-.list-meta {
+/* ---------- 底部 ---------- */
+.memoir-foot {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
-  margin-top: 14px;
+  padding-top: 48px;
+  padding-bottom: 40px;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: rgba(245, 241, 230, 0.35);
 }
 
-.list-name {
-  font-family: var(--xq-serif);
-  font-size: 17px;
-  letter-spacing: 0.08em;
-  color: #f2efe4;
+.memoir-foot svg {
+  color: rgba(245, 241, 230, 0.4);
 }
 
-.list-go {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: rgba(230, 192, 137, 0.75);
-  white-space: nowrap;
-}
-
-/* ---------- 放大查看 ---------- */
-.zoom-overlay {
+/* ---------- 照片详情 ---------- */
+.photo-overlay {
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: rgba(4, 8, 5, 0.5);
-  backdrop-filter: blur(5px);
+  background: rgba(4, 8, 5, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
 }
 
-.zoom-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+.photo-topbar {
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 16px 26px;
+}
+
+.photo-brand {
+  font-size: 11.5px;
+  letter-spacing: 0.26em;
   color: rgba(245, 241, 230, 0.6);
 }
 
-.zoom-brand {
-  font-size: 12px;
-  letter-spacing: 0.26em;
-  color: rgba(245, 241, 230, 0.72);
-}
-
-.zoom-counter {
+.photo-counter {
   margin-left: auto;
   font-family: var(--xq-mono);
   font-size: 12.5px;
@@ -627,7 +517,7 @@ onBeforeUnmount(() => {
   color: rgba(240, 196, 137, 0.85);
 }
 
-.zoom-close {
+.photo-close {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -641,135 +531,75 @@ onBeforeUnmount(() => {
   transition: color 0.2s, border-color 0.2s;
 }
 
-.zoom-close:hover {
+.photo-close:hover {
   color: #fffdf7;
   border-color: rgba(245, 241, 230, 0.5);
 }
 
-.zoom-stage {
-  position: absolute;
-  top: 58px;
-  left: 5%;
-  right: 330px;
-  bottom: 168px;
+.photo-stage {
+  flex: 1;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 8px 60px;
 }
 
-.zoom-card {
-  display: flex;
-  flex-direction: column;
-  width: min(78%, 620px);
+.photo-frame {
+  max-width: min(1200px, 92vw);
   max-height: 100%;
-  padding: 12px 12px 0;
+  padding: 14px;
   background: #ece6d8;
-  border: 1px solid rgba(120, 95, 60, 0.5);
   box-shadow: 0 46px 120px rgba(0, 0, 0, 0.7);
-}
-
-.zoom-card img {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  aspect-ratio: 10 / 13;
-  object-fit: cover;
-  max-height: calc(100vh - 320px);
-}
-
-.zoom-card-cap {
-  padding: 10px 2px 12px;
-  font-size: 10.5px;
-  letter-spacing: 0.28em;
-  color: #4a3b26;
-  text-align: center;
-}
-
-.zoom-index {
-  position: absolute;
-  top: 74px;
-  right: 26px;
-  bottom: 190px;
-  width: 272px;
-  padding-left: 22px;
-  border-left: 1px dashed rgba(245, 241, 230, 0.14);
-  overflow-y: auto;
-}
-
-.zoom-index-head {
-  margin: 0 0 16px;
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  color: rgba(245, 241, 230, 0.4);
-}
-
-.zoom-index-item {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 7px 0;
-  border: none;
-  background: none;
-  text-align: left;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: rgba(245, 241, 230, 0.45);
-  cursor: pointer;
-  transition: color 0.18s;
 }
 
-.zoom-index-item:hover {
-  color: rgba(245, 241, 230, 0.8);
+.photo-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 260px);
+  object-fit: contain;
 }
 
-.zoom-index-item .idx-line {
-  width: 18px;
-  height: 1px;
-  background: rgba(245, 241, 230, 0.25);
-  transition: width 0.2s, background 0.2s;
+.photo-info {
+  flex: none;
+  padding: 10px 8vw 34px;
 }
 
-.zoom-index-item .idx-no {
-  font-family: var(--xq-mono);
-  font-size: 10.5px;
-  opacity: 0.7;
+.photo-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.zoom-index-item.active {
-  color: #f0c489;
+.meta-chip {
+  padding: 3px 10px;
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  border-radius: 999px;
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: rgba(245, 241, 230, 0.6);
 }
 
-.zoom-index-item.active .idx-line {
-  width: 30px;
-  background: var(--xq-amber);
-}
-
-.zoom-info {
-  position: absolute;
-  left: 5%;
-  right: 340px;
-  bottom: 26px;
-}
-
-.zoom-title {
-  margin: 0 0 8px;
+.photo-title {
+  margin: 12px 0 8px;
   font-family: var(--xq-serif);
-  font-size: clamp(26px, 3.4vw, 44px);
+  font-size: clamp(22px, 2.6vw, 32px);
   letter-spacing: 0.1em;
   color: #fffdf7;
 }
 
-.zoom-desc {
-  margin: 0 0 14px;
-  max-width: 620px;
-  font-size: 13px;
-  line-height: 1.8;
-  color: rgba(245, 241, 230, 0.5);
+.photo-desc {
+  margin: 0 0 16px;
+  max-width: 720px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: rgba(245, 241, 230, 0.55);
 }
 
-.zoom-nav {
+.photo-nav {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
@@ -790,57 +620,60 @@ onBeforeUnmount(() => {
   color: #f0c489;
 }
 
+.nav-hint {
+  margin-left: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(245, 241, 230, 0.3);
+}
+
 /* ---------- 过渡 ---------- */
-.zoom-fade-enter-active,
-.zoom-fade-leave-active {
-  transition: opacity 0.28s ease;
+.photo-fade-enter-active,
+.photo-fade-leave-active {
+  transition: opacity 0.26s ease;
 }
 
-.zoom-fade-enter-active .zoom-card,
-.zoom-fade-leave-active .zoom-card {
-  transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
+.photo-fade-enter-active .photo-frame,
+.photo-fade-leave-active .photo-frame {
+  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.zoom-fade-enter-from,
-.zoom-fade-leave-to {
+.photo-fade-enter-from,
+.photo-fade-leave-to {
   opacity: 0;
 }
 
-.zoom-fade-enter-from .zoom-card,
-.zoom-fade-leave-to .zoom-card {
-  transform: scale(0.92) translateY(10px);
+.photo-fade-enter-from .photo-frame,
+.photo-fade-leave-to .photo-frame {
+  transform: scale(0.94);
 }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1100px) {
-  .zoom-index {
+  .flow-photo {
+    height: 210px;
+  }
+}
+
+@media (max-width: 768px) {
+  .flow-photo {
+    height: 160px;
+  }
+
+  .flow-track {
+    gap: 12px;
+  }
+
+  .photo-stage {
+    padding: 8px 18px;
+  }
+
+  .photo-info {
+    padding: 10px 20px 28px;
+  }
+
+  .nav-hint {
     display: none;
-  }
-
-  .zoom-stage,
-  .zoom-info {
-    right: 5%;
-  }
-}
-
-@media (max-width: 980px) {
-  .list-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 26px 20px;
-  }
-}
-
-@media (max-width: 640px) {
-  .list-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .zoom-stage {
-    bottom: 200px;
-  }
-
-  .zoom-card {
-    width: 92%;
   }
 }
 </style>
