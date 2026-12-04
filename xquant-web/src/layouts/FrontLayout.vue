@@ -8,6 +8,7 @@
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
+          <router-link to="/gallery" class="nav-link">画廊</router-link>
           <router-link to="/moments" class="nav-link">说说</router-link>
         </nav>
         <div class="user-area">
