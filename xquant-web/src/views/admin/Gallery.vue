@@ -28,7 +28,8 @@
 
     <div v-loading="loading" class="photo-grid">
       <div v-for="row in viewPhotos" :key="row.id" class="cell">
-        <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy" @click="openEdit(row)" />
+        <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy"
+          @click="openPreview(row)" @error="onThumbError($event, row.imageUrl)" />
         <div class="cell-meta">
           <span class="cell-title" :title="row.title">{{ row.title || '未命名' }}</span>
           <span class="cell-date">{{ row.shotDate || '—' }}</span>
@@ -45,6 +46,26 @@
       <el-empty v-if="!loading && !viewPhotos.length" description="这个月份还没有照片" :image-size="72"
         class="grid-empty" />
     </div>
+
+    <Teleport to="body">
+      <Transition name="ap-fade">
+        <div v-if="preview.open && previewRow" class="ap-overlay" @click.self="preview.open = false">
+          <div class="ap-stage">
+            <img :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
+              @error="onThumbError($event, previewRow.imageUrl)" />
+          </div>
+          <button type="button" class="ap-nav is-prev" aria-label="上一张" @click="stepPreview(-1)">‹</button>
+          <button type="button" class="ap-nav is-next" aria-label="下一张" @click="stepPreview(1)">›</button>
+          <div class="ap-bar">
+            <span class="ap-title">{{ previewRow.title || '未命名' }}</span>
+            <span class="ap-date">{{ previewRow.shotDate || '—' }}</span>
+            <span class="ap-count">{{ preview.index + 1 }} / {{ viewPhotos.length }}</span>
+            <el-button size="small" text type="primary" @click="editFromPreview">编辑</el-button>
+            <button type="button" class="ap-close" aria-label="关闭" @click="preview.open = false">✕</button>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <el-dialog v-model="dialog.open" title="编辑照片" width="480px" destroy-on-close>
       <el-form :model="form" label-width="80px">
@@ -66,7 +87,7 @@
           <el-switch v-model="form.show" />
         </el-form-item>
         <el-form-item label="照片">
-          <img class="dialog-thumb" :src="thumb(form.imageUrl, 640)" alt="" />
+          <img class="dialog-thumb" :src="thumb(form.imageUrl, 640)" alt="" @error="onThumbError($event, form.imageUrl)" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -78,7 +99,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import {
@@ -99,6 +120,13 @@ const thumb = (url, width = 360) =>
   url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
     ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_78`
     : url
+
+const onThumbError = (e, originalUrl) => {
+  const img = e.currentTarget
+  if (img.dataset.fallback || !originalUrl) return
+  img.dataset.fallback = '1'
+  img.src = originalUrl
+}
 
 const yearList = computed(() => {
   const map = new Map()
@@ -263,7 +291,42 @@ const saveEdit = async () => {
   }
 }
 
-onMounted(() => load())
+const preview = reactive({ open: false, index: 0 })
+const previewRow = computed(() => viewPhotos.value[preview.index] || null)
+
+const openPreview = (row) => {
+  const idx = viewPhotos.value.findIndex((p) => p.id === row.id)
+  preview.index = idx >= 0 ? idx : 0
+  preview.open = true
+}
+
+const stepPreview = (dir) => {
+  const len = viewPhotos.value.length
+  if (!len) return
+  preview.index = (preview.index + dir + len) % len
+}
+
+const editFromPreview = () => {
+  const row = previewRow.value
+  preview.open = false
+  if (row) openEdit(row)
+}
+
+const onPreviewKeydown = (e) => {
+  if (!preview.open) return
+  if (e.key === 'Escape') preview.open = false
+  else if (e.key === 'ArrowLeft') stepPreview(-1)
+  else if (e.key === 'ArrowRight') stepPreview(1)
+}
+
+onMounted(() => {
+  load()
+  window.addEventListener('keydown', onPreviewKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onPreviewKeydown)
+})
 </script>
 
 <style scoped>
@@ -404,5 +467,116 @@ onMounted(() => load())
   max-height: 180px;
   border-radius: 8px;
   border: 1px solid var(--xq-border);
+}
+
+/* ---------- 预览大图 ---------- */
+.ap-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 10, 7, 0.88);
+  backdrop-filter: blur(6px);
+}
+
+.ap-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 70px 8px;
+}
+
+.ap-stage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #ece6d8;
+  padding: 10px;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+}
+
+.ap-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 12px 24px 20px;
+  color: rgba(245, 241, 230, 0.85);
+}
+
+.ap-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ap-date {
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+.ap-count {
+  font-size: 12px;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
+}
+
+.ap-bar :deep(.el-button) {
+  color: #e6c089;
+}
+
+.ap-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 241, 230, 0.3);
+  background: none;
+  color: rgba(245, 241, 230, 0.8);
+  cursor: pointer;
+}
+
+.ap-close:hover {
+  color: #fff;
+  border-color: rgba(245, 241, 230, 0.6);
+}
+
+.ap-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 241, 230, 0.25);
+  background: rgba(11, 20, 16, 0.55);
+  color: rgba(245, 241, 230, 0.8);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ap-nav:hover {
+  color: #fff;
+  border-color: var(--xq-amber);
+}
+
+.ap-nav.is-prev {
+  left: 18px;
+}
+
+.ap-nav.is-next {
+  right: 18px;
+}
+
+.ap-fade-enter-active,
+.ap-fade-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.ap-fade-enter-from,
+.ap-fade-leave-to {
+  opacity: 0;
 }
 </style>

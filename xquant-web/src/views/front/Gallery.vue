@@ -43,6 +43,27 @@
           <span class="band-line" aria-hidden="true"></span>
         </header>
 
+        <div class="year-reel" aria-hidden="true">
+          <div class="reel-row">
+            <div class="reel-track" :data-dir="1">
+              <button v-for="p in y.reelA" :key="`a-${p.id}`" type="button" class="reel-item"
+                @click="openDetail(p)">
+                <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+              </button>
+            </div>
+          </div>
+          <div class="reel-row">
+            <div class="reel-track" :data-dir="-1">
+              <button v-for="p in y.reelB" :key="`b-${p.id}`" type="button" class="reel-item"
+                @click="openDetail(p)">
+                <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div v-for="m in y.months" :key="`${y.year}-${m.month}`" class="month-block">
           <div class="month-head xq-container">
             <span class="month-label">{{ m.label }}</span>
@@ -53,7 +74,7 @@
             <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
               :title="p.title || p.shotDate || ''" @click="openDetail(p)">
               <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                @load="onImgLoad" />
+                @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
             </button>
           </div>
         </div>
@@ -86,7 +107,8 @@
 
         <div class="photo-stage">
           <div class="photo-frame">
-            <img :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'" />
+            <img :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
+              @error="onImgError($event, current.imageUrl)" />
           </div>
         </div>
 
@@ -157,7 +179,18 @@ const years = computed(() => {
         return a.month.localeCompare(b.month)
       })
     const count = months.reduce((sum, m) => sum + m.items.length, 0)
-    return { year, count, months }
+    const all = months.flatMap((m) => m.items)
+    const reelSamples = []
+    if (all.length) {
+      const want = Math.min(32, all.length)
+      const step = Math.max(1, Math.round(all.length / want))
+      for (let i = 0; i < all.length && reelSamples.length < want; i += step) {
+        reelSamples.push(all[i])
+      }
+    }
+    const reelA = reelSamples.filter((_, i) => i % 2 === 0)
+    const reelB = reelSamples.filter((_, i) => i % 2 === 1)
+    return { year, count, months, reelA, reelB }
   })
   result.sort((a, b) => {
     if (a.year === '未标年份') return 1
@@ -169,7 +202,37 @@ const years = computed(() => {
 
 const flatPhotos = computed(() => years.value.flatMap((y) => y.months.flatMap((m) => m.items)))
 
-const onImgLoad = (e) => e.currentTarget.classList.add('is-loaded')
+let reelRaf = 0
+const updateReels = () => {
+  reelRaf = 0
+  const vh = window.innerHeight
+  document.querySelectorAll('.year-reel').forEach((reel) => {
+    const rect = reel.getBoundingClientRect()
+    const p = Math.min(1, Math.max(0, (vh * 0.92 - rect.top) / (vh * 0.92)))
+    reel.querySelectorAll('.reel-track').forEach((track) => {
+      const containerW = track.parentElement?.clientWidth || 0
+      const max = Math.max(0, track.scrollWidth - containerW)
+      const dir = Number(track.dataset.dir)
+      const shift = max * p * 0.72
+      track.style.transform = `translateX(${dir > 0 ? -shift : -(max - shift)}px)`
+    })
+  })
+}
+const scheduleReels = () => {
+  if (!reelRaf) reelRaf = requestAnimationFrame(updateReels)
+}
+
+const onImgLoad = (e) => {
+  e.currentTarget.classList.add('is-loaded')
+  scheduleReels()
+}
+
+const onImgError = (e, originalUrl) => {
+  const img = e.currentTarget
+  if (img.dataset.fallback || !originalUrl) return
+  img.dataset.fallback = '1'
+  img.src = originalUrl
+}
 
 const jumpYear = (year) => {
   document.querySelector(`[data-year="${year}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -202,13 +265,19 @@ const onKeydown = (e) => {
   else if (e.key === 'ArrowRight') step(1)
 }
 
-onMounted(() => {
-  load()
+onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('scroll', scheduleReels, { passive: true })
+  window.addEventListener('resize', scheduleReels, { passive: true })
+  await load()
+  requestAnimationFrame(updateReels)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('scroll', scheduleReels)
+  window.removeEventListener('resize', scheduleReels)
+  cancelAnimationFrame(reelRaf)
 })
 </script>
 
@@ -380,6 +449,56 @@ onBeforeUnmount(() => {
   flex: 1;
   height: 1px;
   background: rgba(245, 241, 230, 0.08);
+}
+
+/* ---------- 年度回忆时光带（滚动反向流动，不重复） ---------- */
+.year-reel {
+  padding: 2px 0 14px;
+  overflow: hidden;
+}
+
+.reel-row {
+  overflow: hidden;
+  padding: 5px 0;
+}
+
+.reel-track {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  will-change: transform;
+  transition: transform 0.2s ease-out;
+}
+
+.reel-item {
+  flex: none;
+  height: 150px;
+  padding: 5px;
+  border: none;
+  background: #ece6d8;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  cursor: zoom-in;
+  transition: box-shadow 0.2s;
+}
+
+.reel-item:hover {
+  box-shadow: 0 14px 32px rgba(217, 160, 91, 0.25);
+}
+
+.reel-item img {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-width: 72px;
+  max-width: 320px;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: #d8d1c0;
+}
+
+.reel-item img.is-loaded {
+  opacity: 1;
 }
 
 /* ---------- 瀑布流照片墙（无重复） ---------- */
@@ -612,6 +731,10 @@ onBeforeUnmount(() => {
   .wall {
     columns: 3 130px;
     column-gap: 9px;
+  }
+
+  .reel-item {
+    height: 108px;
   }
 
   .wall-item {
