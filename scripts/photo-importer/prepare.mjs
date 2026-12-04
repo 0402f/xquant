@@ -36,6 +36,17 @@ const sniffKind = (buf) => {
   return 'unknown'
 }
 
+const isComplete = (buf, kind) => {
+  if (kind === 'jpg') {
+    for (let i = buf.length - 2; i >= 2; i--) {
+      if (buf[i] === 0xff && buf[i + 1] === 0xd9) return true
+    }
+    return false
+  }
+  if (kind === 'png') return buf.length > 8 && buf.slice(-8).toString('hex') === '49454e44ae426082'
+  return true
+}
+
 const files = walk(src)
 console.log(`发现 ${files.length} 张图片，开始处理…`)
 fs.mkdirSync(out, { recursive: true })
@@ -81,7 +92,7 @@ for (const file of files) {
 
   const buffer = fs.readFileSync(file)
   const kind = sniffKind(buffer)
-  if (kind === 'unknown') {
+  if (kind === 'unknown' || !isComplete(buffer, kind)) {
     invalid.push(rel)
     continue
   }

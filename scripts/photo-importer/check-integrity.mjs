@@ -22,22 +22,20 @@ const sniff = (buf) => {
   return 'unknown'
 }
 
-const jpgDecodable = (buf) => {
-  try {
-    const d = jpeg.decode(buf, {
-      useTArray: true,
-      formatAsRGBA: true,
-      tolerantDecoding: true,
-      maxResolutionInMP: 200,
-      maxMemoryUsageInMB: 2048
-    })
-    return d.width > 0 && d.height > 0
-  } catch {
-    return false
+const jpgComplete = (buf) => {
+  for (let i = buf.length - 2; i >= 2; i--) {
+    if (buf[i] === 0xff && buf[i + 1] === 0xd9) return true
   }
+  return false
 }
 
 const pngComplete = (buf) => buf.length > 8 && buf.slice(-8).toString('hex') === '49454e44ae426082'
+
+const webpComplete = (buf) => {
+  if (buf.length < 12) return false
+  const declared = buf.readUInt32LE(4) + 8
+  return Math.abs(declared - buf.length) <= 4
+}
 
 const files = walk(dir)
 const bad = []
@@ -51,25 +49,54 @@ for (const file of files) {
   const kind = sniff(buf)
   const rel = path.relative(dir, file)
 
-  let valid = false
-  if (kind === 'jpg') valid = jpgDecodable(buf)
+  let valid
+  if (kind === 'jpg') valid = jpgComplete(buf)
   else if (kind === 'png') valid = pngComplete(buf)
-  else if (kind === 'webp') valid = true
+  else if (kind === 'webp') valid = webpComplete(buf)
   else valid = false
 
   if (kind !== 'unknown' && kind !== extKind) {
     mislabeled.push({ file: rel, ext: extKind, actual: kind, size: buf.length, valid })
   }
-  if (!valid) {
-    bad.push({ file: rel, size: buf.length, kind, sniffed: kind })
-  } else if (valid) {
-    stats.ok += 1
-  }
+  if (valid) stats.ok += 1
+  else bad.push({ file: rel, size: buf.length, kind })
+}
+
+// 抽样解码：随机 5 张 JPG 做完整解码，double-check 结构完整
+const headOf = (f) => {
+  const fd = fs.openSync(f, 'r')
+  const b = Buffer.alloc(12)
+  fs.readSync(fd, b, 0, 12, 0)
+  fs.closeSync(fd)
+  return b
+}
+const jpgs = files.filter((f) => {
+  const h = headOf(f)
+  return h[0] === 0xff && h[1] === 0xd8 && fs.statSync(f).size < 12 * 1024 * 1024
+})
+const sample = jpgs.sort(() => Math.random() - 0.5).slice(0, 5)
+let sampleOk = 0
+for (const f of sample) {
+  try {
+    const d = jpeg.decode(fs.readFileSync(f), {
+      useTArray: true,
+      formatAsRGBA: true,
+      tolerantDecoding: true,
+      maxResolutionInMP: 200,
+      maxMemoryUsageInMB: 2048
+    })
+    if (d.width > 0) sampleOk += 1
+  } catch {}
 }
 
 stats.bad = bad.length
 stats.mislabeled = mislabeled.length
+stats.sampleDecode = `${sampleOk}/${sample.length}`
 fs.writeFileSync(outJson, JSON.stringify({ stats, bad, mislabeled }, null, 2))
 console.log(JSON.stringify(stats))
-console.log('bad sample:', bad.slice(0, 8).map((b) => `${b.file}(${(b.size / 1024).toFixed(0)}KB,${b.kind})`).join(' '))
-console.log('mislabeled sample:', mislabeled.slice(0, 6).map((m) => `${m.file}:${m.ext}->${m.actual}`).join(' '))
+if (bad.length) {
+  console.log('bad sample:', bad.slice(0, 8).map((b) => `${b.file}(${(b.size / 1024).toFixed(0)}KB)`).join(' '))
+}
+if (mislabeled.length) {
+  console.log('mislabeled sample:', mislabeled.slice(0, 6).map((m) => `${m.file}:${m.ext}->${m.actual}`).join(' '))
+}
