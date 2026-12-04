@@ -1,186 +1,108 @@
 <template>
   <div class="gallery-page">
-    <!-- 走廊漫步 -->
-    <div v-if="mode === 'walk'" ref="scrollRef" class="walk-space">
-      <div class="walk-stage">
-        <div class="walk-fog" aria-hidden="true"></div>
-        <header class="walk-head xq-container">
-          <p class="walk-kicker">RIDGE · PRINT GALLERY</p>
-          <h1 class="walk-title">画廊漫步</h1>
-          <p class="walk-sub">向前滚动 · 画框从两侧经过 · 点击画作查看详情</p>
-        </header>
-
-        <div class="walk-world">
+    <!-- 隧道模式 -->
+    <div
+      v-if="mode === 'tunnel'"
+      class="tunnel-stage"
+      @mousemove="onMouseMove"
+      @mouseleave="onMouseLeave"
+    >
+      <div class="tunnel-persp">
+        <div class="tunnel-world" :style="worldStyle">
           <button
-            v-for="f in frames"
-            :key="f.art.id"
-            v-show="f.visible"
+            v-for="card in ringCards"
+            :key="card.key"
             type="button"
-            class="art-frame"
-            :style="frameStyle(f)"
-            @click="openArt(f.art)"
+            class="t-card"
+            :style="cardStyle(card)"
+            @mouseenter="targetSpeed = 0.18"
+            @mouseleave="targetSpeed = 1"
+            @click="openDetail(card.art)"
           >
-            <span class="frame-wood">
-              <span class="frame-mat">
-                <img :src="f.art.img" :alt="f.art.title" draggable="false" />
+            <span class="t-card-mat">
+              <span class="t-card-art">
+                <img :src="card.art.img" :alt="card.art.title" draggable="false"
+                  :style="{ filter: `hue-rotate(${card.hue}deg) saturate(1.05)` }" />
               </span>
+              <span class="t-card-cap">{{ card.art.title }}</span>
             </span>
-            <span class="frame-tag">{{ f.art.title }}</span>
           </button>
         </div>
+      </div>
 
-        <div class="walk-progress" aria-hidden="true">
-          <i :style="{ transform: `scaleX(${progress})` }"></i>
+      <div class="tunnel-vignette" aria-hidden="true"></div>
+
+      <header class="tunnel-head">
+        <p class="t-kicker">RIDGE · PRINT TUNNEL</p>
+        <h1 class="t-title">画廊隧道</h1>
+        <p class="t-sub">移动鼠标环顾 · 悬停减速 · 点击画作查看详情</p>
+      </header>
+
+      <div class="tunnel-tools">
+        <div class="mode-switch">
+          <button type="button" :class="{ active: mode === 'tunnel' }" @click="switchMode('tunnel')">隧道</button>
+          <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
         </div>
-        <p class="walk-scroll-hint" :style="{ opacity: progress > 0.04 ? 0 : 1 }">继续下滑 ↓</p>
       </div>
     </div>
 
     <!-- 列表模式 -->
     <div v-else class="list-view">
       <header class="list-head xq-container">
-        <p class="walk-kicker">RIDGE · PRINT GALLERY</p>
+        <p class="t-kicker">RIDGE · PRINT TUNNEL</p>
         <h1 class="list-title">全部作品</h1>
-        <p class="walk-sub">{{ artworks.length }} 幅 · 点击查看纸张、尺寸与画框</p>
+        <p class="t-sub">{{ artworks.length }} 幅 · 点击查看作品详情</p>
       </header>
       <div class="list-grid xq-container">
-        <button v-for="art in artworks" :key="art.id" type="button" class="list-card" @click="openArt(art)">
+        <button v-for="art in artworks" :key="art.id" type="button" class="list-card" @click="openDetail(art)">
           <span class="list-frame">
             <img :src="art.img" :alt="art.title" loading="lazy" />
           </span>
           <span class="list-meta">
             <span class="list-name">{{ art.title }}</span>
-            <span class="list-price">¥{{ art.price }} 起</span>
+            <span class="list-go">查看 →</span>
           </span>
         </button>
       </div>
-    </div>
-
-    <!-- 悬浮操作 -->
-    <div class="gallery-tools">
-      <div class="mode-switch">
-        <button type="button" :class="{ active: mode === 'walk' }" @click="switchMode('walk')">漫步</button>
-        <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
+      <div class="tunnel-tools">
+        <div class="mode-switch">
+          <button type="button" :class="{ active: mode === 'tunnel' }" @click="switchMode('tunnel')">隧道</button>
+          <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
+        </div>
       </div>
-      <button type="button" class="bag-btn" :aria-label="`购物袋，${cart.length} 件`" @click="bagOpen = true">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 8h12l-1 12H7L6 8Z" />
-          <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-        </svg>
-        <em v-if="cart.length">{{ cart.length }}</em>
-      </button>
     </div>
   </div>
 
   <!-- 作品详情 -->
   <Teleport to="body">
     <Transition name="art-fade">
-      <div v-if="current" class="art-overlay" @click.self="closeArt">
-        <div class="art-panel">
-          <button type="button" class="art-close" aria-label="关闭" @click="closeArt">
+      <div v-if="current" class="detail-overlay" @click.self="closeDetail">
+        <div class="detail-panel">
+          <button type="button" class="detail-close" aria-label="关闭" @click="closeDetail">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
 
-          <div class="art-preview">
-            <div
-              class="pv-frame"
-              :class="[`is-${FRAMES[sel.frame].id}`, `is-size-${SIZES[sel.size].id}`]"
-            >
-              <span class="pv-mat">
-                <img :src="current.img" :alt="current.title" />
-              </span>
+          <div class="detail-stage">
+            <div class="detail-frame">
+              <img :src="current.img" :alt="current.title" />
             </div>
           </div>
 
-          <div class="art-config">
-            <p class="art-kicker">RIDGE ORIGINAL · 限量版画</p>
-            <h2 class="art-name">{{ current.title }}</h2>
-            <p class="art-desc">{{ current.desc }}</p>
+          <div class="detail-info">
+            <p class="t-kicker">RIDGE ORIGINAL · {{ current.no }}</p>
+            <h2 class="detail-name">{{ current.title }}</h2>
+            <p class="detail-desc">{{ current.desc }}</p>
+            <p class="detail-note">限量版画 · Ridge 工作室</p>
 
-            <div class="opt-group">
-              <p class="opt-label">纸张</p>
-              <div class="opt-row">
-                <button v-for="(p, i) in PAPERS" :key="p.id" type="button" class="opt-chip"
-                  :class="{ active: sel.paper === i }" @click="sel.paper = i">
-                  <span>{{ p.name }}</span>
-                  <em>{{ p.desc }}</em>
-                </button>
-              </div>
-            </div>
-
-            <div class="opt-group">
-              <p class="opt-label">尺寸</p>
-              <div class="opt-row">
-                <button v-for="(s, i) in SIZES" :key="s.id" type="button" class="opt-chip"
-                  :class="{ active: sel.size === i }" @click="sel.size = i">
-                  <span>{{ s.name }}</span>
-                  <em>+¥{{ s.delta }}</em>
-                </button>
-              </div>
-            </div>
-
-            <div class="opt-group">
-              <p class="opt-label">画框</p>
-              <div class="opt-row">
-                <button v-for="(f, i) in FRAMES" :key="f.id" type="button" class="opt-chip"
-                  :class="{ active: sel.frame === i }" @click="sel.frame = i">
-                  <span>{{ f.name }}</span>
-                  <em>+¥{{ f.delta }}</em>
-                </button>
-              </div>
-            </div>
-
-            <div class="art-buy">
-              <p class="art-price"><small>¥</small>{{ price }}</p>
-              <button type="button" class="buy-btn" @click="addToBag">加入购物袋</button>
+            <div class="detail-nav">
+              <button type="button" class="nav-btn" @click="stepArt(-1)">← 上一幅</button>
+              <button type="button" class="nav-btn" @click="stepArt(1)">下一幅 →</button>
             </div>
           </div>
         </div>
-      </div>
-    </Transition>
-  </Teleport>
-
-  <!-- 购物袋 -->
-  <Teleport to="body">
-    <Transition name="art-fade">
-      <div v-if="bagOpen" class="art-overlay" @click.self="bagOpen = false">
-        <aside class="bag-drawer">
-          <header class="bag-head">
-            <h3>购物袋 <span v-if="cart.length">（{{ cart.length }}）</span></h3>
-            <button type="button" class="art-close is-inline" aria-label="关闭" @click="bagOpen = false">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-          </header>
-
-          <div v-if="!cart.length" class="bag-empty">
-            <p>购物袋还是空的</p>
-            <span>去画廊里挑一幅喜欢的作品吧</span>
-          </div>
-          <ul v-else class="bag-list">
-            <li v-for="item in cart" :key="item.key" class="bag-item">
-              <img :src="item.img" :alt="item.title" />
-              <div class="bag-info">
-                <p class="bag-name">{{ item.title }}</p>
-                <p class="bag-opts">{{ item.opts }}</p>
-                <p class="bag-price">¥{{ item.price }}</p>
-              </div>
-              <button type="button" class="bag-remove" @click="removeItem(item.key)">移除</button>
-            </li>
-          </ul>
-
-          <footer class="bag-foot">
-            <div class="bag-total"><span>合计</span><strong>¥{{ totalPrice }}</strong></div>
-            <button type="button" class="buy-btn" :disabled="!cart.length" @click="checkout">去结算</button>
-            <p class="bag-note">演示版本 · 暂未接入支付</p>
-          </footer>
-        </aside>
       </div>
     </Transition>
   </Teleport>
@@ -188,24 +110,6 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-
-const PAPERS = [
-  { id: 'fine', name: '艺术微喷', desc: '230g 无酸纸', delta: 0 },
-  { id: 'matte', name: '哑光收藏纸', desc: '310g 棉浆纸', delta: 60 },
-  { id: 'velvet', name: '绒面艺术纸', desc: '260g 天鹅绒', delta: 120 }
-]
-const SIZES = [
-  { id: 's', name: '30 × 40 cm', delta: 0 },
-  { id: 'm', name: '50 × 70 cm', delta: 160 },
-  { id: 'l', name: '70 × 100 cm', delta: 360 }
-]
-const FRAMES = [
-  { id: 'none', name: '无框', delta: 0 },
-  { id: 'oak', name: '原木框', delta: 120 },
-  { id: 'black', name: '黑木框', delta: 120 },
-  { id: 'metal', name: '细金框', delta: 180 }
-]
 
 const PALETTES = [
   { sky1: '#0e2018', sky2: '#27412f', sun: '#e8c48c', m1: '#3d5a47', m2: '#22382c', m3: '#0c1712' },
@@ -264,124 +168,146 @@ const TITLES = [
 
 const artworks = TITLES.map(([title, desc], i) => ({
   id: `ridge-${i + 1}`,
+  no: `NO.${String(i + 1).padStart(2, '0')}`,
   title,
   desc,
-  img: `data:image/svg+xml,${encodeURIComponent(artSvg(i + 3, PALETTES[i]))}`,
-  price: 199 + (i % 5) * 30 + (i > 5 ? 40 : 0),
-  w: 250 + (i % 3) * 30,
-  h: Math.round((250 + (i % 3) * 30) * (i % 3 === 2 ? 1 : 1.3))
+  img: `data:image/svg+xml,${encodeURIComponent(artSvg(i + 3, PALETTES[i]))}`
 }))
 
-const mode = ref('walk')
+/* ---------- 隧道几何 ---------- */
+const RING_COUNT = 13
+const CARDS_PER_RING = 8
+const RING_GAP = 430
+const DEPTH = RING_COUNT * RING_GAP
+const NEAR_Z = 320
+const RADIUS_X = 620
+const RADIUS_Y = 420
+
+const mode = ref('tunnel')
 const progress = ref(0)
-const scrollRef = ref(null)
-const frames = computed(() => {
-  const p = progress.value
-  return artworks.map((art, i) => {
-    const side = i % 2 === 0 ? -1 : 1
-    const z = -3200 - i * 1400 + p * 17400
-    const x = side * (880 + (i % 3) * 230)
-    const y = ((i % 3) - 1) * 150 + 20
-    const rotY = side * -17
-    const visible = z > -4600 && z < 720
-    let opacity = 1
-    if (z < -3800) opacity = Math.max(0, (z + 4600) / 800)
-    else if (z > 350) opacity = Math.max(0, 1 - (z - 350) / 370)
-    return { art, z, x, y, rotY, visible, opacity }
-  })
-})
-const frameStyle = (f) => ({
-  width: `${f.art.w}px`,
-  height: `${f.art.h}px`,
-  transform: `translate(-50%, -50%) translate3d(${f.x}px, ${f.y}px, ${f.z}px) rotateY(${f.rotY}deg)`,
-  opacity: f.opacity,
-  pointerEvents: f.opacity > 0.5 ? 'auto' : 'none'
+const targetSpeed = ref(1)
+let speedFactor = 1
+const cam = reactive({ rx: 0, ry: 0 })
+const camTarget = reactive({ x: 0, y: 0 })
+const stageEl = ref(null)
+
+const FAR_Z = -DEPTH + NEAR_Z
+
+const ringCards = computed(() => {
+  const cards = []
+  for (let r = 0; r < RING_COUNT; r++) {
+    const z = ((((r * RING_GAP - progress.value) % DEPTH) + DEPTH) % DEPTH) - DEPTH + NEAR_Z
+    if (z > NEAR_Z) continue
+    let ringOpacity = 1
+    if (z < FAR_Z + 820) ringOpacity = Math.max(0, (z - FAR_Z) / 820)
+    else if (z > 120) ringOpacity = Math.max(0.06, 1 - ((z - 120) / (NEAR_Z - 120)) * 0.94)
+    if (ringOpacity < 0.02) continue
+    for (let j = 0; j < CARDS_PER_RING; j++) {
+      const idx = r * CARDS_PER_RING + j
+      const art = artworks[idx % artworks.length]
+      const angle = (j / CARDS_PER_RING) * Math.PI * 2 + r * 0.42
+      const x = Math.cos(angle) * RADIUS_X
+      const y = Math.sin(angle) * RADIUS_Y + 24
+      const rot = (angle * 180) / Math.PI
+      const w = 158 + ((idx * 53) % 64)
+      const h = Math.round(w * 1.33)
+      cards.push({
+        key: idx,
+        art,
+        x, y, z, rot, w, h,
+        hue: ((idx * 47) % 44) - 22,
+        opacity: ringOpacity
+      })
+    }
+  }
+  return cards
 })
 
-let rafPending = false
-const onScroll = () => {
-  if (rafPending) return
-  rafPending = true
-  requestAnimationFrame(() => {
-    rafPending = false
-    const wrap = scrollRef.value
-    if (!wrap) return
-    const stageH = window.innerHeight - 64
-    const total = wrap.offsetHeight - stageH
-    if (total <= 0) return
-    const top = wrap.getBoundingClientRect().top
-    progress.value = Math.min(1, Math.max(0, -top / total))
-  })
+const cardStyle = (c) => ({
+  width: `${c.w}px`,
+  height: `${c.h}px`,
+  transform: `translate(-50%, -50%) translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotateZ(${c.rot.toFixed(1)}deg)`,
+  opacity: c.opacity
+})
+
+const worldStyle = computed(() => ({
+  transform: `rotateX(${cam.rx.toFixed(2)}deg) rotateY(${cam.ry.toFixed(2)}deg)`
+}))
+
+const onMouseMove = (e) => {
+  const rect = e.currentTarget.getBoundingClientRect()
+  const dx = (e.clientX - rect.left) / rect.width - 0.5
+  const dy = (e.clientY - rect.top) / rect.height - 0.5
+  camTarget.x = dy * -2.4
+  camTarget.y = dx * 3
 }
 
+const onMouseLeave = () => {
+  camTarget.x = 0
+  camTarget.y = 0
+  targetSpeed.value = 1
+}
+
+/* ---------- 详情 ---------- */
 const current = ref(null)
-const sel = reactive({ paper: 0, size: 1, frame: 1 })
-const price = computed(() => {
-  if (!current.value) return 0
-  return current.value.price + PAPERS[sel.paper].delta + SIZES[sel.size].delta + FRAMES[sel.frame].delta
-})
-const openArt = (art) => {
+const currentIndex = computed(() =>
+  current.value ? artworks.findIndex((a) => a.id === current.value.id) : -1
+)
+const openDetail = (art) => {
   current.value = art
-  sel.paper = 0
-  sel.size = 1
-  sel.frame = 1
+  targetSpeed.value = 1
 }
-const closeArt = () => {
+const closeDetail = () => {
   current.value = null
 }
-
-const cart = ref([])
-const bagOpen = ref(false)
-let cartSeq = 0
-const addToBag = () => {
-  const art = current.value
-  if (!art) return
-  cart.value.push({
-    key: `cart-${++cartSeq}`,
-    title: art.title,
-    img: art.img,
-    opts: `${PAPERS[sel.paper].name} · ${SIZES[sel.size].name} · ${FRAMES[sel.frame].name}`,
-    price: price.value
-  })
-  ElMessage.success('已加入购物袋')
-  current.value = null
-  bagOpen.value = true
-}
-const removeItem = (key) => {
-  cart.value = cart.value.filter((item) => item.key !== key)
-}
-const totalPrice = computed(() => cart.value.reduce((sum, item) => sum + item.price, 0))
-const checkout = () => {
-  if (!cart.value.length) return
-  ElMessage('演示版本：结算功能尚未接入')
+const stepArt = (dir) => {
+  const len = artworks.length
+  if (!len) return
+  const next = (currentIndex.value + dir + len) % len
+  current.value = artworks[next]
 }
 
 const switchMode = (next) => {
   if (mode.value === next) return
   mode.value = next
-  progress.value = 0
   window.scrollTo({ top: 0 })
 }
 
 const onKeydown = (e) => {
-  if (e.key !== 'Escape') return
-  if (current.value) current.value = null
-  else if (bagOpen.value) bagOpen.value = false
+  if (!current.value) return
+  if (e.key === 'Escape') current.value = null
+  else if (e.key === 'ArrowLeft') stepArt(-1)
+  else if (e.key === 'ArrowRight') stepArt(1)
+}
+
+/* ---------- 动画循环 ---------- */
+let rafId = 0
+let lastTs = 0
+const tick = (ts) => {
+  rafId = requestAnimationFrame(tick)
+  if (!lastTs) {
+    lastTs = ts
+    return
+  }
+  const dt = Math.min(64, ts - lastTs)
+  lastTs = ts
+  if (mode.value !== 'tunnel' || current.value || document.hidden) return
+  speedFactor += (targetSpeed.value - speedFactor) * Math.min(1, dt / 160)
+  progress.value += dt * 0.105 * speedFactor
+  cam.rx += (camTarget.x - cam.rx) * Math.min(1, dt / 240)
+  cam.ry += (camTarget.y - cam.ry) * Math.min(1, dt / 240)
 }
 
 onMounted(() => {
   const narrow = window.matchMedia?.('(max-width: 768px)').matches
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (narrow || reduceMotion) mode.value = 'list'
-  window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('resize', onScroll, { passive: true })
   window.addEventListener('keydown', onKeydown)
-  onScroll()
+  rafId = requestAnimationFrame(tick)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScroll)
-  window.removeEventListener('resize', onScroll)
+  cancelAnimationFrame(rafId)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
@@ -392,169 +318,170 @@ onBeforeUnmount(() => {
   min-height: calc(100vh - 64px);
 }
 
-/* ---------- 走廊 ---------- */
-.walk-space {
-  height: 520vh;
-}
-
-.walk-stage {
-  position: sticky;
-  top: 64px;
+/* ---------- 隧道 ---------- */
+.tunnel-stage {
+  position: relative;
   height: calc(100vh - 64px);
+  min-height: 520px;
   overflow: hidden;
   background:
-    radial-gradient(1200px 500px at 50% -10%, rgba(28, 62, 44, 0.55), transparent 65%),
-    linear-gradient(180deg, #0a130e 0%, #0b1410 55%, #070d09 100%);
+    radial-gradient(900px 480px at 50% 42%, rgba(30, 66, 47, 0.5), transparent 62%),
+    radial-gradient(1400px 700px at 50% 120%, rgba(9, 18, 13, 0.9), transparent 70%),
+    linear-gradient(180deg, #081009 0%, #0b1410 55%, #060b08 100%);
 }
 
-.walk-fog {
+.tunnel-persp {
   position: absolute;
-  inset: auto 0 0;
-  height: 34%;
-  background: linear-gradient(180deg, transparent, rgba(6, 11, 8, 0.9));
+  inset: 0;
+  perspective: 1150px;
+  perspective-origin: 50% 44%;
+}
+
+.tunnel-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.t-card {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+.t-card-mat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 8px 8px 0;
+  background: #ece6d8;
+  border: 1px solid rgba(120, 95, 60, 0.5);
+  box-shadow:
+    0 18px 44px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 252, 240, 0.5);
+  transition: box-shadow 0.25s, filter 0.25s;
+}
+
+.t-card:hover .t-card-mat {
+  box-shadow:
+    0 22px 54px rgba(217, 160, 91, 0.3),
+    0 0 0 1px rgba(217, 160, 91, 0.6);
+  filter: brightness(1.05);
+}
+
+.t-card-art {
+  display: block;
+  flex: 1;
+  min-height: 0;
+  background: #0d1a12;
+}
+
+.t-card-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.t-card-cap {
+  flex: none;
+  padding: 6px 2px 7px;
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  color: #4a3b26;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tunnel-vignette {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 44%, transparent 52%, rgba(4, 8, 5, 0.88) 100%),
+    linear-gradient(180deg, rgba(6, 11, 8, 0.65), transparent 22%, transparent 78%, rgba(6, 11, 8, 0.75));
 }
 
-.walk-head {
+.tunnel-head {
   position: absolute;
-  top: 34px;
+  top: 30px;
   left: 50%;
   transform: translateX(-50%);
-  width: 100%;
   z-index: 5;
+  width: 100%;
   text-align: center;
   color: rgba(245, 241, 230, 0.82);
   pointer-events: none;
 }
 
-.walk-kicker {
+.t-kicker {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: 0.34em;
   color: var(--xq-amber);
 }
 
-.walk-title {
-  margin: 14px 0 10px;
+.t-title {
+  margin: 12px 0 8px;
   font-family: var(--xq-serif);
-  font-size: clamp(30px, 4.4vw, 46px);
-  letter-spacing: 0.14em;
+  font-size: clamp(28px, 3.8vw, 42px);
+  letter-spacing: 0.16em;
   color: #fffdf7;
 }
 
-.walk-sub {
+.t-sub {
   margin: 0;
-  font-size: 12.5px;
-  letter-spacing: 0.18em;
-  color: rgba(245, 241, 230, 0.45);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: rgba(245, 241, 230, 0.42);
 }
 
-.walk-world {
+.tunnel-tools {
   position: absolute;
-  inset: 0;
-  perspective: 1150px;
-  perspective-origin: 50% 46%;
+  right: max(20px, calc((100vw - 1440px) / 2 + 20px));
+  top: 20px;
+  z-index: 6;
 }
 
-.art-frame {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  padding: 0;
+.tunnel-stage .mode-switch,
+.list-view .mode-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 241, 230, 0.18);
+  background: rgba(11, 20, 16, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.mode-switch button {
+  padding: 7px 16px;
   border: none;
+  border-radius: 999px;
   background: none;
+  font-size: 12.5px;
+  letter-spacing: 0.14em;
+  color: rgba(245, 241, 230, 0.55);
   cursor: pointer;
-  transform-style: preserve-3d;
-  will-change: transform, opacity;
+  transition: background 0.2s, color 0.2s;
 }
 
-.frame-wood {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  padding: 14px;
-  background: linear-gradient(145deg, #7d5b36, #4c3720 55%, #6a4c2c);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 235, 200, 0.14),
-    0 30px 60px rgba(0, 0, 0, 0.55);
-  transition: box-shadow 0.25s;
-}
-
-.frame-mat {
-  display: flex;
-  flex: 1;
-  padding: 12px;
-  background: #efeadf;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
-}
-
-.frame-mat img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.art-frame:hover .frame-wood {
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 235, 200, 0.3),
-    0 30px 70px rgba(217, 160, 91, 0.28);
-}
-
-.frame-tag {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 16px);
-  transform: translateX(-50%);
-  padding: 3px 10px;
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: rgba(245, 241, 230, 0.62);
-  border: 1px solid rgba(245, 241, 230, 0.16);
-  background: rgba(11, 20, 16, 0.55);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.art-frame:hover .frame-tag {
-  opacity: 1;
-}
-
-.walk-progress {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 30px;
-  height: 1px;
-  background: rgba(245, 241, 230, 0.12);
-  z-index: 5;
-}
-
-.walk-progress i {
-  display: block;
-  height: 100%;
+.mode-switch button.active {
   background: var(--xq-amber);
-  transform-origin: left center;
-  transition: transform 0.1s linear;
-}
-
-.walk-scroll-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 46px;
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: 11.5px;
-  letter-spacing: 0.3em;
-  color: rgba(245, 241, 230, 0.4);
-  transition: opacity 0.4s;
-  z-index: 5;
-  pointer-events: none;
+  color: #14231a;
+  font-weight: 600;
 }
 
 /* ---------- 列表 ---------- */
 .list-view {
+  position: relative;
   padding: 56px 0 72px;
   background:
     radial-gradient(900px 420px at 50% -10%, rgba(28, 62, 44, 0.45), transparent 65%),
@@ -562,12 +489,16 @@ onBeforeUnmount(() => {
   min-height: calc(100vh - 64px);
 }
 
+.list-view .tunnel-tools {
+  top: 76px;
+}
+
 .list-head {
   color: rgba(245, 241, 230, 0.82);
 }
 
 .list-title {
-  margin: 14px 0 10px;
+  margin: 12px 0 8px;
   font-family: var(--xq-serif);
   font-size: clamp(30px, 4vw, 44px);
   letter-spacing: 0.12em;
@@ -625,92 +556,15 @@ onBeforeUnmount(() => {
   color: #f2efe4;
 }
 
-.list-price {
-  font-size: 12.5px;
-  color: rgba(230, 192, 137, 0.85);
+.list-go {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: rgba(230, 192, 137, 0.75);
   white-space: nowrap;
 }
 
-/* ---------- 悬浮操作 ---------- */
-.gallery-tools {
-  position: fixed;
-  right: max(20px, calc((100vw - 1440px) / 2 + 20px));
-  top: 84px;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-}
-
-.mode-switch {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  border: 1px solid rgba(245, 241, 230, 0.18);
-  background: rgba(11, 20, 16, 0.72);
-  backdrop-filter: blur(8px);
-}
-
-.mode-switch button {
-  padding: 7px 16px;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  font-size: 12.5px;
-  letter-spacing: 0.14em;
-  color: rgba(245, 241, 230, 0.55);
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s;
-}
-
-.mode-switch button.active {
-  background: var(--xq-amber);
-  color: #14231a;
-  font-weight: 600;
-}
-
-.bag-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid rgba(245, 241, 230, 0.22);
-  background: rgba(11, 20, 16, 0.72);
-  backdrop-filter: blur(8px);
-  color: rgba(245, 241, 230, 0.85);
-  cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.bag-btn:hover {
-  color: var(--xq-amber);
-  border-color: var(--xq-amber);
-}
-
-.bag-btn em {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--xq-amber);
-  color: #14231a;
-  font-size: 10.5px;
-  font-style: normal;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ---------- 详情弹层 ---------- */
-.art-overlay {
+/* ---------- 详情 ---------- */
+.detail-overlay {
   position: fixed;
   inset: 0;
   z-index: 95;
@@ -718,15 +572,15 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(5, 10, 7, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(5, 10, 7, 0.78);
+  backdrop-filter: blur(8px);
 }
 
-.art-panel {
+.detail-panel {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  width: min(1060px, 100%);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  width: min(1040px, 100%);
   max-height: calc(100vh - 56px);
   border: 1px solid rgba(217, 160, 91, 0.28);
   background: linear-gradient(165deg, #0f2518 0%, #0a1710 100%);
@@ -734,7 +588,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.art-close {
+.detail-close {
   position: absolute;
   top: 14px;
   right: 14px;
@@ -752,362 +606,89 @@ onBeforeUnmount(() => {
   transition: color 0.2s, border-color 0.2s;
 }
 
-.art-close:hover {
+.detail-close:hover {
   color: #fffdf7;
   border-color: rgba(245, 241, 230, 0.5);
 }
 
-.art-close.is-inline {
-  position: static;
-}
-
-.art-preview {
+.detail-stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 46px 40px;
+  padding: 48px 40px;
   background:
-    radial-gradient(500px 380px at 50% 40%, rgba(34, 74, 52, 0.4), transparent 70%),
+    radial-gradient(520px 400px at 50% 42%, rgba(34, 74, 52, 0.42), transparent 70%),
     #0a130e;
 }
 
-.pv-frame {
-  width: 66%;
-  max-width: 360px;
-  transition: width 0.3s ease;
-  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+.detail-frame {
+  width: min(76%, 400px);
+  padding: 12px;
+  background: #ece6d8;
+  border: 1px solid rgba(120, 95, 60, 0.5);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
 }
 
-.pv-frame.is-size-s {
-  width: 48%;
-}
-
-.pv-frame.is-size-m {
-  width: 64%;
-}
-
-.pv-frame.is-size-l {
-  width: 80%;
-}
-
-.pv-mat {
-  display: block;
-  padding: 10%;
-  background: #efeadf;
-}
-
-.pv-mat img {
+.detail-frame img {
   display: block;
   width: 100%;
   aspect-ratio: 10 / 13;
   object-fit: cover;
 }
 
-.pv-frame.is-none {
-  border: none;
-  background: none;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-}
-
-.pv-frame.is-none .pv-mat {
-  padding: 6px;
-}
-
-.pv-frame.is-oak {
-  border: 12px solid #a97847;
-  background: #a97847;
-  outline: 1px solid rgba(0, 0, 0, 0.35);
-  outline-offset: -14px;
-}
-
-.pv-frame.is-black {
-  border: 12px solid #23211f;
-  background: #23211f;
-  outline: 1px solid rgba(255, 255, 255, 0.1);
-  outline-offset: -14px;
-}
-
-.pv-frame.is-metal {
-  border: 5px solid #c7ad78;
-  background: #c7ad78;
-}
-
-.art-config {
+.detail-info {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 42px 40px 36px;
+  gap: 14px;
+  padding: 46px 42px 36px;
   overflow-y: auto;
 }
 
-.art-kicker {
+.detail-name {
   margin: 0;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  color: var(--xq-amber);
-}
-
-.art-name {
-  margin: -8px 0 0;
   font-family: var(--xq-serif);
-  font-size: 28px;
+  font-size: 30px;
   letter-spacing: 0.1em;
   color: #fffdf7;
 }
 
-.art-desc {
-  margin: -8px 0 0;
-  font-size: 13px;
-  line-height: 1.8;
-  color: rgba(245, 241, 230, 0.55);
+.detail-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.95;
+  color: rgba(245, 241, 230, 0.62);
 }
 
-.opt-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.opt-label {
+.detail-note {
   margin: 0;
   font-size: 12px;
-  letter-spacing: 0.2em;
-  color: rgba(245, 241, 230, 0.5);
-}
-
-.opt-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.opt-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 14px;
-  border: 1px solid rgba(245, 241, 230, 0.18);
-  border-radius: 6px;
-  background: rgba(255, 253, 247, 0.03);
-  color: rgba(245, 241, 230, 0.78);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.18s, background 0.18s, color 0.18s;
-}
-
-.opt-chip span {
-  font-size: 13px;
-}
-
-.opt-chip em {
-  font-style: normal;
-  font-size: 11px;
-  color: rgba(245, 241, 230, 0.38);
-}
-
-.opt-chip:hover {
-  border-color: rgba(217, 160, 91, 0.5);
-}
-
-.opt-chip.active {
-  border-color: var(--xq-amber);
-  background: rgba(217, 160, 91, 0.12);
-  color: #f0c489;
-}
-
-.opt-chip.active em {
-  color: rgba(240, 196, 137, 0.7);
-}
-
-.art-buy {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  margin-top: 6px;
-  padding-top: 20px;
-  border-top: 1px dashed rgba(245, 241, 230, 0.14);
-}
-
-.art-price {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: 34px;
-  font-weight: 700;
-  color: #f0c489;
-}
-
-.art-price small {
-  font-size: 17px;
-  margin-right: 3px;
-}
-
-.buy-btn {
-  padding: 12px 30px;
-  border: none;
-  border-radius: 4px;
-  background: linear-gradient(135deg, #e0b072, #c28a3e);
-  color: #14231a;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  cursor: pointer;
-  transition: filter 0.2s, opacity 0.2s;
-}
-
-.buy-btn:hover {
-  filter: brightness(1.08);
-}
-
-.buy-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* ---------- 购物袋 ---------- */
-.bag-drawer {
-  display: flex;
-  flex-direction: column;
-  width: 430px;
-  max-width: 92vw;
-  height: 100%;
-  margin-left: auto;
-  background: linear-gradient(165deg, #0f2518 0%, #0a1710 100%);
-  border-left: 1px solid rgba(217, 160, 91, 0.25);
-  box-shadow: -18px 0 50px rgba(0, 0, 0, 0.45);
-}
-
-.art-overlay:has(.bag-drawer) {
-  justify-content: flex-end;
-  align-items: stretch;
-  padding: 0;
-}
-
-.bag-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 22px 24px 16px;
-  border-bottom: 1px dashed rgba(245, 241, 230, 0.14);
-}
-
-.bag-head h3 {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: 19px;
-  letter-spacing: 0.1em;
-  color: #fffdf7;
-}
-
-.bag-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: rgba(245, 241, 230, 0.5);
-}
-
-.bag-empty p {
-  margin: 0;
-  font-size: 15px;
-}
-
-.bag-empty span {
-  font-size: 12.5px;
+  letter-spacing: 0.12em;
   color: rgba(245, 241, 230, 0.32);
 }
 
-.bag-list {
-  flex: 1;
-  margin: 0;
-  padding: 10px 24px;
-  list-style: none;
-  overflow-y: auto;
-}
-
-.bag-item {
+.detail-nav {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
-}
-
-.bag-item img {
-  width: 62px;
-  height: 80px;
-  object-fit: cover;
-  border: 1px solid rgba(245, 241, 230, 0.14);
-}
-
-.bag-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.bag-name {
-  margin: 0;
-  font-size: 14px;
-  color: #f2efe4;
-}
-
-.bag-opts {
-  margin: 5px 0 0;
-  font-size: 11.5px;
-  color: rgba(245, 241, 230, 0.42);
-}
-
-.bag-price {
-  margin: 7px 0 0;
-  font-size: 14px;
-  color: #f0c489;
-}
-
-.bag-remove {
-  border: none;
-  background: none;
-  font-size: 12px;
-  color: rgba(245, 241, 230, 0.4);
-  cursor: pointer;
-}
-
-.bag-remove:hover {
-  color: #e6c089;
-}
-
-.bag-foot {
-  padding: 18px 24px 24px;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 22px;
   border-top: 1px dashed rgba(245, 241, 230, 0.14);
 }
 
-.bag-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 14px;
-  color: rgba(245, 241, 230, 0.6);
-  font-size: 13px;
+.nav-btn {
+  padding: 9px 18px;
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  border-radius: 999px;
+  background: none;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: rgba(245, 241, 230, 0.72);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
 }
 
-.bag-total strong {
-  font-family: var(--xq-serif);
-  font-size: 26px;
+.nav-btn:hover {
+  border-color: var(--xq-amber);
   color: #f0c489;
-}
-
-.bag-foot .buy-btn {
-  width: 100%;
-}
-
-.bag-note {
-  margin: 10px 0 0;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  color: rgba(245, 241, 230, 0.3);
 }
 
 /* ---------- 过渡 ---------- */
@@ -1116,10 +697,8 @@ onBeforeUnmount(() => {
   transition: opacity 0.25s ease;
 }
 
-.art-fade-enter-active .art-panel,
-.art-fade-leave-active .art-panel,
-.art-fade-enter-active .bag-drawer,
-.art-fade-leave-active .bag-drawer {
+.art-fade-enter-active .detail-panel,
+.art-fade-leave-active .detail-panel {
   transition: transform 0.3s ease;
 }
 
@@ -1128,30 +707,29 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
-.art-fade-enter-from .art-panel,
-.art-fade-leave-to .art-panel {
-  transform: translateY(16px) scale(0.98);
-}
-
-.art-fade-enter-from .bag-drawer,
-.art-fade-leave-to .bag-drawer {
-  transform: translateX(100%);
+.art-fade-enter-from .detail-panel,
+.art-fade-leave-to .detail-panel {
+  transform: translateY(14px) scale(0.985);
 }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 980px) {
-  .art-panel {
+  .detail-panel {
     grid-template-columns: 1fr;
     overflow-y: auto;
   }
 
-  .art-preview {
-    padding: 40px 32px 24px;
+  .detail-stage {
+    padding: 40px 32px 20px;
   }
 
-  .art-config {
-    padding: 28px 32px 32px;
+  .detail-info {
+    padding: 24px 32px 32px;
     overflow: visible;
+  }
+
+  .detail-nav {
+    margin-top: 8px;
   }
 
   .list-grid {
@@ -1161,16 +739,12 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .art-overlay {
+  .detail-overlay {
     padding: 14px;
   }
 
   .list-grid {
     grid-template-columns: 1fr;
-  }
-
-  .gallery-tools {
-    top: 76px;
   }
 }
 </style>
