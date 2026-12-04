@@ -24,13 +24,15 @@
     >
       <span class="strip-dot"></span>
       <div class="strip-window">
-        <span
-          :key="tickerText"
-          ref="lineRef"
-          class="strip-line"
+        <div
+          :key="activeTicker.key"
+          class="strip-track"
           :class="{ 'is-marquee': marquee, 'is-placeholder': !playerState.song }"
           :style="marqueeStyle"
-        >{{ tickerText }}</span>
+        >
+          <span ref="lineRef" class="strip-line">{{ tickerText }}</span>
+          <span v-if="marquee" class="strip-line strip-clone" aria-hidden="true">{{ tickerText }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -54,40 +56,40 @@ const toggleTip = computed(() => {
   return playerState.playing ? '暂停' : '继续播放'
 })
 
-const activeLine = computed(() => {
-  if (!playerState.song) return ''
+const activeTicker = computed(() => {
+  const song = playerState.song
+  if (!song) return { text: '山脊电台 · 按 ▸ 开始收听', key: 'idle' }
   const lines = playerState.lyric?.lines || []
   const now = playerState.currentTime * 1000 + 120
+  let idx = -1
   let text = ''
-  for (const line of lines) {
-    if (line.time > now) break
-    text = line.text || '♪'
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].time > now) break
+    idx = i
+    text = lines[i].text || '♪'
   }
-  return text
+  if (idx >= 0 && text) return { text, key: `l${idx}` }
+  return { text: song.artists ? `${song.name} · ${song.artists}` : song.name, key: 'song' }
 })
 
-const tickerText = computed(() => {
-  const song = playerState.song
-  if (!song) return '山脊电台 · 按 ▸ 开始收听'
-  if (activeLine.value) return activeLine.value
-  return song.artists ? `${song.name} · ${song.artists}` : song.name
-})
+const tickerText = computed(() => activeTicker.value.text)
 
 const stripTip = computed(() => {
   const song = playerState.song
   return song ? `${song.name} — ${song.artists}` : '山脊电台'
 })
 
+const MARQUEE_GAP = 48
+
 const measure = () => {
   const el = lineRef.value
   if (!el) return
-  const windowWidth = el.parentElement?.clientWidth || 0
-  const overflow = el.offsetWidth - windowWidth
-  if (overflow > 10) {
+  const windowWidth = el.closest('.strip-window')?.clientWidth || 0
+  const textWidth = el.offsetWidth
+  if (playerState.song && textWidth - windowWidth > 4) {
     marquee.value = true
     marqueeStyle.value = {
-      '--shift': `-${Math.round(overflow + 6)}px`,
-      '--dur': `${Math.max(7, overflow / 34 + 3).toFixed(1)}s`
+      '--dur': `${Math.max(8, (textWidth + MARQUEE_GAP) / 32).toFixed(1)}s`
     }
   }
 }
@@ -190,7 +192,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   height: 30px;
-  max-width: clamp(180px, 23vw, 330px);
+  width: clamp(180px, 23vw, 330px);
   padding: 0 12px 0 10px;
   border: 1px solid var(--hm-line, var(--xq-line));
   border-radius: 999px;
@@ -226,8 +228,32 @@ onBeforeUnmount(() => {
 }
 
 .strip-window {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
+}
+
+.strip-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 48px;
+  white-space: nowrap;
+  color: var(--hm-ink, var(--xq-ink-soft));
+  animation: hm-fade-in 0.3s ease;
+  will-change: transform;
+}
+
+.strip-track.is-placeholder {
+  color: var(--hm-muted, var(--xq-ink-muted));
+  letter-spacing: 0.12em;
+}
+
+.strip-track.is-marquee {
+  animation: hm-fade-in 0.3s ease, hm-marquee-loop var(--dur, 10s) linear 0.9s infinite;
+}
+
+.is-paused .strip-track.is-marquee {
+  animation-play-state: running, paused;
 }
 
 .strip-line {
@@ -236,21 +262,6 @@ onBeforeUnmount(() => {
   letter-spacing: 0.06em;
   line-height: 1.2;
   white-space: nowrap;
-  color: var(--hm-ink, var(--xq-ink-soft));
-  animation: hm-fade-in 0.3s ease;
-}
-
-.strip-line.is-placeholder {
-  color: var(--hm-muted, var(--xq-ink-muted));
-  letter-spacing: 0.12em;
-}
-
-.strip-line.is-marquee {
-  animation: hm-fade-in 0.3s ease, hm-marquee var(--dur, 8s) linear 0.3s infinite alternate;
-}
-
-.is-paused .strip-line.is-marquee {
-  animation-play-state: running, paused;
 }
 
 @keyframes hm-fade-in {
@@ -264,23 +275,30 @@ onBeforeUnmount(() => {
   }
 }
 
-@keyframes hm-marquee {
-  0%,
-  10% {
+/* 无缝右→左循环：轨道为「文本 + 48px 间隔 + 克隆文本」，
+   位移一段文本宽 + 间隔后克隆正好接上首帧位置 */
+@keyframes hm-marquee-loop {
+  0% {
     transform: translateX(0);
   }
-  90%,
   100% {
-    transform: translateX(var(--shift, -40px));
+    transform: translateX(calc(-50% - 24px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .strip-line.is-marquee {
-    animation: none;
-    max-width: 100%;
+  .strip-track {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .strip-track.is-marquee {
+    animation: none;
+  }
+
+  .strip-clone {
+    display: none;
   }
 
   .lyric-strip.is-live .strip-dot {
