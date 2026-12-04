@@ -2,57 +2,49 @@
   <div class="page-card">
     <div class="card-head">
       <div class="page-hint">
-        上传你拍的照片，设置拍摄日期后，前台「画廊」会按年度生成照片回忆录；点击照片可查看详情。
+        上传你拍的照片，设置拍摄日期后，前台「画廊」会按年份和月份生成照片回忆录。
       </div>
-      <el-upload
-        multiple
-        accept="image/*"
-        :show-file-list="false"
-        :http-request="handleUpload"
-      >
+      <el-upload multiple accept="image/*" :show-file-list="false" :http-request="handleUpload">
         <el-button type="primary" :loading="uploading > 0">
           {{ uploading > 0 ? `上传中（${uploading}）` : '上传照片' }}
         </el-button>
       </el-upload>
     </div>
 
-    <el-table v-loading="loading" :data="list" class="photo-table" row-key="id">
-      <el-table-column label="照片" width="96">
-        <template #default="{ row }">
-          <img class="row-thumb" :src="row.imageUrl" :alt="row.title" @click="openEdit(row)" />
-        </template>
-      </el-table-column>
-      <el-table-column label="标题" min-width="160">
-        <template #default="{ row }">
-          <span class="row-title">{{ row.title || '未命名' }}</span>
-          <p v-if="row.description" class="row-desc">{{ row.description }}</p>
-        </template>
-      </el-table-column>
-      <el-table-column label="拍摄日期" width="120">
-        <template #default="{ row }">{{ row.shotDate || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="地点" width="140">
-        <template #default="{ row }">{{ row.location || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="展示" width="80" align="center">
-        <template #default="{ row }">
-          <el-switch
-            :model-value="row.status === 1"
-            :disabled="row._switching"
-            @change="(val) => toggleStatus(row, val)"
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="150" align="right">
-        <template #default="{ row }">
-          <el-button size="small" text type="primary" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" text type="danger" @click="remove(row)">删除</el-button>
-        </template>
-      </el-table-column>
-      <template #empty>
-        <el-empty description="还没有照片，点右上角上传第一张吧" :image-size="80" />
-      </template>
-    </el-table>
+    <div class="tabs-wrap">
+      <div v-if="yearList.length" class="tab-row">
+        <button v-for="y in yearList" :key="y.year" type="button" class="tab year-tab"
+          :class="{ active: y.year === activeYear }" @click="selectYear(y.year)">
+          {{ y.year }}<em>{{ y.count }}</em>
+        </button>
+      </div>
+      <div v-if="activeMonths.length" class="tab-row">
+        <button v-for="m in activeMonths" :key="m.month" type="button" class="tab month-tab"
+          :class="{ active: m.month === activeMonth }" @click="activeMonth = m.month">
+          {{ m.label }}<em>{{ m.items.length }}</em>
+        </button>
+      </div>
+    </div>
+
+    <div v-loading="loading" class="photo-grid">
+      <div v-for="row in viewPhotos" :key="row.id" class="cell">
+        <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy" @click="openEdit(row)" />
+        <div class="cell-meta">
+          <span class="cell-title" :title="row.title">{{ row.title || '未命名' }}</span>
+          <span class="cell-date">{{ row.shotDate || '—' }}</span>
+        </div>
+        <div class="cell-actions">
+          <el-switch size="small" :model-value="row.status === 1" :disabled="row._busy"
+            @change="(val) => toggleStatus(row, val)" />
+          <span class="action-links">
+            <el-button size="small" text type="primary" @click="openEdit(row)">编辑</el-button>
+            <el-button size="small" text type="danger" @click="remove(row)">删除</el-button>
+          </span>
+        </div>
+      </div>
+      <el-empty v-if="!loading && !viewPhotos.length" description="这个月份还没有照片" :image-size="72"
+        class="grid-empty" />
+    </div>
 
     <el-dialog v-model="dialog.open" title="编辑照片" width="480px" destroy-on-close>
       <el-form :model="form" label-width="80px">
@@ -61,7 +53,7 @@
         </el-form-item>
         <el-form-item label="拍摄日期">
           <el-date-picker v-model="form.shotDate" type="date" value-format="YYYY-MM-DD"
-            placeholder="选择拍摄日期（决定年度分组）" style="width: 100%" />
+            placeholder="选择拍摄日期（决定年月分组）" style="width: 100%" />
         </el-form-item>
         <el-form-item label="地点">
           <el-input v-model="form.location" maxlength="120" placeholder="例如：青海 · 茶卡盐湖" />
@@ -74,7 +66,7 @@
           <el-switch v-model="form.show" />
         </el-form-item>
         <el-form-item label="照片">
-          <img class="dialog-thumb" :src="form.imageUrl" alt="" />
+          <img class="dialog-thumb" :src="thumb(form.imageUrl, 640)" alt="" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -86,7 +78,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import {
@@ -100,11 +92,82 @@ import {
 const loading = ref(false)
 const uploading = ref(0)
 const list = ref([])
+const activeYear = ref('')
+const activeMonth = ref('')
 
-const load = async () => {
+const thumb = (url, width = 360) =>
+  url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
+    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_78`
+    : url
+
+const yearList = computed(() => {
+  const map = new Map()
+  for (const photo of list.value) {
+    const year = photo.shotDate ? photo.shotDate.slice(0, 4) : '未标年份'
+    const month = photo.shotDate ? photo.shotDate.slice(0, 7) : 'unknown'
+    if (!map.has(year)) map.set(year, new Map())
+    const months = map.get(year)
+    if (!months.has(month)) months.set(month, [])
+    months.get(month).push(photo)
+  }
+  const result = [...map.entries()].map(([year, monthMap]) => {
+    const months = [...monthMap.entries()]
+      .map(([month, items]) => ({
+        month,
+        label: month === 'unknown' ? '未标月份' : `${Number(month.slice(5))} 月`,
+        items: items.slice().sort((a, b) => (b.shotDate || '').localeCompare(a.shotDate || '') || b.id - a.id)
+      }))
+      .sort((a, b) => {
+        if (a.month === 'unknown') return 1
+        if (b.month === 'unknown') return -1
+        return b.month.localeCompare(a.month)
+      })
+    const count = months.reduce((sum, m) => sum + m.items.length, 0)
+    return { year, count, months }
+  })
+  result.sort((a, b) => {
+    if (a.year === '未标年份') return 1
+    if (b.year === '未标年份') return -1
+    return b.year.localeCompare(a.year)
+  })
+  return result
+})
+
+const activeMonths = computed(
+  () => yearList.value.find((y) => y.year === activeYear.value)?.months || []
+)
+const viewPhotos = computed(
+  () => activeMonths.value.find((m) => m.month === activeMonth.value)?.items || []
+)
+
+const selectYear = (year) => {
+  activeYear.value = year
+  const months = yearList.value.find((y) => y.year === year)?.months || []
+  activeMonth.value = months[0]?.month || ''
+}
+
+const ensureActive = (preferDate) => {
+  const today = preferDate || dayjs().format('YYYY-MM-DD')
+  const year = today.slice(0, 4)
+  const month = today.slice(0, 7)
+  const hasYear = yearList.value.some((y) => y.year === year)
+  if (hasYear) {
+    activeYear.value = year
+    const months = yearList.value.find((y) => y.year === year).months
+    activeMonth.value = months.some((m) => m.month === month) ? month : months[0]?.month || ''
+  } else {
+    activeYear.value = yearList.value[0]?.year || ''
+    activeMonth.value = yearList.value[0]?.months[0]?.month || ''
+  }
+}
+
+const load = async (keepView = false) => {
   loading.value = true
   try {
-    list.value = (await adminGetGalleryPhotosApi()).map((item) => ({ ...item, _switching: false }))
+    list.value = (await adminGetGalleryPhotosApi()).map((item) => ({ ...item, _busy: false }))
+    if (!keepView || !yearList.value.some((y) => y.year === activeYear.value)) {
+      ensureActive()
+    }
   } finally {
     loading.value = false
   }
@@ -115,14 +178,16 @@ const handleUpload = async ({ file }) => {
   try {
     const record = await uploadFileApi(file, 'gallery')
     const baseName = (file.name || '照片').replace(/\.[^.]+$/, '')
+    const shotDate = dayjs().format('YYYY-MM-DD')
     await adminCreateGalleryPhotoApi({
       title: baseName,
       imageUrl: record.url,
-      shotDate: dayjs().format('YYYY-MM-DD'),
+      shotDate,
       status: 1
     })
-    ElMessage.success(`「${baseName}」已上传，可在列表中补充拍摄信息`)
+    ElMessage.success(`「${baseName}」已上传`)
     await load()
+    ensureActive(shotDate)
   } catch (e) {
     // 错误提示由请求拦截器统一处理
   } finally {
@@ -131,7 +196,7 @@ const handleUpload = async ({ file }) => {
 }
 
 const toggleStatus = async (row, val) => {
-  row._switching = true
+  row._busy = true
   try {
     await adminUpdateGalleryPhotoApi(row.id, {
       title: row.title,
@@ -144,7 +209,7 @@ const toggleStatus = async (row, val) => {
     row.status = val ? 1 : 0
     ElMessage.success(val ? '已设为展示' : '已隐藏此照片')
   } finally {
-    row._switching = false
+    row._busy = false
   }
 }
 
@@ -160,7 +225,7 @@ const remove = async (row) => {
   }
   await adminDeleteGalleryPhotoApi(row.id)
   ElMessage.success('已删除')
-  load()
+  load(true)
 }
 
 const dialog = reactive({ open: false, saving: false })
@@ -192,13 +257,13 @@ const saveEdit = async () => {
     })
     ElMessage.success('已保存')
     dialog.open = false
-    load()
+    load(true)
   } finally {
     dialog.saving = false
   }
 }
 
-onMounted(load)
+onMounted(() => load())
 </script>
 
 <style scoped>
@@ -214,7 +279,7 @@ onMounted(load)
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .page-hint {
@@ -223,36 +288,120 @@ onMounted(load)
   color: var(--xq-text-secondary);
 }
 
-.photo-table {
-  width: 100%;
+.tabs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--xq-border);
+  margin-bottom: 16px;
 }
 
-.row-thumb {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 8px;
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
   border: 1px solid var(--xq-border);
+  border-radius: 999px;
+  background: none;
+  font-size: 13px;
+  color: var(--xq-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.16s, color 0.16s, background 0.16s;
+}
+
+.tab em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+.tab:hover {
+  border-color: var(--xq-primary);
+  color: var(--xq-primary);
+}
+
+.tab.active {
+  border-color: var(--xq-primary);
+  background: var(--xq-primary);
+  color: #fffdf7;
+}
+
+.month-tab {
+  padding: 4px 11px;
+  font-size: 12.5px;
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  min-height: 160px;
+}
+
+.cell {
+  border: 1px solid var(--xq-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--xq-sheet);
+}
+
+.cell-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--xq-paper-deep);
   cursor: zoom-in;
 }
 
-.row-title {
-  font-weight: 600;
+.cell-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 2px;
 }
 
-.row-desc {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--xq-text-secondary);
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+.cell-title {
+  font-size: 12.5px;
+  font-weight: 600;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-date {
+  font-size: 11px;
+  color: var(--xq-text-secondary);
+  white-space: nowrap;
+}
+
+.cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 4px 10px;
+}
+
+.action-links :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+.grid-empty {
+  grid-column: 1 / -1;
 }
 
 .dialog-thumb {
   max-width: 100%;
-  max-height: 160px;
+  max-height: 180px;
   border-radius: 8px;
   border: 1px solid var(--xq-border);
 }

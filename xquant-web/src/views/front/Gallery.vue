@@ -7,12 +7,11 @@
       </div>
       <div class="bar-meta">
         <span v-if="!loading && photos.length" class="m-count">
-          {{ photos.length }} 张<template v-if="groups.length > 1"> · {{ groups.length }} 个年份</template>
+          {{ photos.length }} 张<template v-if="years.length > 1"> · {{ years.length }} 个年份</template>
         </span>
-        <nav v-if="groups.length > 1" class="year-nav">
-          <button v-for="group in groups" :key="group.year" type="button" class="year-chip"
-            @click="jumpYear(group.year)">
-            {{ group.year }}
+        <nav v-if="years.length > 1" class="year-nav">
+          <button v-for="y in years" :key="y.year" type="button" class="year-chip" @click="jumpYear(y.year)">
+            {{ y.year }}
           </button>
         </nav>
       </div>
@@ -33,38 +32,29 @@
           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <p class="state-text">还没有照片</p>
-      <p class="state-hint">登录后台「相册管理」上传第一组照片，这里就会按年度生成你的回忆录</p>
+      <p class="state-hint">登录后台「相册管理」上传第一组照片，这里就会按年份生成你的回忆录</p>
     </div>
 
     <template v-else>
-      <section v-for="group in groups" :key="group.year" class="year-band"
-        :data-year="group.year">
+      <section v-for="y in years" :key="y.year" class="year-band" :data-year="y.year">
         <header class="band-head xq-container">
-          <h2 class="band-year">{{ group.year }}</h2>
-          <span class="band-count">{{ group.items.length }} 张</span>
+          <h2 class="band-year">{{ y.year }}</h2>
+          <span class="band-count">{{ y.count }} 张</span>
           <span class="band-line" aria-hidden="true"></span>
         </header>
 
-        <div class="flow-rows">
-          <div
-            v-for="row in group.rows"
-            :key="`${group.year}-${row.ri}`"
-            class="flow-row"
-            @mouseenter="hoverKey = `${group.year}-${row.ri}`"
-            @mouseleave="hoverKey = ''"
-          >
-            <div class="flow-track" :style="{ transform: `translateX(${rowTf[`${group.year}-${row.ri}`] ?? '-0%'})` }">
-              <button
-                v-for="item in row.track"
-                :key="item.key"
-                type="button"
-                class="flow-photo"
-                :title="item.title || item.shotDate || ''"
-                @click="openDetail(item)"
-              >
-                <img :src="ossThumb(item.imageUrl)" :alt="item.title || '照片'" decoding="async" draggable="false" />
-              </button>
-            </div>
+        <div v-for="m in y.months" :key="`${y.year}-${m.month}`" class="month-block">
+          <div class="month-head xq-container">
+            <span class="month-label">{{ m.label }}</span>
+            <span class="month-count">{{ m.items.length }} 张</span>
+            <span class="month-line" aria-hidden="true"></span>
+          </div>
+          <div class="wall xq-container">
+            <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
+              :title="p.title || p.shotDate || ''" @click="openDetail(p)">
+              <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                @load="onImgLoad" />
+            </button>
           </div>
         </div>
       </section>
@@ -119,7 +109,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
@@ -144,35 +134,31 @@ const load = async () => {
   }
 }
 
-/* ---------- 年度分组与流动行 ---------- */
-const MIN_SET = 7
-
-const buildRows = (items) => {
-  const rowCount = items.length >= 8 ? 3 : items.length >= 4 ? 2 : 1
-  const buckets = Array.from({ length: rowCount }, () => [])
-  items.forEach((item, i) => buckets[i % rowCount].push(item))
-  return buckets.map((bucket, ri) => {
-    const base = bucket.length ? bucket : items
-    const filled = []
-    const target = Math.max(MIN_SET, base.length)
-    for (let i = 0; i < target; i++) filled.push(base[i % base.length])
-    const track = [...filled, ...filled].map((item, i) => ({ ...item, key: `${item.id}-${ri}-${i}` }))
-    return { ri, track }
-  })
-}
-
-const groups = computed(() => {
+const years = computed(() => {
   const map = new Map()
   for (const photo of photos.value) {
     const year = photo.shotDate ? photo.shotDate.slice(0, 4) : '未标年份'
-    if (!map.has(year)) map.set(year, [])
-    map.get(year).push(photo)
+    const month = photo.shotDate ? photo.shotDate.slice(0, 7) : 'unknown'
+    if (!map.has(year)) map.set(year, new Map())
+    const months = map.get(year)
+    if (!months.has(month)) months.set(month, [])
+    months.get(month).push(photo)
   }
-  const result = [...map.entries()].map(([year, items]) => ({
-    year,
-    items,
-    rows: buildRows(items)
-  }))
+  const result = [...map.entries()].map(([year, monthMap]) => {
+    const months = [...monthMap.entries()]
+      .map(([month, items]) => ({
+        month,
+        label: month === 'unknown' ? '未标月份' : `${Number(month.slice(5))} 月`,
+        items: items.slice().sort((a, b) => (a.shotDate || '').localeCompare(b.shotDate || '') || a.id - b.id)
+      }))
+      .sort((a, b) => {
+        if (a.month === 'unknown') return 1
+        if (b.month === 'unknown') return -1
+        return a.month.localeCompare(b.month)
+      })
+    const count = months.reduce((sum, m) => sum + m.items.length, 0)
+    return { year, count, months }
+  })
   result.sort((a, b) => {
     if (a.year === '未标年份') return 1
     if (b.year === '未标年份') return -1
@@ -181,75 +167,15 @@ const groups = computed(() => {
   return result
 })
 
-const hoverKey = ref('')
-const rowTf = reactive({})
-const rowPos = reactive({})
-let boost = 0
+const flatPhotos = computed(() => years.value.flatMap((y) => y.months.flatMap((m) => m.items)))
 
-const initRowPos = () => {
-  for (const group of groups.value) {
-    for (const row of group.rows) {
-      const key = `${group.year}-${row.ri}`
-      if (rowPos[key] === undefined) {
-        rowPos[key] = ((group.year.charCodeAt(0) + row.ri * 37) % 100) / 100
-      }
-    }
-  }
-}
-
-const onWheelBoost = () => {
-  boost = Math.min(3, boost + 0.8)
-}
-
-const onScroll = () => {
-  boost = Math.min(3.5, boost + 0.55)
-}
-
-const BASE_SPEED = 0.007
-
-let rafId = 0
-let lastTs = 0
-const tick = (ts) => {
-  rafId = requestAnimationFrame(tick)
-  if (!lastTs) {
-    lastTs = ts
-    return
-  }
-  const dt = Math.min(64, ts - lastTs)
-  lastTs = ts
-  if (document.hidden || current.value) return
-  boost *= Math.exp(-dt / 700)
-  for (const group of groups.value) {
-    for (const row of group.rows) {
-      const key = `${group.year}-${row.ri}`
-      const dir = row.ri % 2 === 0 ? 1 : -1
-      const paused = hoverKey.value === key
-      if (!paused) {
-        const speed = BASE_SPEED + boost * 0.012
-        rowPos[key] = (rowPos[key] + dir * speed * (dt / 1000)) % 1
-        if (rowPos[key] < 0) rowPos[key] += 1
-      }
-      const pos = rowPos[key] ?? 0
-      const x = dir > 0 ? -(pos * 50) : -(50 - pos * 50)
-      rowTf[key] = `${x.toFixed(3)}%`
-    }
-  }
-}
+const onImgLoad = (e) => e.currentTarget.classList.add('is-loaded')
 
 const jumpYear = (year) => {
-  const el = document.querySelector(`[data-year="${year}"]`)
-  el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  document.querySelector(`[data-year="${year}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-/* ---------- 详情 ---------- */
 const current = ref(null)
-const flatPhotos = computed(() => {
-  const list = []
-  for (const group of groups.value) {
-    for (const item of group.items) list.push(item)
-  }
-  return list
-})
 const currentIndex = computed(() =>
   current.value ? flatPhotos.value.findIndex((p) => p.id === current.value.id) : -1
 )
@@ -277,17 +203,11 @@ const onKeydown = (e) => {
 }
 
 onMounted(() => {
-  load().then(initRowPos)
-  window.addEventListener('wheel', onWheelBoost, { passive: true })
-  window.addEventListener('scroll', onScroll, { passive: true })
+  load()
   window.addEventListener('keydown', onKeydown)
-  rafId = requestAnimationFrame(tick)
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(rafId)
-  window.removeEventListener('wheel', onWheelBoost)
-  window.removeEventListener('scroll', onScroll)
   window.removeEventListener('keydown', onKeydown)
 })
 </script>
@@ -393,9 +313,9 @@ onBeforeUnmount(() => {
   color: rgba(245, 241, 230, 0.32);
 }
 
-/* ---------- 年份区 ---------- */
+/* ---------- 年份 / 月份分区 ---------- */
 .year-band {
-  padding: 14px 0 26px;
+  padding: 14px 0 8px;
 }
 
 .band-head {
@@ -407,7 +327,6 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding-top: 12px;
   padding-bottom: 10px;
-  margin-bottom: 4px;
   background: linear-gradient(180deg, rgba(8, 16, 9, 0.94), rgba(8, 16, 9, 0.75) 70%, transparent);
 }
 
@@ -432,50 +351,74 @@ onBeforeUnmount(() => {
   background: linear-gradient(90deg, rgba(217, 160, 91, 0.4), rgba(245, 241, 230, 0.06));
 }
 
-/* ---------- 流动照片行 ---------- */
-.flow-rows {
+.month-block {
+  padding-top: 10px;
+}
+
+.month-head {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow: hidden;
-  padding: 8px 0;
+  align-items: baseline;
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 10px;
 }
 
-.flow-row {
-  overflow: hidden;
+.month-label {
+  font-family: var(--xq-serif);
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  color: rgba(240, 196, 137, 0.9);
 }
 
-.flow-track {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 16px;
-  will-change: transform;
+.month-count {
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: rgba(245, 241, 230, 0.35);
 }
 
-.flow-photo {
-  flex: none;
-  height: 250px;
-  padding: 6px;
+.month-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(245, 241, 230, 0.08);
+}
+
+/* ---------- 瀑布流照片墙（无重复） ---------- */
+.wall {
+  columns: 6 190px;
+  column-gap: 12px;
+  padding-bottom: 18px;
+}
+
+.wall-item {
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 5px;
   border: none;
   background: #ece6d8;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
   cursor: zoom-in;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  break-inside: avoid;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.flow-photo:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 44px rgba(217, 160, 91, 0.24);
+.wall-item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgba(217, 160, 91, 0.22);
 }
 
-.flow-photo img {
+.wall-item img {
   display: block;
-  height: 100%;
-  width: auto;
-  min-width: 84px;
-  max-width: 460px;
+  width: 100%;
+  height: auto;
+  min-height: 60px;
   object-fit: cover;
-  background: #d8d1c0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.wall-item img.is-loaded {
+  opacity: 1;
 }
 
 /* ---------- 底部 ---------- */
@@ -484,8 +427,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding-top: 48px;
-  padding-bottom: 40px;
+  padding-top: 40px;
+  padding-bottom: 36px;
   font-size: 12.5px;
   letter-spacing: 0.12em;
   color: rgba(245, 241, 230, 0.35);
@@ -500,7 +443,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: rgba(4, 8, 5, 0.78);
+  background: rgba(4, 8, 5, 0.82);
   backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
@@ -660,18 +603,19 @@ onBeforeUnmount(() => {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1100px) {
-  .flow-photo {
-    height: 210px;
+  .wall {
+    columns: 4 170px;
   }
 }
 
 @media (max-width: 768px) {
-  .flow-photo {
-    height: 160px;
+  .wall {
+    columns: 3 130px;
+    column-gap: 9px;
   }
 
-  .flow-track {
-    gap: 12px;
+  .wall-item {
+    margin-bottom: 9px;
   }
 
   .photo-stage {
@@ -684,6 +628,12 @@ onBeforeUnmount(() => {
 
   .nav-hint {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .wall {
+    columns: 2 140px;
   }
 }
 </style>
