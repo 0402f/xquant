@@ -126,9 +126,9 @@ const loading = ref(true)
 const loadError = ref(false)
 const photos = ref([])
 
-const ossThumb = (url, width = 800) =>
+const ossThumb = (url, width = 480) =>
   url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
-    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_82`
+    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_80`
     : url
 
 const load = async () => {
@@ -472,8 +472,10 @@ onBeforeUnmount(() => {
   display: block;
   height: 100%;
   width: auto;
+  min-width: 84px;
   max-width: 460px;
   object-fit: cover;
+  background: #d8d1c0;
 }
 
 /* ---------- 底部 ---------- */
