@@ -1,18 +1,21 @@
 <template>
   <div class="memoir-page">
-    <header class="memoir-hero xq-container">
-      <p class="m-kicker">RIDGE · PHOTO MEMOIR</p>
-      <h1 class="m-title">影像回忆录</h1>
-      <p class="m-sub" v-if="!loading && photos.length">
-        共 {{ photos.length }} 张照片 · 跨越 {{ groups.length }} 个年份 · 点击任意照片查看详情
-      </p>
-      <p class="m-sub" v-else>把走过的路，按年份铺开</p>
-      <nav v-if="groups.length > 1" class="year-nav">
-        <button v-for="group in groups" :key="group.year" type="button" class="year-chip"
-          @click="jumpYear(group.year)">
-          {{ group.year }}
-        </button>
-      </nav>
+    <header class="memoir-bar xq-container">
+      <div class="bar-title">
+        <span class="m-kicker">RIDGE · PHOTO MEMOIR</span>
+        <h1 class="m-title">影像回忆录</h1>
+      </div>
+      <div class="bar-meta">
+        <span v-if="!loading && photos.length" class="m-count">
+          {{ photos.length }} 张<template v-if="groups.length > 1"> · {{ groups.length }} 个年份</template>
+        </span>
+        <nav v-if="groups.length > 1" class="year-nav">
+          <button v-for="group in groups" :key="group.year" type="button" class="year-chip"
+            @click="jumpYear(group.year)">
+            {{ group.year }}
+          </button>
+        </nav>
+      </div>
     </header>
 
     <div v-if="loading" class="memoir-state xq-container">
@@ -34,14 +37,11 @@
     </div>
 
     <template v-else>
-      <section v-for="(group, gi) in groups" :key="group.year" class="year-band"
+      <section v-for="group in groups" :key="group.year" class="year-band"
         :data-year="group.year">
         <header class="band-head xq-container">
-          <div class="band-titles">
-            <span class="band-index">{{ String(gi + 1).padStart(2, '0') }}</span>
-            <h2 class="band-year">{{ group.year }}</h2>
-            <span class="band-count">{{ group.items.length }} 张</span>
-          </div>
+          <h2 class="band-year">{{ group.year }}</h2>
+          <span class="band-count">{{ group.items.length }} 张</span>
           <span class="band-line" aria-hidden="true"></span>
         </header>
 
@@ -62,7 +62,7 @@
                 :title="item.title || item.shotDate || ''"
                 @click="openDetail(item)"
               >
-                <img :src="item.imageUrl" :alt="item.title || '照片'" loading="lazy" decoding="async" draggable="false" />
+                <img :src="ossThumb(item.imageUrl)" :alt="item.title || '照片'" decoding="async" draggable="false" />
               </button>
             </div>
           </div>
@@ -96,7 +96,7 @@
 
         <div class="photo-stage">
           <div class="photo-frame">
-            <img :key="current.id" :src="current.imageUrl" :alt="current.title || '照片'" />
+            <img :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'" />
           </div>
         </div>
 
@@ -125,6 +125,11 @@ import { getGalleryPhotosApi } from '../../api'
 const loading = ref(true)
 const loadError = ref(false)
 const photos = ref([])
+
+const ossThumb = (url, width = 800) =>
+  url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
+    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_82`
+    : url
 
 const load = async () => {
   loading.value = true
@@ -297,31 +302,45 @@ onBeforeUnmount(() => {
   padding-bottom: 20px;
 }
 
-/* ---------- 头部 ---------- */
-.memoir-hero {
-  padding-top: 64px;
-  padding-bottom: 24px;
+/* ---------- 头部（紧凑栏） ---------- */
+.memoir-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  padding-top: 22px;
+  padding-bottom: 6px;
 }
 
 .m-kicker {
-  margin: 0;
-  font-size: 11.5px;
-  letter-spacing: 0.34em;
+  display: block;
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
   color: var(--xq-amber);
 }
 
 .m-title {
-  margin: 16px 0 12px;
+  margin: 0;
   font-family: var(--xq-serif);
-  font-size: clamp(36px, 5vw, 58px);
-  letter-spacing: 0.14em;
+  font-size: clamp(24px, 2.6vw, 30px);
+  letter-spacing: 0.12em;
+  line-height: 1.2;
   color: #fffdf7;
 }
 
-.m-sub {
-  margin: 0;
-  font-size: 13px;
-  letter-spacing: 0.14em;
+.bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding-bottom: 2px;
+}
+
+.m-count {
+  font-size: 12px;
+  letter-spacing: 0.12em;
   color: rgba(245, 241, 230, 0.42);
 }
 
@@ -329,7 +348,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 22px;
 }
 
 .year-chip {
@@ -377,51 +395,41 @@ onBeforeUnmount(() => {
 
 /* ---------- 年份区 ---------- */
 .year-band {
-  padding: 34px 0 44px;
+  padding: 14px 0 26px;
 }
 
 .band-head {
   position: sticky;
   top: 64px;
   z-index: 3;
-  padding-top: 14px;
-  padding-bottom: 14px;
-  background: linear-gradient(180deg, rgba(8, 16, 9, 0.94), rgba(8, 16, 9, 0.72) 70%, transparent);
-}
-
-.band-titles {
   display: flex;
   align-items: baseline;
-  gap: 16px;
-}
-
-.band-index {
-  font-family: var(--xq-mono);
-  font-size: 11px;
-  letter-spacing: 0.18em;
-  color: var(--xq-amber);
-  opacity: 0.8;
+  gap: 10px;
+  padding-top: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  background: linear-gradient(180deg, rgba(8, 16, 9, 0.94), rgba(8, 16, 9, 0.75) 70%, transparent);
 }
 
 .band-year {
   margin: 0;
   font-family: var(--xq-serif);
-  font-size: clamp(30px, 3.6vw, 46px);
+  font-size: clamp(20px, 2vw, 24px);
   letter-spacing: 0.1em;
   color: #fffdf7;
 }
 
 .band-count {
-  font-size: 12.5px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   color: rgba(245, 241, 230, 0.4);
 }
 
 .band-line {
-  display: block;
-  margin-top: 12px;
+  flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, rgba(217, 160, 91, 0.45), rgba(245, 241, 230, 0.08));
+  transform: translateY(-4px);
+  background: linear-gradient(90deg, rgba(217, 160, 91, 0.4), rgba(245, 241, 230, 0.06));
 }
 
 /* ---------- 流动照片行 ---------- */
