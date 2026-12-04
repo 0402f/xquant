@@ -236,6 +236,7 @@ const onToggleColorMode = () => toggleColorMode(route.path)
 }
 
 .header-inner {
+  max-width: 1440px;
   height: 64px;
   display: flex;
   align-items: center;
