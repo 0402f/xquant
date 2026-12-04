@@ -86,36 +86,61 @@ const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getD
 
 async function main() {
   console.log(`扫描目录：${dir}`)
-  const files = walk(dir)
-  console.log(`发现 ${files.length} 个图片文件（heic/heif/jpg/jpeg）`)
+
+  const preparedFile = path.join(dir, 'manifest.json')
+  const prepared = fs.existsSync(preparedFile)
+    ? JSON.parse(fs.readFileSync(preparedFile, 'utf8'))
+    : null
 
   const candidates = []
   let skippedYear = 0
   let skippedDone = 0
-  for (const file of files) {
-    const stat = fs.statSync(file)
-    const key = path.relative(dir, file)
-    if (manifest[key] && manifest[key].size === stat.size) {
-      skippedDone += 1
-      continue
+
+  if (prepared) {
+    console.log(`使用预处理清单：${preparedFile}（${prepared.length} 张）`)
+    for (const entry of prepared) {
+      const file = path.join(dir, entry.file)
+      if (!fs.existsSync(file)) continue
+      if (entry.shotDate && !entry.shotDate.startsWith(`${year}-`)) {
+        skippedYear += 1
+        continue
+      }
+      const stat = fs.statSync(file)
+      if (manifest[entry.file] && manifest[entry.file].size === stat.size) {
+        skippedDone += 1
+        continue
+      }
+      candidates.push({ file, key: entry.file, shotDate: entry.shotDate })
     }
-    let shot = null
-    try {
-      const exif = await exifr.parse(file, { pick: ['DateTimeOriginal', 'CreateDate', 'Make', 'Model'] })
-      shot = exif?.DateTimeOriginal || exif?.CreateDate || null
-    } catch {}
-    if (!shot) shot = stat.mtime
-    if (String(shot.getFullYear()) !== year) {
-      skippedYear += 1
-      continue
+  } else {
+    const files = walk(dir)
+    console.log(`发现 ${files.length} 个图片文件（heic/heif/jpg/jpeg）`)
+    for (const file of files) {
+      const stat = fs.statSync(file)
+      const key = path.relative(dir, file)
+      if (manifest[key] && manifest[key].size === stat.size) {
+        skippedDone += 1
+        continue
+      }
+      let shot = null
+      try {
+        const exif = await exifr.parse(file, { pick: ['DateTimeOriginal', 'CreateDate', 'Make', 'Model'] })
+        shot = exif?.DateTimeOriginal || exif?.CreateDate || null
+      } catch {}
+      if (!shot) shot = stat.mtime
+      if (String(shot.getFullYear()) !== year) {
+        skippedYear += 1
+        continue
+      }
+      candidates.push({ file, key, shot })
     }
-    candidates.push({ file, key, shot })
   }
 
   console.log(`待导入 ${candidates.length} 张（跳过：已导入 ${skippedDone}，非 ${year} 年 ${skippedYear}）`)
+  const shotOf = (item) => item.shotDate || dateKey(item.shot)
   if (dryRun || !candidates.length) {
     for (const item of candidates.slice(0, 20)) {
-      console.log(`  [dry-run] ${path.basename(item.file)} → ${dateKey(item.shot)}`)
+      console.log(`  [dry-run] ${path.basename(item.file)} → ${shotOf(item)}`)
     }
     if (candidates.length > 20) console.log(`  … 共 ${candidates.length} 张`)
     return
@@ -153,7 +178,7 @@ async function main() {
             title: name.replace(/\.[^.]+$/, ''),
             description: '',
             location: '',
-            shotDate: dateKey(item.shot),
+            shotDate: item.shotDate || dateKey(item.shot),
             imageUrl: record.url,
             status: 1
           })
@@ -161,7 +186,7 @@ async function main() {
         manifest[item.key] = { size: fs.statSync(item.file).size, id: created.id, url: record.url, importedAt: new Date().toISOString() }
         saveManifest()
         ok += 1
-        console.log(`[${ok + failed}/${todo.length}] ✔ ${name} → ${dateKey(item.shot)}`)
+        console.log(`[${ok + failed}/${todo.length}] ✔ ${name} → ${item.shotDate || dateKey(item.shot)}`)
       } catch (e) {
         failed += 1
         console.warn(`[${ok + failed}/${todo.length}] ✘ ${name}：${e.message}`)

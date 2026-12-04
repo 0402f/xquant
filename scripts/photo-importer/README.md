@@ -19,12 +19,32 @@ iPhone 用 USB 连接电脑并「信任此电脑」后：
 2. 里面是按月份命名的文件夹（如 `202601__`、`202611__`）
 3. 把需要的月份文件夹复制到电脑，例如 `D:\iphone-import`（2026 年的照片就是 `2026xx__` 系列文件夹）
 
-## 第二步：运行导入
+## 第二步（可选）：预处理整理
+
+从 iPhone 直接拷出的文件夹可以先用 prepare 整理：按「年-月」分桶、HEIC 转 JPG、提取 EXIF 拍摄日期/GPS，生成 `manifest.json` 元数据清单。
+
+```bash
+node prepare.mjs --src D:\iphone-import\raw\2026 --out D:\iphone-import\processed
+```
+
+输出结构：
+
+```
+D:\iphone-import\processed\
+  2026-01\  (照片)
+  2026-02\
+  ...
+  manifest.json   (每张照片的 shotDate / gps / 来源)
+```
+
+## 第三步：运行导入
 
 ```bash
 cd scripts/photo-importer
-node import.mjs --dir D:\iphone-import --year 2026
+node import.mjs --dir D:\iphone-import\processed --year 2026 --base http://<deploy-host>
 ```
+
+目录下有 `manifest.json` 时会直接使用其中的拍摄日期（不再依赖图片 EXIF），拍摄日期自动填入照片记录。
 
 - 会提示输入后台账号密码（默认账号 `admin`，也可用环境变量 `XQ_PASS` 传入密码）
 - 默认连接 `https://ridge.jiewei.cloud`，内网可加 `--base http://<deploy-host>`
