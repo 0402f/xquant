@@ -1,0 +1,12 @@
+{
+  "name": "xquant-photo-importer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "import": "node import.mjs"
+  },
+  "dependencies": {
+    "exifr": "^7.1.3",
+    "heic-convert": "^2.1.0"
+  }
+}
