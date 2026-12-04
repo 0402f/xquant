@@ -1,46 +1,47 @@
 <template>
   <div class="gallery-page">
-    <!-- 隧道模式 -->
+    <!-- 曲面墙模式 -->
     <div
-      v-if="mode === 'tunnel'"
-      class="tunnel-stage"
+      v-if="mode === 'wall'"
+      class="wall-stage"
       @mousemove="onMouseMove"
       @mouseleave="onMouseLeave"
+      @wheel.prevent="onWheel"
     >
-      <div class="tunnel-persp">
-        <div class="tunnel-world" :style="worldStyle">
+      <div class="wall-persp">
+        <div class="wall-world" :style="worldStyle">
           <button
-            v-for="card in ringCards"
+            v-for="card in wallCards"
             :key="card.key"
             type="button"
-            class="t-card"
+            class="w-card"
             :style="cardStyle(card)"
-            @mouseenter="targetSpeed = 0.18"
+            @mouseenter="targetSpeed = 0.22"
             @mouseleave="targetSpeed = 1"
             @click="openDetail(card.art)"
           >
-            <span class="t-card-mat">
-              <span class="t-card-art">
+            <span class="w-card-mat">
+              <span class="w-card-art">
                 <img :src="card.art.img" :alt="card.art.title" draggable="false"
-                  :style="{ filter: `hue-rotate(${card.hue}deg) saturate(1.05)` }" />
+                  :style="{ filter: `hue-rotate(${card.hue}deg) saturate(1.04) brightness(1.14)` }" />
               </span>
-              <span class="t-card-cap">{{ card.art.title }}</span>
+              <span class="w-card-cap">{{ card.art.title }}</span>
             </span>
           </button>
         </div>
       </div>
 
-      <div class="tunnel-vignette" aria-hidden="true"></div>
+      <div class="wall-vignette" aria-hidden="true"></div>
 
-      <header class="tunnel-head">
-        <p class="t-kicker">RIDGE · PRINT TUNNEL</p>
-        <h1 class="t-title">画廊隧道</h1>
-        <p class="t-sub">移动鼠标环顾 · 悬停减速 · 点击画作查看详情</p>
+      <header class="wall-head">
+        <p class="w-kicker">RIDGE · PRINT WALL</p>
+        <h1 class="w-title">曲面画廊</h1>
+        <p class="w-sub">滚动向里推进 · 停下自动漫游 · 悬停减速 · 点击放大查看</p>
       </header>
 
-      <div class="tunnel-tools">
+      <div class="wall-tools">
         <div class="mode-switch">
-          <button type="button" :class="{ active: mode === 'tunnel' }" @click="switchMode('tunnel')">隧道</button>
+          <button type="button" :class="{ active: mode === 'wall' }" @click="switchMode('wall')">曲面</button>
           <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
         </div>
       </div>
@@ -49,9 +50,9 @@
     <!-- 列表模式 -->
     <div v-else class="list-view">
       <header class="list-head xq-container">
-        <p class="t-kicker">RIDGE · PRINT TUNNEL</p>
+        <p class="w-kicker">RIDGE · PRINT WALL</p>
         <h1 class="list-title">全部作品</h1>
-        <p class="t-sub">{{ artworks.length }} 幅 · 点击查看作品详情</p>
+        <p class="w-sub">{{ artworks.length }} 幅 · 点击放大查看</p>
       </header>
       <div class="list-grid xq-container">
         <button v-for="art in artworks" :key="art.id" type="button" class="list-card" @click="openDetail(art)">
@@ -64,43 +65,59 @@
           </span>
         </button>
       </div>
-      <div class="tunnel-tools">
+      <div class="wall-tools">
         <div class="mode-switch">
-          <button type="button" :class="{ active: mode === 'tunnel' }" @click="switchMode('tunnel')">隧道</button>
+          <button type="button" :class="{ active: mode === 'wall' }" @click="switchMode('wall')">曲面</button>
           <button type="button" :class="{ active: mode === 'list' }" @click="switchMode('list')">列表</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 作品详情 -->
+  <!-- 放大查看 -->
   <Teleport to="body">
-    <Transition name="art-fade">
-      <div v-if="current" class="detail-overlay" @click.self="closeDetail">
-        <div class="detail-panel">
-          <button type="button" class="detail-close" aria-label="关闭" @click="closeDetail">
+    <Transition name="zoom-fade">
+      <div v-if="current" class="zoom-overlay" @click.self="closeDetail">
+        <div class="zoom-topbar">
+          <span class="zoom-brand">RIDGE · PRINT WALL</span>
+          <span class="zoom-counter">{{ currentNo }} / {{ totalNo }}</span>
+          <button type="button" class="zoom-close" aria-label="关闭" @click="closeDetail">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
+        </div>
 
-          <div class="detail-stage">
-            <div class="detail-frame">
-              <img :src="current.img" :alt="current.title" />
-            </div>
+        <div class="zoom-stage">
+          <div class="zoom-card">
+            <img :src="current.img" :alt="current.title" />
+            <span class="zoom-card-cap">{{ current.title }}</span>
           </div>
+        </div>
 
-          <div class="detail-info">
-            <p class="t-kicker">RIDGE ORIGINAL · {{ current.no }}</p>
-            <h2 class="detail-name">{{ current.title }}</h2>
-            <p class="detail-desc">{{ current.desc }}</p>
-            <p class="detail-note">限量版画 · Ridge 工作室</p>
+        <aside class="zoom-index">
+          <p class="zoom-index-head">Index</p>
+          <button
+            v-for="(art, i) in artworks"
+            :key="art.id"
+            type="button"
+            class="zoom-index-item"
+            :class="{ active: art.id === current.id }"
+            @click="current = art"
+          >
+            <span class="idx-line"></span>
+            <span class="idx-no">{{ String(i + 1).padStart(2, '0') }}</span>
+            <span class="idx-name">{{ art.title }}</span>
+          </button>
+        </aside>
 
-            <div class="detail-nav">
-              <button type="button" class="nav-btn" @click="stepArt(-1)">← 上一幅</button>
-              <button type="button" class="nav-btn" @click="stepArt(1)">下一幅 →</button>
-            </div>
+        <div class="zoom-info">
+          <h2 class="zoom-title">{{ current.title }}</h2>
+          <p class="zoom-desc">{{ current.desc }}</p>
+          <div class="zoom-nav">
+            <button type="button" class="nav-btn" @click="stepArt(-1)">← 上一幅</button>
+            <button type="button" class="nav-btn" @click="stepArt(1)">下一幅 →</button>
           </div>
         </div>
       </div>
@@ -174,49 +191,49 @@ const artworks = TITLES.map(([title, desc], i) => ({
   img: `data:image/svg+xml,${encodeURIComponent(artSvg(i + 3, PALETTES[i]))}`
 }))
 
-/* ---------- 隧道几何 ---------- */
-const RING_COUNT = 13
-const CARDS_PER_RING = 8
-const RING_GAP = 430
-const DEPTH = RING_COUNT * RING_GAP
-const NEAR_Z = 320
-const RADIUS_X = 620
-const RADIUS_Y = 420
+/* ---------- 曲面墙几何 ---------- */
+const ARC_LEN = 3600
+const COL_GAP = 200
+const COLS = 18
+const ROW_YS = [-840, -560, -280, 0, 280, 560, 840]
+const CURVE_RADIUS = 2400
+const LEFT_X = -1150
+const Z_BASE = 120
+const AUTO_SPEED = 150
 
-const mode = ref('tunnel')
-const progress = ref(0)
+const mode = ref('wall')
+const flow = ref(0)
+const boost = ref(0)
+const reveal = ref(0)
 const targetSpeed = ref(1)
 let speedFactor = 1
 const cam = reactive({ rx: 0, ry: 0 })
 const camTarget = reactive({ x: 0, y: 0 })
-const stageEl = ref(null)
 
-const FAR_Z = -DEPTH + NEAR_Z
-
-const ringCards = computed(() => {
+const wallCards = computed(() => {
   const cards = []
-  for (let r = 0; r < RING_COUNT; r++) {
-    const z = ((((r * RING_GAP - progress.value) % DEPTH) + DEPTH) % DEPTH) - DEPTH + NEAR_Z
-    if (z > NEAR_Z) continue
-    let ringOpacity = 1
-    if (z < FAR_Z + 820) ringOpacity = Math.max(0, (z - FAR_Z) / 820)
-    else if (z > 120) ringOpacity = Math.max(0.06, 1 - ((z - 120) / (NEAR_Z - 120)) * 0.94)
-    if (ringOpacity < 0.02) continue
-    for (let j = 0; j < CARDS_PER_RING; j++) {
-      const idx = r * CARDS_PER_RING + j
+  for (let c = 0; c < COLS; c++) {
+    for (let r = 0; r < ROW_YS.length; r++) {
+      const idx = c * ROW_YS.length + r
       const art = artworks[idx % artworks.length]
-      const angle = (j / CARDS_PER_RING) * Math.PI * 2 + r * 0.42
-      const x = Math.cos(angle) * RADIUS_X
-      const y = Math.sin(angle) * RADIUS_Y + 24
-      const rot = (angle * 180) / Math.PI
-      const w = 158 + ((idx * 53) % 64)
-      const h = Math.round(w * 1.33)
+      const stagger = (r % 2) * 130 + ((idx * 31) % 40)
+      const s = ((((c * COL_GAP + stagger - flow.value) % ARC_LEN) + ARC_LEN) % ARC_LEN)
+      const theta = s / CURVE_RADIUS
+      const x = LEFT_X + CURVE_RADIUS * Math.sin(theta) + (((idx * 37) % 36) - 18)
+      const z = Z_BASE - CURVE_RADIUS * (1 - Math.cos(theta))
+      const y = ROW_YS[r] + (((idx * 29) % 30) - 15)
+      const ry = -(theta * 180) / Math.PI
+      const w = 150 + ((idx * 53) % 46)
+      const h = Math.round(w * 1.32)
+      let opacity = Math.min(1, s / 240, (ARC_LEN - s) / 700)
+      const delay = (c + r) * 28
+      const rev = Math.min(1, Math.max(0, (reveal.value * 1400 - delay) / 900))
+      opacity *= rev
+      if (opacity < 0.02) continue
       cards.push({
-        key: idx,
-        art,
-        x, y, z, rot, w, h,
-        hue: ((idx * 47) % 44) - 22,
-        opacity: ringOpacity
+        key: idx, art, x, y, z, ry, w, h,
+        hue: ((idx * 47) % 40) - 20,
+        opacity
       })
     }
   }
@@ -226,20 +243,20 @@ const ringCards = computed(() => {
 const cardStyle = (c) => ({
   width: `${c.w}px`,
   height: `${c.h}px`,
-  transform: `translate(-50%, -50%) translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotateZ(${c.rot.toFixed(1)}deg)`,
-  opacity: c.opacity
+  transform: `translate(-50%, -50%) translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, ${c.z.toFixed(1)}px) rotateY(${c.ry.toFixed(1)}deg)`,
+  opacity: c.opacity.toFixed(3)
 })
 
 const worldStyle = computed(() => ({
-  transform: `rotateX(${cam.rx.toFixed(2)}deg) rotateY(${cam.ry.toFixed(2)}deg)`
+  transform: `rotateX(${cam.rx.toFixed(2)}deg) rotateY(${(cam.ry - 20).toFixed(2)}deg)`
 }))
 
 const onMouseMove = (e) => {
   const rect = e.currentTarget.getBoundingClientRect()
   const dx = (e.clientX - rect.left) / rect.width - 0.5
   const dy = (e.clientY - rect.top) / rect.height - 0.5
-  camTarget.x = dy * -2.4
-  camTarget.y = dx * 3
+  camTarget.x = dy * -2
+  camTarget.y = dx * 2.6
 }
 
 const onMouseLeave = () => {
@@ -248,11 +265,18 @@ const onMouseLeave = () => {
   targetSpeed.value = 1
 }
 
-/* ---------- 详情 ---------- */
+const onWheel = (e) => {
+  boost.value = Math.min(1600, boost.value + Math.abs(e.deltaY) * 1.8)
+}
+
+/* ---------- 放大查看 ---------- */
 const current = ref(null)
 const currentIndex = computed(() =>
   current.value ? artworks.findIndex((a) => a.id === current.value.id) : -1
 )
+const currentNo = computed(() => String(currentIndex.value + 1).padStart(2, '0'))
+const totalNo = computed(() => String(artworks.length).padStart(2, '0'))
+
 const openDetail = (art) => {
   current.value = art
   targetSpeed.value = 1
@@ -291,9 +315,15 @@ const tick = (ts) => {
   }
   const dt = Math.min(64, ts - lastTs)
   lastTs = ts
-  if (mode.value !== 'tunnel' || current.value || document.hidden) return
-  speedFactor += (targetSpeed.value - speedFactor) * Math.min(1, dt / 160)
-  progress.value += dt * 0.105 * speedFactor
+  if (mode.value !== 'wall' || document.hidden) return
+  if (reveal.value < 1) reveal.value = Math.min(1, reveal.value + dt / 1100)
+  if (!current.value) {
+    speedFactor += (targetSpeed.value - speedFactor) * Math.min(1, dt / 160)
+    flow.value += ((AUTO_SPEED * speedFactor + boost.value) * dt) / 1000
+    boost.value *= Math.exp(-dt / 450)
+  } else {
+    flow.value += ((AUTO_SPEED * 0.12) * dt) / 1000
+  }
   cam.rx += (camTarget.x - cam.rx) * Math.min(1, dt / 240)
   cam.ry += (camTarget.y - cam.ry) * Math.min(1, dt / 240)
 }
@@ -318,36 +348,35 @@ onBeforeUnmount(() => {
   min-height: calc(100vh - 64px);
 }
 
-/* ---------- 隧道 ---------- */
-.tunnel-stage {
+/* ---------- 曲面墙 ---------- */
+.wall-stage {
   position: relative;
   height: calc(100vh - 64px);
   min-height: 520px;
   overflow: hidden;
   background:
-    radial-gradient(900px 480px at 50% 42%, rgba(30, 66, 47, 0.5), transparent 62%),
-    radial-gradient(1400px 700px at 50% 120%, rgba(9, 18, 13, 0.9), transparent 70%),
-    linear-gradient(180deg, #081009 0%, #0b1410 55%, #060b08 100%);
+    radial-gradient(1100px 600px at 30% 46%, rgba(28, 60, 43, 0.42), transparent 62%),
+    linear-gradient(180deg, #060b08 0%, #0b1410 52%, #050907 100%);
 }
 
-.tunnel-persp {
+.wall-persp {
   position: absolute;
   inset: 0;
-  perspective: 1150px;
-  perspective-origin: 50% 44%;
+  perspective: 1300px;
+  perspective-origin: 42% 46%;
 }
 
-.tunnel-world {
+.wall-world {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
   will-change: transform;
 }
 
-.t-card {
+.w-card {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 46%;
   padding: 0;
   border: none;
   background: none;
@@ -355,62 +384,63 @@ onBeforeUnmount(() => {
   will-change: transform, opacity;
 }
 
-.t-card-mat {
+.w-card-mat {
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 8px 8px 0;
+  padding: 7px 7px 0;
   background: #ece6d8;
   border: 1px solid rgba(120, 95, 60, 0.5);
   box-shadow:
-    0 18px 44px rgba(0, 0, 0, 0.5),
+    0 16px 40px rgba(0, 0, 0, 0.5),
     inset 0 0 0 1px rgba(255, 252, 240, 0.5);
   transition: box-shadow 0.25s, filter 0.25s;
 }
 
-.t-card:hover .t-card-mat {
+.w-card:hover .w-card-mat {
   box-shadow:
     0 22px 54px rgba(217, 160, 91, 0.3),
     0 0 0 1px rgba(217, 160, 91, 0.6);
   filter: brightness(1.05);
 }
 
-.t-card-art {
+.w-card-art {
   display: block;
   flex: 1;
   min-height: 0;
   background: #0d1a12;
 }
 
-.t-card-art img {
+.w-card-art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.t-card-cap {
+.w-card-cap {
   flex: none;
-  padding: 6px 2px 7px;
-  font-size: 9.5px;
-  letter-spacing: 0.24em;
+  padding: 5px 2px 6px;
+  font-size: 9px;
+  letter-spacing: 0.22em;
   color: #4a3b26;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
 }
 
-.tunnel-vignette {
+.wall-vignette {
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 90% at 50% 44%, transparent 52%, rgba(4, 8, 5, 0.88) 100%),
-    linear-gradient(180deg, rgba(6, 11, 8, 0.65), transparent 22%, transparent 78%, rgba(6, 11, 8, 0.75));
+    linear-gradient(90deg, transparent 72%, rgba(3, 6, 4, 0.5) 100%),
+    radial-gradient(120% 90% at 36% 46%, transparent 56%, rgba(3, 6, 4, 0.82) 100%),
+    linear-gradient(180deg, rgba(4, 8, 5, 0.5), transparent 18%, transparent 82%, rgba(4, 8, 5, 0.62));
 }
 
-.tunnel-head {
+.wall-head {
   position: absolute;
   top: 30px;
   left: 50%;
@@ -422,14 +452,14 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-.t-kicker {
+.w-kicker {
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.34em;
   color: var(--xq-amber);
 }
 
-.t-title {
+.w-title {
   margin: 12px 0 8px;
   font-family: var(--xq-serif);
   font-size: clamp(28px, 3.8vw, 42px);
@@ -437,22 +467,21 @@ onBeforeUnmount(() => {
   color: #fffdf7;
 }
 
-.t-sub {
+.w-sub {
   margin: 0;
   font-size: 12px;
   letter-spacing: 0.16em;
   color: rgba(245, 241, 230, 0.42);
 }
 
-.tunnel-tools {
+.wall-tools {
   position: absolute;
   right: max(20px, calc((100vw - 1440px) / 2 + 20px));
   top: 20px;
   z-index: 6;
 }
 
-.tunnel-stage .mode-switch,
-.list-view .mode-switch {
+.mode-switch {
   display: flex;
   padding: 3px;
   border-radius: 999px;
@@ -489,7 +518,7 @@ onBeforeUnmount(() => {
   min-height: calc(100vh - 64px);
 }
 
-.list-view .tunnel-tools {
+.list-view .wall-tools {
   top: 76px;
 }
 
@@ -563,36 +592,42 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-/* ---------- 详情 ---------- */
-.detail-overlay {
+/* ---------- 放大查看 ---------- */
+.zoom-overlay {
   position: fixed;
   inset: 0;
   z-index: 95;
+  background: rgba(4, 8, 5, 0.5);
+  backdrop-filter: blur(5px);
+}
+
+.zoom-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 28px;
-  background: rgba(5, 10, 7, 0.78);
-  backdrop-filter: blur(8px);
+  gap: 18px;
+  padding: 16px 26px;
+  color: rgba(245, 241, 230, 0.6);
 }
 
-.detail-panel {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  width: min(1040px, 100%);
-  max-height: calc(100vh - 56px);
-  border: 1px solid rgba(217, 160, 91, 0.28);
-  background: linear-gradient(165deg, #0f2518 0%, #0a1710 100%);
-  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
-  overflow: hidden;
+.zoom-brand {
+  font-size: 12px;
+  letter-spacing: 0.26em;
+  color: rgba(245, 241, 230, 0.72);
 }
 
-.detail-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 3;
+.zoom-counter {
+  margin-left: auto;
+  font-family: var(--xq-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  color: rgba(240, 196, 137, 0.85);
+}
+
+.zoom-close {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -606,76 +641,140 @@ onBeforeUnmount(() => {
   transition: color 0.2s, border-color 0.2s;
 }
 
-.detail-close:hover {
+.zoom-close:hover {
   color: #fffdf7;
   border-color: rgba(245, 241, 230, 0.5);
 }
 
-.detail-stage {
+.zoom-stage {
+  position: absolute;
+  top: 58px;
+  left: 5%;
+  right: 330px;
+  bottom: 168px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 48px 40px;
-  background:
-    radial-gradient(520px 400px at 50% 42%, rgba(34, 74, 52, 0.42), transparent 70%),
-    #0a130e;
 }
 
-.detail-frame {
-  width: min(76%, 400px);
-  padding: 12px;
-  background: #ece6d8;
-  border: 1px solid rgba(120, 95, 60, 0.5);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
-}
-
-.detail-frame img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 10 / 13;
-  object-fit: cover;
-}
-
-.detail-info {
+.zoom-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 46px 42px 36px;
+  width: min(78%, 620px);
+  max-height: 100%;
+  padding: 12px 12px 0;
+  background: #ece6d8;
+  border: 1px solid rgba(120, 95, 60, 0.5);
+  box-shadow: 0 46px 120px rgba(0, 0, 0, 0.7);
+}
+
+.zoom-card img {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 10 / 13;
+  object-fit: cover;
+  max-height: calc(100vh - 320px);
+}
+
+.zoom-card-cap {
+  padding: 10px 2px 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.28em;
+  color: #4a3b26;
+  text-align: center;
+}
+
+.zoom-index {
+  position: absolute;
+  top: 74px;
+  right: 26px;
+  bottom: 190px;
+  width: 272px;
+  padding-left: 22px;
+  border-left: 1px dashed rgba(245, 241, 230, 0.14);
   overflow-y: auto;
 }
 
-.detail-name {
-  margin: 0;
+.zoom-index-head {
+  margin: 0 0 16px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: rgba(245, 241, 230, 0.4);
+}
+
+.zoom-index-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(245, 241, 230, 0.45);
+  cursor: pointer;
+  transition: color 0.18s;
+}
+
+.zoom-index-item:hover {
+  color: rgba(245, 241, 230, 0.8);
+}
+
+.zoom-index-item .idx-line {
+  width: 18px;
+  height: 1px;
+  background: rgba(245, 241, 230, 0.25);
+  transition: width 0.2s, background 0.2s;
+}
+
+.zoom-index-item .idx-no {
+  font-family: var(--xq-mono);
+  font-size: 10.5px;
+  opacity: 0.7;
+}
+
+.zoom-index-item.active {
+  color: #f0c489;
+}
+
+.zoom-index-item.active .idx-line {
+  width: 30px;
+  background: var(--xq-amber);
+}
+
+.zoom-info {
+  position: absolute;
+  left: 5%;
+  right: 340px;
+  bottom: 26px;
+}
+
+.zoom-title {
+  margin: 0 0 8px;
   font-family: var(--xq-serif);
-  font-size: 30px;
+  font-size: clamp(26px, 3.4vw, 44px);
   letter-spacing: 0.1em;
   color: #fffdf7;
 }
 
-.detail-desc {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.95;
-  color: rgba(245, 241, 230, 0.62);
+.zoom-desc {
+  margin: 0 0 14px;
+  max-width: 620px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: rgba(245, 241, 230, 0.5);
 }
 
-.detail-note {
-  margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: rgba(245, 241, 230, 0.32);
-}
-
-.detail-nav {
+.zoom-nav {
   display: flex;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 22px;
-  border-top: 1px dashed rgba(245, 241, 230, 0.14);
 }
 
 .nav-btn {
-  padding: 9px 18px;
+  padding: 8px 17px;
   border: 1px solid rgba(245, 241, 230, 0.22);
   border-radius: 999px;
   background: none;
@@ -692,46 +791,39 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 过渡 ---------- */
-.art-fade-enter-active,
-.art-fade-leave-active {
-  transition: opacity 0.25s ease;
+.zoom-fade-enter-active,
+.zoom-fade-leave-active {
+  transition: opacity 0.28s ease;
 }
 
-.art-fade-enter-active .detail-panel,
-.art-fade-leave-active .detail-panel {
-  transition: transform 0.3s ease;
+.zoom-fade-enter-active .zoom-card,
+.zoom-fade-leave-active .zoom-card {
+  transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.art-fade-enter-from,
-.art-fade-leave-to {
+.zoom-fade-enter-from,
+.zoom-fade-leave-to {
   opacity: 0;
 }
 
-.art-fade-enter-from .detail-panel,
-.art-fade-leave-to .detail-panel {
-  transform: translateY(14px) scale(0.985);
+.zoom-fade-enter-from .zoom-card,
+.zoom-fade-leave-to .zoom-card {
+  transform: scale(0.92) translateY(10px);
 }
 
 /* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  .zoom-index {
+    display: none;
+  }
+
+  .zoom-stage,
+  .zoom-info {
+    right: 5%;
+  }
+}
+
 @media (max-width: 980px) {
-  .detail-panel {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-  }
-
-  .detail-stage {
-    padding: 40px 32px 20px;
-  }
-
-  .detail-info {
-    padding: 24px 32px 32px;
-    overflow: visible;
-  }
-
-  .detail-nav {
-    margin-top: 8px;
-  }
-
   .list-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 26px 20px;
@@ -739,12 +831,16 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .detail-overlay {
-    padding: 14px;
-  }
-
   .list-grid {
     grid-template-columns: 1fr;
+  }
+
+  .zoom-stage {
+    bottom: 200px;
+  }
+
+  .zoom-card {
+    width: 92%;
   }
 }
 </style>
