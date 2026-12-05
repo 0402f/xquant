@@ -66,6 +66,12 @@ public class GalleryServiceImpl implements GalleryService {
             throw new BizException(400, "图片地址不合法");
         }
         photo.setImageUrl(imageUrl);
+        String videoUrl = dto.videoUrl() == null ? "" : dto.videoUrl().trim();
+        if (StringUtils.hasText(videoUrl)
+                && !(videoUrl.startsWith("http://") || videoUrl.startsWith("https://"))) {
+            throw new BizException(400, "视频地址不合法");
+        }
+        photo.setVideoUrl(videoUrl);
         photo.setTitle(trimToEmpty(dto.title()));
         photo.setDescription(trimToEmpty(dto.description()));
         photo.setLocation(trimToEmpty(dto.location()));

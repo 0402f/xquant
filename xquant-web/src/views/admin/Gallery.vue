@@ -30,6 +30,7 @@
       <div v-for="row in viewPhotos" :key="row.id" class="cell">
         <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy"
           @click="openPreview(row)" @error="onThumbError($event, row.imageUrl)" />
+        <span v-if="row.videoUrl" class="live-badge">LIVE</span>
         <div class="cell-meta">
           <span class="cell-title" :title="row.title">{{ row.title || '未命名' }}</span>
           <span class="cell-date">{{ row.shotDate || '—' }}</span>
@@ -51,7 +52,9 @@
       <Transition name="ap-fade">
         <div v-if="preview.open && previewRow" class="ap-overlay" @click.self="preview.open = false">
           <div class="ap-stage">
-            <img :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
+            <video v-if="previewRow.videoUrl" :key="previewRow.id" :src="previewRow.videoUrl"
+              :poster="thumb(previewRow.imageUrl, 1600)" autoplay muted loop playsinline controls></video>
+            <img v-else :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
               @error="onThumbError($event, previewRow.imageUrl)" />
           </div>
           <button type="button" class="ap-nav is-prev" aria-label="上一张" @click="stepPreview(-1)">‹</button>
@@ -410,10 +413,25 @@ onBeforeUnmount(() => {
 }
 
 .cell {
+  position: relative;
   border: 1px solid var(--xq-border);
   border-radius: 10px;
   overflow: hidden;
   background: var(--xq-sheet);
+}
+
+.live-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(240, 196, 137, 0.55);
+  background: rgba(11, 20, 16, 0.72);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #f0c489;
+  pointer-events: none;
 }
 
 .cell-thumb {
@@ -489,13 +507,19 @@ onBeforeUnmount(() => {
   padding: 24px 70px 8px;
 }
 
-.ap-stage img {
+.ap-stage img,
+.ap-stage video {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   background: #ece6d8;
   padding: 10px;
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
+}
+
+.ap-stage video {
+  background: #000;
+  padding: 0;
 }
 
 .ap-bar {

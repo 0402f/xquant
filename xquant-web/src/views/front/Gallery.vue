@@ -72,9 +72,13 @@
           </div>
           <div class="wall xq-container">
             <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
-              :title="p.title || p.shotDate || ''" @click="openDetail(p)">
-              <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+              :class="{ 'is-live': !!p.videoUrl }" :title="p.title || p.shotDate || ''"
+              @click="openDetail(p)">
+              <video v-if="p.videoUrl" class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)"
+                muted loop playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
+              <img v-else :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
                 @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+              <span v-if="p.videoUrl" class="live-badge">LIVE</span>
             </button>
           </div>
         </div>
@@ -107,7 +111,9 @@
 
         <div class="photo-stage">
           <div class="photo-frame">
-            <img :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
+            <video v-if="current.videoUrl" :key="current.id" :src="current.videoUrl"
+              :poster="ossThumb(current.imageUrl, 1600)" autoplay muted loop playsinline controls></video>
+            <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
           </div>
         </div>
@@ -225,6 +231,15 @@ const scheduleReels = () => {
 const onImgLoad = (e) => {
   e.currentTarget.classList.add('is-loaded')
   scheduleReels()
+}
+
+const playLive = (e) => {
+  e.currentTarget.play().catch(() => {})
+}
+const resetLive = (e) => {
+  const video = e.currentTarget
+  video.pause()
+  video.currentTime = 0
 }
 
 const onImgError = (e, originalUrl) => {
@@ -509,6 +524,7 @@ onBeforeUnmount(() => {
 }
 
 .wall-item {
+  position: relative;
   display: block;
   width: 100%;
   margin: 0 0 12px;
@@ -519,6 +535,27 @@ onBeforeUnmount(() => {
   cursor: zoom-in;
   break-inside: avoid;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.wall-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #d8d1c0;
+}
+
+.live-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(240, 196, 137, 0.55);
+  background: rgba(11, 20, 16, 0.72);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #f0c489;
+  pointer-events: none;
 }
 
 .wall-item:hover {
@@ -626,11 +663,16 @@ onBeforeUnmount(() => {
   display: flex;
 }
 
-.photo-frame img {
+.photo-frame img,
+.photo-frame video {
   display: block;
   max-width: 100%;
   max-height: calc(100vh - 260px);
   object-fit: contain;
+}
+
+.photo-frame video {
+  background: #000;
 }
 
 .photo-info {

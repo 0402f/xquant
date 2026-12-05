@@ -21,6 +21,9 @@ public record GalleryPhotoSaveDTO(
         @Size(max = 500, message = "图片地址过长")
         String imageUrl,
 
+        @Size(max = 500, message = "视频地址过长")
+        String videoUrl,
+
         Integer status
 ) {
 }
