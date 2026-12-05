@@ -30,3 +30,6 @@ uploads/
 .env
 .env.*
 scripts/photo-importer/node_modules/
+
+# ---------- 本地 agent 记忆（含明文凭据，不入库） ----------
+.workbuddy/
