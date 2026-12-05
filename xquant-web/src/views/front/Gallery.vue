@@ -718,12 +718,13 @@ onBeforeUnmount(() => {
   background: #ece6d8;
   box-shadow: 0 46px 120px rgba(0, 0, 0, 0.7);
   display: flex;
+  align-items: center;
 }
 
 .photo-frame img {
   display: block;
   max-width: 100%;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 290px);
   object-fit: contain;
 }
 
@@ -731,6 +732,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: block;
   line-height: 0;
+  overflow: hidden;
   cursor: pointer;
   touch-action: none;
   -webkit-touch-callout: none;
