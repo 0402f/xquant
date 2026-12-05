@@ -167,13 +167,15 @@
       <div v-if="browse.open" class="browse-overlay">
         <button type="button" class="browse-close" aria-label="关闭" @click="closeBrowse">✕</button>
 
-        <Transition name="phase" mode="out-in">
+        <Transition name="phase">
           <section v-if="browse.phase === 'ring'" key="ring" class="ring-stage">
-            <p class="ring-kicker">YEAR IN REVIEW · {{ browse.year }}</p>
-            <h2 class="ring-title">影像环游</h2>
-            <div class="ring-scale" :style="{ transform: `scale(${ringScale.toFixed(3)}) rotateX(-26deg)` }">
-              <div class="ring-spin">
-                <div v-for="(p, i) in ringPhotos" :key="p.id" class="ring-card" :style="ringCardStyle(i)">
+            <div class="ring-head">
+              <p class="ring-kicker">YEAR IN REVIEW · {{ browse.year }}</p>
+              <h2 class="ring-title">影像环游</h2>
+            </div>
+            <div class="ring-viewport">
+              <div ref="ringSpinEl" class="ring-stage3d">
+                <div v-for="(p, i) in ringPhotos" :key="p.id" :ref="(el) => setRingCard(el, i)" class="ring-card">
                   <img :src="ossThumb(p.imageUrl, 320)" alt="" decoding="async" />
                 </div>
               </div>
@@ -373,20 +375,114 @@ const jumpYear = (year) => {
 /* ---------- 环形浏览 ---------- */
 const browse = reactive({ open: false, year: '', phase: 'ring', month: 'all', photos: [] })
 let ringTimer = 0
+let ringStopTimer = 0
 
+/** 环上最多放多少张：太多会挤成一团，28 张刚好可读 */
+const ringMax = ref(14)
 const ringPhotos = computed(() => {
   const total = browse.photos.length
   if (!total) return []
-  const step = Math.max(1, Math.ceil(total / 90))
-  const out = []
-  for (let i = 0; i < total; i += step) out.push(browse.photos[i])
+  const n = Math.min(ringMax.value, total)
+  if (total === n) return browse.photos.slice()
+  const out = new Array(n)
+  for (let i = 0; i < n; i++) out[i] = browse.photos[Math.floor((i * total) / n)]
   return out
 })
-const ringRadius = computed(() => Math.max(600, (ringPhotos.value.length * 46) / Math.PI))
-const ringScale = computed(() => Math.min(1, 330 / ringRadius.value))
-const ringCardStyle = (i) => {
-  const step = 360 / Math.max(1, ringPhotos.value.length)
-  return { transform: `rotateY(${(i * step).toFixed(2)}deg) translateZ(${ringRadius.value.toFixed(1)}px)` }
+
+const ringSpinEl = ref(null)
+const ringCards = []
+const setRingCard = (el, i) => {
+  ringCards[i] = el || null
+}
+
+/**
+ * 半弧形照片带：所有卡片正面朝观众，沿一条圆弧排布 —— 弧心在屏幕后下方，
+ * 于是中间那张最低最近（放大、清晰），两端向上翘起并后退（缩小、淡出）。
+ * 卡片沿弧线持续流动，走到一端时在淡出处回卷到另一端，看不到跳帧。
+ */
+const ringGeo = { R: 700, span: 146, step: 1, rise: 200, cosHalf: 0.9, yOffset: 100, scale: 1, halfDeg: 73 }
+const syncRingGeometry = () => {
+  const n = Math.max(1, ringPhotos.value.length)
+  const vw = window.innerWidth
+  const compact = vw < 768
+  const vpH = ringSpinEl.value?.parentElement?.clientHeight || window.innerHeight * 0.7
+  const cardHalf = compact ? 56 : 100
+
+  const span = compact ? 120 : 146
+  const halfRad = ((span / 2) * Math.PI) / 180
+  // 弧的横向跨度铺到屏幕两侧之外一点，半径由半张角反解
+  const R = (vw * (compact ? 0.47 : 0.52)) / Math.sin(halfRad)
+  // 两端相对中间抬起的像素：可用高度内尽量高，但不能让中间那张顶出可视区
+  const avail = Math.max(50, vpH / 2 - cardHalf - 12)
+  const rise = Math.min(avail * 2, compact ? 190 : 340)
+
+  ringGeo.R = R
+  ringGeo.span = span
+  ringGeo.step = span / n
+  ringGeo.halfDeg = span / 2
+  ringGeo.cosHalf = Math.cos(halfRad)
+  ringGeo.rise = rise
+  ringGeo.yOffset = rise / 2 // 整条弧上下居中
+  ringGeo.scale = avail * 2 >= 60 ? 1 : 0.8
+}
+
+let ringRaf = 0
+let ringLastTs = 0
+let ringStartTs = 0
+let ringTravel = 0
+const RING_DPS = 7.5 // 弧上流速：中段约 100px/s，约 19 秒走完一条弧
+
+const tickRing = (ts) => {
+  ringRaf = requestAnimationFrame(tickRing)
+  if (document.hidden) return
+  if (!ringStartTs) {
+    ringStartTs = ts
+    ringLastTs = ts
+    return
+  }
+  const dt = Math.min(56, ts - ringLastTs)
+  ringLastTs = ts
+  const t = (ts - ringStartTs) / 1000
+  const ramp = 1 - Math.exp(-t / 0.5) // 起转缓入，避免开屏突兀
+  const open = 1 - Math.pow(1 - Math.min(1, t / 0.75), 3) // 场景展开缓动
+  const { R, span, step, rise, cosHalf, yOffset, scale, halfDeg } = ringGeo
+  ringTravel = (ringTravel + (RING_DPS * ramp * dt) / 1000) % span
+
+  const n = ringPhotos.value.length
+  if (!n) return
+  const stage = ringSpinEl.value
+  if (stage) stage.style.transform = `scale(${(scale * (0.86 + 0.14 * open)).toFixed(4)})`
+
+  for (let i = 0; i < n; i++) {
+    const el = ringCards[i]
+    if (!el) continue
+    const rel = ((((i * step - ringTravel) % span) + span) % span) - span / 2
+    const rad = (rel * Math.PI) / 180
+    const c = Math.cos(rad)
+    const x = R * Math.sin(rad)
+    const z = R * (c - 1) // 中间 0（最近），两端负数（后退）
+    const y = (-rise * (1 - c)) / (1 - cosHalf) + yOffset
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${z.toFixed(1)}px)`
+    // 两端淡出，正好让回卷的那一下看不见；再叠一层随弧深度的明暗
+    const edge = Math.min(1, Math.max(0, (halfDeg - Math.abs(rel)) / (span * 0.14)))
+    const ease = edge * edge * (3 - 2 * edge)
+    const enter = Math.min(1, Math.max(0, (t - i * 0.03) / 0.45))
+    el.style.opacity = (Math.pow(ease, 1.6) * (0.55 + 0.45 * c) * enter).toFixed(3)
+  }
+}
+
+const stopRing = () => {
+  if (ringRaf) cancelAnimationFrame(ringRaf)
+  ringRaf = 0
+}
+
+const startRing = () => {
+  stopRing()
+  ringTravel = 0
+  ringLastTs = 0
+  ringStartTs = 0
+  syncRingGeometry()
+  ringRaf = requestAnimationFrame(tickRing)
 }
 
 const browseMonths = computed(
@@ -403,15 +499,24 @@ const openBrowse = (y) => {
   browse.photos = y.months.flatMap((m) => m.items)
   browse.phase = 'ring'
   browse.month = 'all'
+  ringMax.value = window.innerWidth < 768 ? 6 : 14
+  ringCards.length = 0 // 先清空，DOM 挂载时由函数式 ref 重新登记
   browse.open = true
   clearTimeout(ringTimer)
-  ringTimer = setTimeout(() => {
-    browse.phase = 'grid'
-  }, 2200)
+  clearTimeout(ringStopTimer)
+  nextTick(() => {
+    startRing()
+    ringTimer = setTimeout(() => {
+      browse.phase = 'grid' // 交叉淡出：环放大消散，照片墙推入，不再硬切
+      ringStopTimer = setTimeout(stopRing, 1400)
+    }, 2600)
+  })
 }
 const closeBrowse = () => {
   browse.open = false
   clearTimeout(ringTimer)
+  clearTimeout(ringStopTimer)
+  stopRing()
 }
 
 const current = ref(null)
@@ -498,6 +603,9 @@ onBeforeUnmount(() => {
   sceneObserver?.disconnect()
   reelResizeObserver?.disconnect()
   cancelAnimationFrame(reelRaf)
+  clearTimeout(ringTimer)
+  clearTimeout(ringStopTimer)
+  stopRing()
 })
 </script>
 
@@ -1145,9 +1253,12 @@ onBeforeUnmount(() => {
   border-color: rgba(245, 241, 230, 0.6);
 }
 
-.browse-fade-enter-active,
+.browse-fade-enter-active {
+  transition: opacity 0.42s ease-out;
+}
+
 .browse-fade-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity 0.34s ease-in;
 }
 
 .browse-fade-enter-from,
@@ -1162,9 +1273,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  padding: 5.5vh 0 6vh;
   overflow: hidden;
+}
+
+.ring-head {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  text-align: center;
 }
 
 .ring-kicker {
@@ -1175,52 +1292,47 @@ onBeforeUnmount(() => {
 }
 
 .ring-title {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-family: var(--xq-serif);
-  font-size: clamp(26px, 3vw, 36px);
-  letter-spacing: 0.14em;
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: 0.16em;
   color: #fffdf7;
-  position: relative;
-  z-index: 2;
+  text-shadow: 0 2px 24px rgba(6, 12, 8, 0.8);
 }
 
-.ring-kicker {
-  position: relative;
-  z-index: 2;
+.ring-viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  perspective: 2200px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
 }
 
-.ring-scale {
-  perspective: 1600px;
-  transform-style: preserve-3d;
-  margin-top: 84px;
-}
-
-.ring-spin {
+.ring-stage3d {
   position: relative;
   width: 0;
   height: 0;
   transform-style: preserve-3d;
-  animation: ring-spin 30s linear infinite;
-}
-
-@keyframes ring-spin {
-  from {
-    transform: rotateY(0deg);
-  }
-  to {
-    transform: rotateY(360deg);
-  }
+  will-change: transform;
 }
 
 .ring-card {
   position: absolute;
-  left: -48px;
-  top: -64px;
-  width: 96px;
-  height: 128px;
-  padding: 4px;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 200px;
+  margin: -100px 0 0 -75px;
+  padding: 5px;
   background: #ece6d8;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  backface-visibility: hidden;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+  opacity: 0;
 }
 
 .ring-card img {
@@ -1231,33 +1343,54 @@ onBeforeUnmount(() => {
 }
 
 .ring-hint {
-  margin-top: 22px;
+  flex: none;
+  margin-top: 10px;
   font-size: 11px;
   letter-spacing: 0.24em;
   color: rgba(245, 241, 230, 0.35);
 }
 
-.phase-enter-active,
+/* 环 → 墙：环轻微推近后隐去；照片墙连同一层渐变遮罩推入，遮罩比照片先到，
+   避免两层照片同时半透明造成"双重曝光"的糊感 */
+.phase-enter-active {
+  transition: opacity 0.42s ease-out, background-color 0.6s ease-out,
+    transform 0.9s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+
 .phase-leave-active {
-  transition: opacity 0.38s ease, transform 0.38s ease;
+  transition: opacity 0.7s ease, transform 1.1s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 
 .phase-enter-from {
   opacity: 0;
-  transform: scale(0.96);
+  transform: scale(0.985) translateY(8px);
+}
+
+/* 比基础规则更具体，才能让遮罩从全透明开始渐变 */
+.phase-enter-from.browse-grid-view {
+  background-color: rgba(6, 11, 8, 0);
 }
 
 .phase-leave-to {
   opacity: 0;
-  transform: scale(1.05);
+  transform: scale(1.1);
 }
 
+/* 环的标题先退场，避免与照片墙标题重叠 */
+.phase-leave-active .ring-head,
+.phase-leave-active .ring-hint {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+/* 平铺阶段 */
 /* 平铺阶段 */
 .browse-grid-view {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
+  background-color: rgba(6, 11, 8, 0.95);
 }
 
 .browse-head {
@@ -1439,10 +1572,9 @@ onBeforeUnmount(() => {
   }
 
   .ring-card {
-    width: 72px;
-    height: 96px;
-    left: -36px;
-    top: -48px;
+    width: 84px;
+    height: 112px;
+    margin: -56px 0 0 -42px;
   }
 
   .wall-item {
