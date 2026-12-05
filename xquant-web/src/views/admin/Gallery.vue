@@ -137,7 +137,7 @@ const activeMonth = ref('')
 
 const thumb = (url, width = 360) =>
   url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
-    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_78`
+    ? `${url}?x-oss-process=image/resize,w_${width}/format,webp/quality,q_78`
     : url
 
 const onThumbError = (e, originalUrl) => {

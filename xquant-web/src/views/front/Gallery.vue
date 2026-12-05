@@ -195,7 +195,7 @@ const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 const ossThumb = (url, width = 480) =>
   url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
-    ? `${url}?x-oss-process=image/resize,w_${width}/quality,q_80`
+    ? `${url}?x-oss-process=image/resize,w_${width}/format,webp/quality,q_80`
     : url
 
 const load = async () => {

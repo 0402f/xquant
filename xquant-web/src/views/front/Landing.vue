@@ -119,9 +119,15 @@ const heroText = computed(() => ({
 const isVideo = computed(() => hero.type === 'video' && !!hero.videoUrl)
 const isImage = computed(() => hero.type === 'image' && !!hero.imageUrl)
 const isBand = computed(() => isVideo.value || isImage.value || (hero.type === 'color' && !!hero.color))
+const heroBgUrl = computed(() => {
+  const url = hero.imageUrl || ''
+  return url.includes('aliyuncs.com') && !url.includes('x-oss-process')
+    ? `${url}?x-oss-process=image/resize,w_1920/format,webp/quality,q_80`
+    : url
+})
 const landingStyle = computed(() => {
   if (hero.type === 'color' && hero.color) return { background: hero.color }
-  if (isImage.value) return { backgroundImage: `url("${hero.imageUrl}")` }
+  if (isImage.value) return { backgroundImage: `url("${heroBgUrl.value}")` }
   return {}
 })
 const clearNav = computed(
