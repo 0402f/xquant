@@ -278,7 +278,9 @@ const remove = async (row) => {
 }
 
 const dialog = reactive({ open: false, saving: false })
-const form = reactive({ id: null, title: '', description: '', location: '', shotDate: '', imageUrl: '', show: true })
+const form = reactive({
+  id: null, title: '', description: '', location: '', shotDate: '', imageUrl: '', videoUrl: '', show: true
+})
 
 const openEdit = (row) => {
   Object.assign(form, {
@@ -288,6 +290,7 @@ const openEdit = (row) => {
     location: row.location,
     shotDate: row.shotDate || '',
     imageUrl: row.imageUrl,
+    videoUrl: row.videoUrl || '',
     show: row.status === 1
   })
   dialog.open = true
@@ -302,6 +305,7 @@ const saveEdit = async () => {
       location: form.location,
       shotDate: form.shotDate || null,
       imageUrl: form.imageUrl,
+      videoUrl: form.videoUrl || '',
       status: form.show ? 1 : 0
     })
     ElMessage.success('已保存')
