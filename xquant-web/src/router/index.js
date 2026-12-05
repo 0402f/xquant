@@ -9,10 +9,10 @@ const routes = [
     component: () => import('../layouts/FrontLayout.vue'),
     children: [
       { path: '', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
-      { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue') },
-      { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') },
-      { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue') },
-      { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true } }
+      { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue'), meta: { hideScrollbar: true } },
+      { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue'), meta: { hideScrollbar: true } },
+      { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue'), meta: { hideScrollbar: true } },
+      { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true, hideScrollbar: true } }
     ]
   },
   {
@@ -66,7 +66,7 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  document.documentElement.classList.toggle('xq-no-scrollbar', !!to.meta.landing)
+  document.documentElement.classList.toggle('xq-no-scrollbar', !!to.meta.landing || !!to.meta.hideScrollbar)
   document.body.classList.toggle('xq-admin', to.path.startsWith('/admin'))
   applyColorMode(to.path)
 })
