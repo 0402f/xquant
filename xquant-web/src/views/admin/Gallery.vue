@@ -24,6 +24,18 @@
           {{ m.label }}<em>{{ m.items.length }}</em>
         </button>
       </div>
+      <div v-if="viewPhotos.length" class="batch-bar">
+        <el-button size="small" text type="primary" @click="toggleSelectAll">
+          {{ allSelected ? '取消全选' : '全选本月' }}
+        </el-button>
+        <template v-if="selected.size">
+          <span class="batch-count">已选 {{ selected.size }} 张</span>
+          <el-button size="small" type="danger" plain :loading="batchRemoving" @click="removeSelected">
+            批量删除
+          </el-button>
+          <el-button size="small" text @click="selected.clear()">取消选择</el-button>
+        </template>
+      </div>
     </div>
 
     <div v-loading="loading" class="photo-grid">
@@ -31,6 +43,8 @@
         <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy"
           @click="openPreview(row)" @error="onThumbError($event, row.imageUrl)" />
         <span v-if="row.videoUrl" class="live-badge">LIVE</span>
+        <el-checkbox class="cell-check" size="small" :model-value="selected.has(row.id)"
+          @click.stop @change="(val) => toggleSelect(row.id, val)" />
         <div class="cell-meta">
           <span class="cell-title" :title="row.title">{{ row.title || '未命名' }}</span>
           <span class="cell-date">{{ row.shotDate || '—' }}</span>
@@ -106,7 +120,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import {
@@ -298,6 +312,62 @@ const saveEdit = async () => {
   }
 }
 
+const selected = reactive(new Set())
+const batchRemoving = ref(false)
+const allSelected = computed(
+  () => viewPhotos.value.length > 0 && viewPhotos.value.every((p) => selected.has(p.id))
+)
+
+watch([activeYear, activeMonth], () => selected.clear())
+
+const toggleSelect = (id, checked) => {
+  if (checked) selected.add(id)
+  else selected.delete(id)
+}
+
+const toggleSelectAll = () => {
+  if (allSelected.value) {
+    selected.clear()
+  } else {
+    viewPhotos.value.forEach((p) => selected.add(p.id))
+  }
+}
+
+const removeSelected = async () => {
+  const ids = [...selected]
+  if (!ids.length) return
+  try {
+    await ElMessageBox.confirm(`确定删除所选的 ${ids.length} 张照片吗？此操作不可恢复。`, '批量删除', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消'
+    })
+  } catch (e) {
+    return
+  }
+  batchRemoving.value = true
+  let ok = 0
+  let fail = 0
+  const queue = [...ids]
+  const worker = async () => {
+    while (queue.length) {
+      const id = queue.shift()
+      try {
+        await adminDeleteGalleryPhotoApi(id)
+        ok += 1
+      } catch {
+        fail += 1
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 3 }, () => worker()))
+  batchRemoving.value = false
+  selected.clear()
+  if (fail) ElMessage.warning(`删除完成：成功 ${ok} 张，失败 ${fail} 张`)
+  else ElMessage.success(`已删除 ${ok} 张照片`)
+  load(true)
+}
+
 const preview = reactive({ open: false, index: 0 })
 const previewRow = computed(() => viewPhotos.value[preview.index] || null)
 
@@ -407,6 +477,29 @@ onBeforeUnmount(() => {
 .month-tab {
   padding: 4px 11px;
   font-size: 12.5px;
+}
+
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 3px;
+  min-height: 24px;
+}
+
+.batch-count {
+  font-size: 12.5px;
+  color: var(--xq-text-secondary);
+}
+
+.cell-check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  padding: 2px 4px;
+  border-radius: 50%;
+  background: rgba(255, 253, 247, 0.88);
 }
 
 .photo-grid {
