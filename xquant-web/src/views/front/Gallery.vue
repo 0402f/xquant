@@ -45,6 +45,9 @@
             </div>
             <span class="band-count">{{ y.count }} 张</span>
             <span class="band-line" aria-hidden="true"></span>
+            <button type="button" class="explore-btn" @click="openBrowse(y)">
+              <span class="explore-dot"></span>环形浏览
+            </button>
             <span class="scene-hint">自动流动 · 悬停暂停</span>
           </div>
           <div class="reel-rows">
@@ -157,10 +160,63 @@
       </div>
     </Transition>
   </Teleport>
+
+  <!-- 环形浏览 -->
+  <Teleport to="body">
+    <Transition name="browse-fade">
+      <div v-if="browse.open" class="browse-overlay">
+        <button type="button" class="browse-close" aria-label="关闭" @click="closeBrowse">✕</button>
+
+        <Transition name="phase" mode="out-in">
+          <section v-if="browse.phase === 'ring'" key="ring" class="ring-stage">
+            <p class="ring-kicker">YEAR IN REVIEW · {{ browse.year }}</p>
+            <h2 class="ring-title">影像环游</h2>
+            <div class="ring-scale" :style="{ transform: `scale(${ringScale.toFixed(3)}) rotateX(-26deg)` }">
+              <div class="ring-spin">
+                <div v-for="(p, i) in ringPhotos" :key="p.id" class="ring-card" :style="ringCardStyle(i)">
+                  <img :src="ossThumb(p.imageUrl, 320)" alt="" decoding="async" />
+                </div>
+              </div>
+            </div>
+            <p class="ring-hint">即将展开为照片墙…</p>
+          </section>
+
+          <section v-else key="grid" class="browse-grid-view">
+            <header class="browse-head">
+              <div>
+                <p class="scene-kicker">YEAR IN REVIEW · {{ browse.year }}</p>
+                <h2 class="browse-title">
+                  {{ browse.month === 'all' ? '全部影像' : monthLabelOf(browse.month) }}<em>{{ gridPhotos.length }} 张</em>
+                </h2>
+              </div>
+              <div class="month-chips">
+                <button type="button" class="chip" :class="{ active: browse.month === 'all' }"
+                  @click="browse.month = 'all'">全部<em>{{ browse.photos.length }}</em></button>
+                <button v-for="m in browseMonths" :key="m.month" type="button" class="chip"
+                  :class="{ active: browse.month === m.month }" @click="browse.month = m.month">
+                  {{ m.label }}<em>{{ m.items.length }}</em>
+                </button>
+              </div>
+            </header>
+            <div class="browse-scroll">
+              <div :key="browse.month" class="browse-grid">
+                <button v-for="(p, idx) in gridPhotos" :key="p.id" type="button" class="browse-cell"
+                  :style="{ animationDelay: Math.min(idx, 30) * 16 + 'ms' }" @click="openDetail(p)">
+                  <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                    @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+                  <span v-if="p.videoUrl" class="live-badge">LIVE</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </Transition>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
@@ -314,6 +370,50 @@ const jumpYear = (year) => {
   document.querySelector(`[data-year="${year}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
+/* ---------- 环形浏览 ---------- */
+const browse = reactive({ open: false, year: '', phase: 'ring', month: 'all', photos: [] })
+let ringTimer = 0
+
+const ringPhotos = computed(() => {
+  const total = browse.photos.length
+  if (!total) return []
+  const step = Math.max(1, Math.ceil(total / 90))
+  const out = []
+  for (let i = 0; i < total; i += step) out.push(browse.photos[i])
+  return out
+})
+const ringRadius = computed(() => Math.max(600, (ringPhotos.value.length * 46) / Math.PI))
+const ringScale = computed(() => Math.min(1, 330 / ringRadius.value))
+const ringCardStyle = (i) => {
+  const step = 360 / Math.max(1, ringPhotos.value.length)
+  return { transform: `rotateY(${(i * step).toFixed(2)}deg) translateZ(${ringRadius.value.toFixed(1)}px)` }
+}
+
+const browseMonths = computed(
+  () => years.value.find((y) => y.year === browse.year)?.months || []
+)
+const gridPhotos = computed(() => {
+  if (browse.month === 'all') return browse.photos
+  return browseMonths.value.find((m) => m.month === browse.month)?.items || []
+})
+const monthLabelOf = (month) => browseMonths.value.find((m) => m.month === month)?.label || ''
+
+const openBrowse = (y) => {
+  browse.year = y.year
+  browse.photos = y.months.flatMap((m) => m.items)
+  browse.phase = 'ring'
+  browse.month = 'all'
+  browse.open = true
+  clearTimeout(ringTimer)
+  ringTimer = setTimeout(() => {
+    browse.phase = 'grid'
+  }, 2200)
+}
+const closeBrowse = () => {
+  browse.open = false
+  clearTimeout(ringTimer)
+}
+
 const current = ref(null)
 const detailVideo = ref(null)
 const livePlaying = ref(false)
@@ -364,7 +464,10 @@ const step = (dir) => {
 }
 
 const onKeydown = (e) => {
-  if (!current.value) return
+  if (!current.value) {
+    if (browse.open && e.key === 'Escape') closeBrowse()
+    return
+  }
   if (e.key === 'Escape') current.value = null
   else if (e.key === 'ArrowLeft') step(-1)
   else if (e.key === 'ArrowRight') step(1)
@@ -983,10 +1086,312 @@ onBeforeUnmount(() => {
   transform: scale(0.94);
 }
 
+/* ---------- 环形浏览入口 ---------- */
+.explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 196, 137, 0.55);
+  background: rgba(240, 196, 137, 0.08);
+  color: #f0c489;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.explore-btn:hover {
+  background: rgba(240, 196, 137, 0.16);
+  border-color: #f0c489;
+}
+
+.explore-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5d9a8, #c9954f);
+}
+
+/* ---------- 环形浏览覆盖层 ---------- */
+.browse-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(3, 6, 4, 0.96);
+  color: rgba(245, 241, 230, 0.85);
+  overflow: hidden;
+}
+
+.browse-close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(245, 241, 230, 0.25);
+  background: rgba(11, 20, 16, 0.5);
+  color: rgba(245, 241, 230, 0.8);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.browse-close:hover {
+  color: #fff;
+  border-color: rgba(245, 241, 230, 0.6);
+}
+
+.browse-fade-enter-active,
+.browse-fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.browse-fade-enter-from,
+.browse-fade-leave-to {
+  opacity: 0;
+}
+
+/* 环形阶段 */
+.ring-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.ring-kicker {
+  margin: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  color: var(--xq-amber);
+}
+
+.ring-title {
+  margin: 4px 0 0;
+  font-family: var(--xq-serif);
+  font-size: clamp(26px, 3vw, 36px);
+  letter-spacing: 0.14em;
+  color: #fffdf7;
+  position: relative;
+  z-index: 2;
+}
+
+.ring-kicker {
+  position: relative;
+  z-index: 2;
+}
+
+.ring-scale {
+  perspective: 1600px;
+  transform-style: preserve-3d;
+  margin-top: 84px;
+}
+
+.ring-spin {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  animation: ring-spin 30s linear infinite;
+}
+
+@keyframes ring-spin {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.ring-card {
+  position: absolute;
+  left: -48px;
+  top: -64px;
+  width: 96px;
+  height: 128px;
+  padding: 4px;
+  background: #ece6d8;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ring-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ring-hint {
+  margin-top: 22px;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: rgba(245, 241, 230, 0.35);
+}
+
+.phase-enter-active,
+.phase-leave-active {
+  transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
+.phase-enter-from {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.phase-leave-to {
+  opacity: 0;
+  transform: scale(1.05);
+}
+
+/* 平铺阶段 */
+.browse-grid-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.browse-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 18px;
+  flex-wrap: wrap;
+  padding: 24px 26px 14px;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.1);
+}
+
+.browse-title {
+  margin: 6px 0 0;
+  font-family: var(--xq-serif);
+  font-size: clamp(20px, 2.2vw, 28px);
+  letter-spacing: 0.1em;
+  color: #fffdf7;
+}
+
+.browse-title em {
+  font-style: normal;
+  font-size: 13px;
+  margin-left: 10px;
+  color: rgba(245, 241, 230, 0.4);
+  letter-spacing: 0.1em;
+}
+
+.month-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  max-width: 62%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 241, 230, 0.2);
+  background: none;
+  color: rgba(245, 241, 230, 0.6);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+.chip em {
+  font-style: normal;
+  font-size: 10.5px;
+  opacity: 0.6;
+}
+
+.chip:hover {
+  border-color: var(--xq-amber);
+  color: #f0c489;
+}
+
+.chip.active {
+  background: var(--xq-amber);
+  border-color: var(--xq-amber);
+  color: #14231a;
+  font-weight: 600;
+}
+
+.chip.active em {
+  opacity: 0.8;
+}
+
+.browse-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.browse-grid {
+  columns: 7 170px;
+  column-gap: 10px;
+  padding: 18px 26px 50px;
+}
+
+.browse-cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 5px;
+  border: none;
+  background: #ece6d8;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  cursor: zoom-in;
+  break-inside: avoid;
+  animation: cell-in 0.45s ease both;
+}
+
+@keyframes cell-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.browse-cell img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: #d8d1c0;
+}
+
+.browse-cell img.is-loaded {
+  opacity: 1;
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 1100px) {
   .wall {
     columns: 4 170px;
+  }
+
+  .browse-grid {
+    columns: 5 160px;
   }
 }
 
@@ -1012,6 +1417,32 @@ onBeforeUnmount(() => {
 
   .month-head {
     padding: 8px 14px 10px;
+  }
+
+  .explore-btn {
+    padding: 6px 12px;
+    font-size: 11px;
+  }
+
+  .browse-head {
+    padding: 18px 16px 12px;
+  }
+
+  .month-chips {
+    max-width: 100%;
+    justify-content: flex-start;
+  }
+
+  .browse-grid {
+    columns: 3 120px;
+    padding: 14px 16px 40px;
+  }
+
+  .ring-card {
+    width: 72px;
+    height: 96px;
+    left: -36px;
+    top: -48px;
   }
 
   .wall-item {
