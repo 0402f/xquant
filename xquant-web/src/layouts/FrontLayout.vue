@@ -53,7 +53,7 @@
       <router-view />
     </main>
 
-    <footer v-if="!route.meta.landing" class="site-footer">
+    <footer v-if="!route.meta.landing && !route.meta.hideFooter" class="site-footer">
       <div class="xq-container footer-inner">
         <svg class="footer-ridge" width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
           <path d="M1 11.5 L9 2 L14 7.5 L19 0.8 L24.5 11.5 L28.5 5 L35 11.5" fill="none"
@@ -82,15 +82,16 @@ const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
-const isBlogIndex = computed(() => route.name === 'blog')
+// 深色报头元素：博客页取 .band，画廊页取 .memoir-bar
+const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar' }[route.name] || null))
 
 const bandBottom = ref(-1)
 const refreshBand = () => {
-  const band = document.querySelector('.band')
+  const band = bandSelector.value ? document.querySelector(bandSelector.value) : null
   bandBottom.value = band ? band.getBoundingClientRect().bottom : -1
 }
 const onViewportChange = () => {
-  if (isBlogIndex.value) refreshBand()
+  if (bandSelector.value) refreshBand()
 }
 
 onMounted(() => {
@@ -130,8 +131,8 @@ const isLanding = computed(() => !!route.meta.landing)
 const navClear = computed(() => {
   if (themeState.navStyle !== 'glass') return false
   if (isLanding.value) return ['video', 'image'].includes(heroState.type)
-  // 博客页：深色报头仍在导航下方时全透明融合，滚过之后恢复玻璃底
-  return isBlogIndex.value && bandBottom.value > 64
+  // 博客/画廊页：深色报头仍在导航下方时全透明融合，滚过之后恢复玻璃底
+  return !!bandSelector.value && bandBottom.value > 64
 })
 const headerClass = computed(() => [
   themeState.navStyle === 'glass' ? 'nav-glass' : '',

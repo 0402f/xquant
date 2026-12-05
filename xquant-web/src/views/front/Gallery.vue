@@ -576,6 +576,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .memoir-page {
+  /* 上提 65px 让暗色底延伸到粘性导航下方，配合透明导航融合 */
+  margin-top: -65px;
+  padding-top: 65px;
   background:
     radial-gradient(1000px 500px at 78% -8%, rgba(28, 62, 44, 0.4), transparent 62%),
     linear-gradient(180deg, #081009 0%, #0b1410 40%, #060b08 100%);

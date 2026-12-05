@@ -12,7 +12,7 @@ const routes = [
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue') },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue') },
       { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue') },
-      { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue') }
+      { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true } }
     ]
   },
   {
