@@ -55,7 +55,8 @@
             <span v-if="previewRow.videoUrl" class="ap-live">
               <img :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
                 @error="onThumbError($event, previewRow.imageUrl)" />
-              <video :key="previewRow.id" :src="previewRow.videoUrl" autoplay muted loop playsinline controls></video>
+              <video :key="previewRow.id" :src="previewRow.videoUrl" :poster="thumb(previewRow.imageUrl, 1600)"
+                autoplay muted loop playsinline controls></video>
             </span>
             <img v-else :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
               @error="onThumbError($event, previewRow.imageUrl)" />

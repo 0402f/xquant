@@ -78,8 +78,8 @@
                 <span class="live-box">
                   <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
                     @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-                  <video class="wall-video" :src="p.videoUrl" muted loop playsinline preload="none"
-                    @mouseenter="playLive" @mouseleave="resetLive"></video>
+                  <video class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)" muted loop
+                    playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
                 </span>
                 <span class="live-badge">LIVE</span>
               </template>
@@ -120,7 +120,8 @@
             <span v-if="current.videoUrl" class="detail-live">
               <img :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
                 @error="onImgError($event, current.imageUrl)" />
-              <video :key="current.id" :src="current.videoUrl" autoplay muted loop playsinline controls></video>
+              <video :key="current.id" :src="current.videoUrl" :poster="ossThumb(current.imageUrl, 1600)"
+                autoplay muted loop playsinline controls></video>
             </span>
             <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
