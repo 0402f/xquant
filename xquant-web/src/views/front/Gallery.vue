@@ -117,11 +117,16 @@
 
         <div class="photo-stage">
           <div class="photo-frame">
-            <span v-if="current.videoUrl" class="detail-live">
+            <span v-if="current.videoUrl" class="detail-live" :class="{ 'is-playing': livePlaying }"
+              @mousedown.prevent="startLive"
+              @mouseup="stopLive" @mouseleave="stopLive"
+              @touchstart.prevent="startLive"
+              @touchend="stopLive" @touchcancel="stopLive">
               <img :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
                 @error="onImgError($event, current.imageUrl)" />
               <video ref="detailVideo" :key="current.id" :src="current.videoUrl"
-                :poster="ossThumb(current.imageUrl, 1600)" autoplay loop playsinline></video>
+                :poster="ossThumb(current.imageUrl, 1600)" muted loop playsinline preload="metadata"></video>
+              <span class="live-hint">◉ 实况 · 按住查看动态</span>
             </span>
             <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
@@ -147,7 +152,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
@@ -265,17 +270,19 @@ const jumpYear = (year) => {
 
 const current = ref(null)
 const detailVideo = ref(null)
+const livePlaying = ref(false)
 const currentIndex = computed(() =>
   current.value ? flatPhotos.value.findIndex((p) => p.id === current.value.id) : -1
 )
 const currentNo = computed(() => String(currentIndex.value + 1).padStart(2, '0'))
 const totalNo = computed(() => String(flatPhotos.value.length).padStart(2, '0'))
 
-const playDetailLive = async () => {
-  await nextTick()
+const startLive = async () => {
   const video = detailVideo.value
   if (!video) return
+  video.currentTime = 0
   video.muted = false
+  livePlaying.value = true
   try {
     await video.play()
   } catch {
@@ -284,10 +291,22 @@ const playDetailLive = async () => {
   }
 }
 
+const stopLive = () => {
+  const video = detailVideo.value
+  livePlaying.value = false
+  if (!video) return
+  video.pause()
+  video.currentTime = 0
+}
+
 const openDetail = (photo) => {
   current.value = photo
-  nextTick(playDetailLive)
+  livePlaying.value = false
 }
+
+watch(current, () => {
+  if (!current.value) livePlaying.value = false
+})
 const closeDetail = () => {
   current.value = null
 }
@@ -712,6 +731,10 @@ onBeforeUnmount(() => {
   position: relative;
   display: block;
   line-height: 0;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .detail-live video {
@@ -720,9 +743,34 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: rgba(0, 0, 0, 0.25);
-  -webkit-touch-callout: none;
-  user-select: none;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.detail-live.is-playing video {
+  opacity: 1;
+}
+
+.live-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(240, 196, 137, 0.5);
+  background: rgba(11, 20, 16, 0.66);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: rgba(240, 196, 137, 0.9);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  white-space: nowrap;
+}
+
+.detail-live.is-playing .live-hint {
+  opacity: 0;
 }
 
 .photo-info {
