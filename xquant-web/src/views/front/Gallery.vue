@@ -1,6 +1,6 @@
 <template>
   <div class="memoir-page">
-    <header class="memoir-bar xq-container">
+    <header class="memoir-bar">
       <div class="bar-title">
         <span class="m-kicker">RIDGE · PHOTO MEMOIR</span>
         <h1 class="m-title">影像回忆录</h1>
@@ -36,59 +36,66 @@
     </div>
 
     <template v-else>
-      <section v-for="y in years" :key="y.year" class="year-band" :data-year="y.year">
-        <header class="band-head xq-container">
-          <h2 class="band-year">{{ y.year }}</h2>
-          <span class="band-count">{{ y.count }} 张</span>
-          <span class="band-line" aria-hidden="true"></span>
-        </header>
-
-        <div class="year-reel" aria-hidden="true">
-          <div class="reel-row">
-            <div class="reel-track" :data-dir="1">
-              <button v-for="p in y.reelA" :key="`a-${p.id}`" type="button" class="reel-item"
-                @click="openDetail(p)">
-                <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-              </button>
+      <template v-for="y in years" :key="y.year">
+        <section class="year-scene" :data-year="y.year">
+          <div class="scene-head">
+            <div class="scene-titles">
+              <p class="scene-kicker">YEAR IN REVIEW · 年度回忆</p>
+              <h2 class="band-year">{{ y.year }}</h2>
             </div>
+            <span class="band-count">{{ y.count }} 张</span>
+            <span class="band-line" aria-hidden="true"></span>
+            <span class="scene-hint">自动流动 · 悬停暂停</span>
           </div>
-          <div class="reel-row">
-            <div class="reel-track" :data-dir="-1">
-              <button v-for="p in y.reelB" :key="`b-${p.id}`" type="button" class="reel-item"
-                @click="openDetail(p)">
-                <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div v-for="m in y.months" :key="`${y.year}-${m.month}`" class="month-block">
-          <div class="month-head xq-container">
-            <span class="month-label">{{ m.label }}</span>
-            <span class="month-count">{{ m.items.length }} 张</span>
-            <span class="month-line" aria-hidden="true"></span>
-          </div>
-          <div class="wall xq-container">
-            <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
-              :class="{ 'is-live': !!p.videoUrl }" :title="p.title || p.shotDate || ''"
-              @click="openDetail(p)">
-              <template v-if="p.videoUrl">
-                <span class="live-box">
-                  <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+          <div class="reel-rows">
+            <div v-for="(row, ri) in y.reelRows" :key="ri" class="reel-row">
+              <div class="reel-track" :data-dir="ri % 2 === 0 ? 1 : -1" :data-speed="ri % 2 === 0 ? 34 : 44">
+                <button v-for="p in row" :key="p.id" type="button" class="reel-item" @click="openDetail(p)">
+                  <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" decoding="async"
                     @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-                  <video class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)" muted loop
-                    playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
-                </span>
-                <span class="live-badge">LIVE</span>
-              </template>
-              <img v-else :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-            </button>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </section>
+          <div class="scene-foot">下滑浏览 {{ y.year }} 月度影像 ↓</div>
+        </section>
+
+        <section class="months-scene">
+          <div class="scene-head months-scene-head">
+            <div class="scene-titles">
+              <p class="scene-kicker">MONTHLY · 月度影像</p>
+              <h2 class="months-title">{{ y.year }} 年</h2>
+            </div>
+            <span class="band-count">{{ y.months.length }} 个月</span>
+            <span class="band-line" aria-hidden="true"></span>
+          </div>
+
+          <div v-for="m in y.months" :key="`${y.year}-${m.month}`" class="month-block">
+            <div class="month-head">
+              <span class="month-label">{{ m.label }}</span>
+              <span class="month-count">{{ m.items.length }} 张</span>
+              <span class="month-line" aria-hidden="true"></span>
+            </div>
+            <div class="wall">
+              <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
+                :class="{ 'is-live': !!p.videoUrl }" :title="p.title || p.shotDate || ''"
+                @click="openDetail(p)">
+                <template v-if="p.videoUrl">
+                  <span class="live-box">
+                    <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                      @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+                    <video class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)" muted loop
+                      playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
+                  </span>
+                  <span class="live-badge">LIVE</span>
+                </template>
+                <img v-else :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+              </button>
+            </div>
+          </div>
+        </section>
+      </template>
 
       <footer class="memoir-foot xq-container">
         <svg width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
@@ -202,17 +209,10 @@ const years = computed(() => {
       })
     const count = months.reduce((sum, m) => sum + m.items.length, 0)
     const all = months.flatMap((m) => m.items)
-    const reelSamples = []
-    if (all.length) {
-      const want = Math.min(32, all.length)
-      const step = Math.max(1, Math.round(all.length / want))
-      for (let i = 0; i < all.length && reelSamples.length < want; i += step) {
-        reelSamples.push(all[i])
-      }
-    }
-    const reelA = reelSamples.filter((_, i) => i % 2 === 0)
-    const reelB = reelSamples.filter((_, i) => i % 2 === 1)
-    return { year, count, months, reelA, reelB }
+    const buckets = [[], [], []]
+    all.forEach((p, i) => buckets[i % 3].push(p))
+    const reelRows = buckets.filter((row) => row.length)
+    return { year, count, months, reelRows }
   })
   result.sort((a, b) => {
     if (a.year === '未标年份') return 1
@@ -225,28 +225,35 @@ const years = computed(() => {
 const flatPhotos = computed(() => years.value.flatMap((y) => y.months.flatMap((m) => m.items)))
 
 let reelRaf = 0
-const updateReels = () => {
-  reelRaf = 0
-  const vh = window.innerHeight
-  document.querySelectorAll('.year-reel').forEach((reel) => {
-    const rect = reel.getBoundingClientRect()
-    const p = Math.min(1, Math.max(0, (vh * 0.92 - rect.top) / (vh * 0.92)))
-    reel.querySelectorAll('.reel-track').forEach((track) => {
-      const containerW = track.parentElement?.clientWidth || 0
-      const max = Math.max(0, track.scrollWidth - containerW)
-      const dir = Number(track.dataset.dir)
-      const shift = max * p * 0.72
-      track.style.transform = `translateX(${dir > 0 ? -shift : -(max - shift)}px)`
-    })
+let reelLastTs = 0
+const tickReels = (ts) => {
+  reelRaf = requestAnimationFrame(tickReels)
+  if (!reelLastTs) {
+    reelLastTs = ts
+    return
+  }
+  const dt = Math.min(64, ts - reelLastTs)
+  reelLastTs = ts
+  if (document.hidden || current.value) return
+  document.querySelectorAll('.reel-row').forEach((row) => {
+    const track = row.querySelector('.reel-track')
+    if (!track || row.matches(':hover')) return
+    const max = Math.max(0, track.scrollWidth - row.clientWidth)
+    if (max <= 0) return
+    const speed = Number(track.dataset.speed || 38)
+    const dir = Number(track.dataset.dir || 1)
+    let pos = (Number(track.dataset.pos) || 0) + (speed * dt) / 1000
+    const span = max * 2
+    if (pos > span) pos -= span
+    track.dataset.pos = pos
+    const tri = pos <= max ? pos : span - pos
+    const x = dir > 0 ? -tri : -(max - tri)
+    track.style.transform = `translateX(${x.toFixed(1)}px)`
   })
-}
-const scheduleReels = () => {
-  if (!reelRaf) reelRaf = requestAnimationFrame(updateReels)
 }
 
 const onImgLoad = (e) => {
   e.currentTarget.classList.add('is-loaded')
-  scheduleReels()
 }
 
 const playLive = (e) => {
@@ -327,16 +334,12 @@ const onKeydown = (e) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
-  window.addEventListener('scroll', scheduleReels, { passive: true })
-  window.addEventListener('resize', scheduleReels, { passive: true })
   await load()
-  requestAnimationFrame(updateReels)
+  reelRaf = requestAnimationFrame(tickReels)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
-  window.removeEventListener('scroll', scheduleReels)
-  window.removeEventListener('resize', scheduleReels)
   cancelAnimationFrame(reelRaf)
 })
 </script>
@@ -358,8 +361,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 16px 28px;
   flex-wrap: wrap;
-  padding-top: 22px;
-  padding-bottom: 6px;
+  padding: 22px 24px 6px;
 }
 
 .m-kicker {
@@ -442,28 +444,37 @@ onBeforeUnmount(() => {
   color: rgba(245, 241, 230, 0.32);
 }
 
-/* ---------- 年份 / 月份分区 ---------- */
-.year-band {
-  padding: 14px 0 8px;
+/* ---------- 年度回忆（独立全屏场景） ---------- */
+.year-scene {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  padding: 34px 0 26px;
+  border-top: 1px solid rgba(245, 241, 230, 0.05);
 }
 
-.band-head {
-  position: sticky;
-  top: 64px;
-  z-index: 3;
+.scene-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-top: 12px;
-  padding-bottom: 10px;
-  background: linear-gradient(180deg, rgba(8, 16, 9, 0.94), rgba(8, 16, 9, 0.75) 70%, transparent);
+  align-items: flex-end;
+  gap: 14px;
+  padding: 0 24px;
+}
+
+.scene-kicker {
+  margin: 0 0 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+  color: var(--xq-amber);
 }
 
 .band-year {
   margin: 0;
   font-family: var(--xq-serif);
-  font-size: clamp(20px, 2vw, 24px);
-  letter-spacing: 0.1em;
+  font-size: clamp(30px, 3.4vw, 44px);
+  letter-spacing: 0.08em;
+  line-height: 1;
   color: #fffdf7;
 }
 
@@ -471,25 +482,107 @@ onBeforeUnmount(() => {
   font-size: 12px;
   letter-spacing: 0.14em;
   color: rgba(245, 241, 230, 0.4);
+  padding-bottom: 4px;
 }
 
 .band-line {
   flex: 1;
   height: 1px;
-  transform: translateY(-4px);
+  margin-bottom: 12px;
   background: linear-gradient(90deg, rgba(217, 160, 91, 0.4), rgba(245, 241, 230, 0.06));
 }
 
+.scene-hint {
+  margin-bottom: 4px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(245, 241, 230, 0.3);
+  white-space: nowrap;
+}
+
+.reel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reel-row {
+  overflow: hidden;
+  width: 100%;
+}
+
+.reel-track {
+  display: flex;
+  gap: 16px;
+  width: max-content;
+  will-change: transform;
+}
+
+.reel-item {
+  flex: none;
+  height: 210px;
+  padding: 7px;
+  border: none;
+  background: #ece6d8;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+  cursor: zoom-in;
+  transition: box-shadow 0.2s;
+}
+
+.reel-item:hover {
+  box-shadow: 0 16px 36px rgba(217, 160, 91, 0.26);
+}
+
+.reel-item img {
+  display: block;
+  height: 100%;
+  width: auto;
+  min-width: 84px;
+  max-width: 520px;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  background: #d8d1c0;
+}
+
+.reel-item img.is-loaded {
+  opacity: 1;
+}
+
+.scene-foot {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: rgba(245, 241, 230, 0.3);
+}
+
+/* ---------- 月度影像（独立分区） ---------- */
+.months-scene {
+  border-top: 1px dashed rgba(245, 241, 230, 0.16);
+  padding: 10px 0 26px;
+}
+
+.months-scene-head {
+  padding-top: 34px;
+}
+
+.months-title {
+  margin: 0;
+  font-family: var(--xq-serif);
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: 0.1em;
+  color: #fffdf7;
+}
+
 .month-block {
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
 .month-head {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding-top: 8px;
-  padding-bottom: 10px;
+  padding: 8px 24px 10px;
 }
 
 .month-label {
@@ -511,61 +604,11 @@ onBeforeUnmount(() => {
   background: rgba(245, 241, 230, 0.08);
 }
 
-/* ---------- 年度回忆时光带（滚动反向流动，不重复） ---------- */
-.year-reel {
-  padding: 2px 0 14px;
-  overflow: hidden;
-}
-
-.reel-row {
-  overflow: hidden;
-  padding: 5px 0;
-}
-
-.reel-track {
-  display: flex;
-  gap: 10px;
-  width: max-content;
-  will-change: transform;
-  transition: transform 0.2s ease-out;
-}
-
-.reel-item {
-  flex: none;
-  height: 150px;
-  padding: 5px;
-  border: none;
-  background: #ece6d8;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-  cursor: zoom-in;
-  transition: box-shadow 0.2s;
-}
-
-.reel-item:hover {
-  box-shadow: 0 14px 32px rgba(217, 160, 91, 0.25);
-}
-
-.reel-item img {
-  display: block;
-  height: 100%;
-  width: auto;
-  min-width: 72px;
-  max-width: 320px;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-  background: #d8d1c0;
-}
-
-.reel-item img.is-loaded {
-  opacity: 1;
-}
-
 /* ---------- 瀑布流照片墙（无重复） ---------- */
 .wall {
   columns: 6 190px;
   column-gap: 12px;
-  padding-bottom: 18px;
+  padding: 0 24px 18px;
 }
 
 .wall-item {
@@ -897,10 +940,24 @@ onBeforeUnmount(() => {
   .wall {
     columns: 3 130px;
     column-gap: 9px;
+    padding: 0 14px 18px;
   }
 
   .reel-item {
-    height: 108px;
+    height: 132px;
+  }
+
+  .scene-head {
+    padding: 0 14px;
+    flex-wrap: wrap;
+  }
+
+  .scene-hint {
+    display: none;
+  }
+
+  .month-head {
+    padding: 8px 14px 10px;
   }
 
   .wall-item {
