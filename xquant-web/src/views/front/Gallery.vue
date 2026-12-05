@@ -48,11 +48,12 @@
             <span class="scene-hint">自动流动 · 悬停暂停</span>
           </div>
           <div class="reel-rows">
-            <div v-for="(row, ri) in y.reelRows" :key="ri" class="reel-row">
+            <div v-for="(row, ri) in y.reelRows" :key="ri" class="reel-row"
+              @pointerenter="pauseRow" @pointerleave="resumeRow">
               <div class="reel-track" :data-dir="ri % 2 === 0 ? 1 : -1" :data-speed="ri % 2 === 0 ? 34 : 44">
                 <button v-for="p in row" :key="p.id" type="button" class="reel-item" @click="openDetail(p)">
-                  <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" decoding="async"
-                    @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+                  <img :src="ossThumb(p.imageUrl, 320)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                    @load="onReelImgLoad" @error="onImgError($event, p.imageUrl)" />
                 </button>
               </div>
             </div>
@@ -159,7 +160,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
@@ -224,6 +225,36 @@ const years = computed(() => {
 
 const flatPhotos = computed(() => years.value.flatMap((y) => y.months.flatMap((m) => m.items)))
 
+const reelMaxCache = new WeakMap()
+const reelPaused = new WeakSet()
+const scenesInView = new Set()
+let sceneObserver = null
+let reelResizeObserver = null
+let measureScheduled = false
+
+const measureReels = () => {
+  measureScheduled = false
+  document.querySelectorAll('.reel-track').forEach((track) => {
+    const row = track.parentElement
+    reelMaxCache.set(track, Math.max(0, track.scrollWidth - (row?.clientWidth || 0)))
+  })
+}
+const scheduleMeasure = () => {
+  if (!measureScheduled) {
+    measureScheduled = true
+    requestAnimationFrame(measureReels)
+  }
+}
+
+const pauseRow = (e) => {
+  const track = e.currentTarget.querySelector('.reel-track')
+  if (track) reelPaused.add(track)
+}
+const resumeRow = (e) => {
+  const track = e.currentTarget.querySelector('.reel-track')
+  if (track) reelPaused.delete(track)
+}
+
 let reelRaf = 0
 let reelLastTs = 0
 const tickReels = (ts) => {
@@ -234,11 +265,13 @@ const tickReels = (ts) => {
   }
   const dt = Math.min(64, ts - reelLastTs)
   reelLastTs = ts
-  if (document.hidden || current.value) return
+  if (document.hidden || current.value || !scenesInView.size) return
   document.querySelectorAll('.reel-row').forEach((row) => {
+    const scene = row.closest('.year-scene')
+    if (!scene || !scenesInView.has(scene)) return
     const track = row.querySelector('.reel-track')
-    if (!track || row.matches(':hover')) return
-    const max = Math.max(0, track.scrollWidth - row.clientWidth)
+    if (!track || reelPaused.has(track)) return
+    const max = reelMaxCache.get(track) || 0
     if (max <= 0) return
     const speed = Number(track.dataset.speed || 38)
     const dir = Number(track.dataset.dir || 1)
@@ -254,6 +287,11 @@ const tickReels = (ts) => {
 
 const onImgLoad = (e) => {
   e.currentTarget.classList.add('is-loaded')
+}
+
+const onReelImgLoad = (e) => {
+  e.currentTarget.classList.add('is-loaded')
+  scheduleMeasure()
 }
 
 const playLive = (e) => {
@@ -334,12 +372,28 @@ const onKeydown = (e) => {
 
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
+  sceneObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) scenesInView.add(entry.target)
+        else scenesInView.delete(entry.target)
+      })
+    },
+    { rootMargin: '120px' }
+  )
+  reelResizeObserver = new ResizeObserver(scheduleMeasure)
   await load()
+  await nextTick()
+  document.querySelectorAll('.year-scene').forEach((el) => sceneObserver.observe(el))
+  document.querySelectorAll('.reel-track').forEach((el) => reelResizeObserver.observe(el))
+  measureReels()
   reelRaf = requestAnimationFrame(tickReels)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  sceneObserver?.disconnect()
+  reelResizeObserver?.disconnect()
   cancelAnimationFrame(reelRaf)
 })
 </script>
