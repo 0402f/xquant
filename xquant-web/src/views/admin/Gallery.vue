@@ -66,14 +66,12 @@
       <Transition name="ap-fade">
         <div v-if="preview.open && previewRow" class="ap-overlay" @click.self="preview.open = false">
           <div class="ap-stage">
-            <span v-if="previewRow.videoUrl" class="ap-live">
-              <img :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
+            <div :key="previewRow.id" class="ap-frame">
+              <img :src="previewRow.imageUrl" :alt="previewRow.title"
                 @error="onThumbError($event, previewRow.imageUrl)" />
-              <video :key="previewRow.id" :src="previewRow.videoUrl" :poster="thumb(previewRow.imageUrl, 1600)"
+              <video v-if="previewRow.videoUrl" :src="previewRow.videoUrl" :poster="previewRow.imageUrl"
                 autoplay muted loop playsinline controls></video>
-            </span>
-            <img v-else :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
-              @error="onThumbError($event, previewRow.imageUrl)" />
+            </div>
           </div>
           <button type="button" class="ap-nav is-prev" aria-label="上一张" @click="stepPreview(-1)">‹</button>
           <button type="button" class="ap-nav is-next" aria-label="下一张" @click="stepPreview(1)">›</button>
@@ -605,25 +603,26 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 70px 8px;
+  overflow: hidden;
+  padding: 20px 76px 10px;
 }
 
-.ap-stage img {
-  max-width: 100%;
-  max-height: 100%;
+.ap-frame {
+  position: relative;
+  line-height: 0;
+}
+
+.ap-frame img {
+  display: block;
+  max-width: calc(100vw - 184px);
+  max-height: calc(100vh - 176px);
   object-fit: contain;
   background: #ece6d8;
   padding: 10px;
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
 }
 
-.ap-live {
-  position: relative;
-  display: inline-block;
-  line-height: 0;
-}
-
-.ap-live video {
+.ap-frame video {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -633,6 +632,8 @@ onBeforeUnmount(() => {
 }
 
 .ap-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
