@@ -74,11 +74,17 @@
             <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
               :class="{ 'is-live': !!p.videoUrl }" :title="p.title || p.shotDate || ''"
               @click="openDetail(p)">
-              <video v-if="p.videoUrl" class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)"
-                muted loop playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
+              <template v-if="p.videoUrl">
+                <span class="live-box">
+                  <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
+                    @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
+                  <video class="wall-video" :src="p.videoUrl" muted loop playsinline preload="none"
+                    @mouseenter="playLive" @mouseleave="resetLive"></video>
+                </span>
+                <span class="live-badge">LIVE</span>
+              </template>
               <img v-else :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
                 @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-              <span v-if="p.videoUrl" class="live-badge">LIVE</span>
             </button>
           </div>
         </div>
@@ -111,8 +117,11 @@
 
         <div class="photo-stage">
           <div class="photo-frame">
-            <video v-if="current.videoUrl" :key="current.id" :src="current.videoUrl"
-              :poster="ossThumb(current.imageUrl, 1600)" autoplay muted loop playsinline controls></video>
+            <span v-if="current.videoUrl" class="detail-live">
+              <img :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
+                @error="onImgError($event, current.imageUrl)" />
+              <video :key="current.id" :src="current.videoUrl" autoplay muted loop playsinline controls></video>
+            </span>
             <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
           </div>
@@ -537,11 +546,24 @@ onBeforeUnmount(() => {
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.wall-video {
+.live-box {
+  position: relative;
   display: block;
+}
+
+.wall-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  background: #d8d1c0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: transparent;
+}
+
+.wall-item.is-live:hover .wall-video {
+  opacity: 1;
 }
 
 .live-badge {
@@ -663,16 +685,26 @@ onBeforeUnmount(() => {
   display: flex;
 }
 
-.photo-frame img,
-.photo-frame video {
+.photo-frame img {
   display: block;
   max-width: 100%;
   max-height: calc(100vh - 260px);
   object-fit: contain;
 }
 
-.photo-frame video {
-  background: #000;
+.detail-live {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+.detail-live video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .photo-info {

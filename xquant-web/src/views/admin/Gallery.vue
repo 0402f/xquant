@@ -52,8 +52,11 @@
       <Transition name="ap-fade">
         <div v-if="preview.open && previewRow" class="ap-overlay" @click.self="preview.open = false">
           <div class="ap-stage">
-            <video v-if="previewRow.videoUrl" :key="previewRow.id" :src="previewRow.videoUrl"
-              :poster="thumb(previewRow.imageUrl, 1600)" autoplay muted loop playsinline controls></video>
+            <span v-if="previewRow.videoUrl" class="ap-live">
+              <img :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
+                @error="onThumbError($event, previewRow.imageUrl)" />
+              <video :key="previewRow.id" :src="previewRow.videoUrl" autoplay muted loop playsinline controls></video>
+            </span>
             <img v-else :key="previewRow.id" :src="thumb(previewRow.imageUrl, 1600)" :alt="previewRow.title"
               @error="onThumbError($event, previewRow.imageUrl)" />
           </div>
@@ -507,8 +510,7 @@ onBeforeUnmount(() => {
   padding: 24px 70px 8px;
 }
 
-.ap-stage img,
-.ap-stage video {
+.ap-stage img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
@@ -517,9 +519,19 @@ onBeforeUnmount(() => {
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6);
 }
 
-.ap-stage video {
-  background: #000;
-  padding: 0;
+.ap-live {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.ap-live video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .ap-bar {
