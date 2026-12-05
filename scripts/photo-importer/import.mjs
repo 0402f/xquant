@@ -110,7 +110,7 @@ async function main() {
         skippedDone += 1
         continue
       }
-      candidates.push({ file, key: entry.file, shotDate: entry.shotDate })
+      candidates.push({ file, key: entry.file, shotDate: entry.shotDate, video: entry.video || '' })
     }
   } else {
     const files = walk(dir)
@@ -173,6 +173,19 @@ async function main() {
         form.append('file', new Blob([buffer], { type: mime }), uploadName)
         form.append('module', 'gallery')
         const record = await api('/api/files/upload', { method: 'POST', headers: auth, body: form })
+
+        let videoUrl = ''
+        if (item.video) {
+          const videoPath = path.join(dir, item.video)
+          if (fs.existsSync(videoPath)) {
+            const vform = new FormData()
+            vform.append('file', new Blob([fs.readFileSync(videoPath)], { type: 'video/mp4' }), path.basename(videoPath))
+            vform.append('module', 'gallery')
+            const vrecord = await api('/api/files/upload', { method: 'POST', headers: auth, body: vform })
+            videoUrl = vrecord.url
+          }
+        }
+
         const created = await api('/api/admin/gallery/photos', {
           method: 'POST',
           headers: { ...auth, 'Content-Type': 'application/json' },
@@ -182,6 +195,7 @@ async function main() {
             location: '',
             shotDate: item.shotDate || dateKey(item.shot),
             imageUrl: record.url,
+            videoUrl,
             status: 1
           })
         })
