@@ -122,7 +122,8 @@ for (const g of withImg) {
         '-y', '-i', g.vid,
         '-vf', "scale='min(1280,iw)':-2",
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24',
-        '-an', '-movflags', '+faststart',
+        '-c:a', 'aac', '-b:a', '96k',
+        '-movflags', '+faststart',
         outVid
       ], { timeout: 120000 })
       if (!fs.existsSync(outVid) || fs.statSync(outVid).size < 1000) throw new Error('empty video')
@@ -147,6 +148,11 @@ manifest.sort((a, b) => (a.shotDate || '').localeCompare(b.shotDate || ''))
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2))
 if (failed.length) fs.writeFileSync(path.join(OUT, 'failed.json'), JSON.stringify(failed, null, 2))
 
+const byYear = {}
+manifest.forEach((m) => {
+  const y = m.shotDate ? m.shotDate.slice(0, 4) : 'unknown'
+  byYear[y] = (byYear[y] || 0) + 1
+})
 log(JSON.stringify({
   groups: withImg.length,
   duplicatesSkipped: dupCount,
@@ -154,6 +160,7 @@ log(JSON.stringify({
   heicConverted: convertedHeic,
   liveVideosOk: videosOk,
   liveVideosFail: videosFail,
-  failedTotal: failed.length
+  failedTotal: failed.length,
+  byYear
 }))
 if (failed.length) log('failed sample: ' + failed.slice(0, 6).map((f) => f.file).join(' '))

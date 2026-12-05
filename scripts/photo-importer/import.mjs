@@ -17,6 +17,7 @@ const base = getArg('base', 'https://ridge.jiewei.cloud').replace(/\/$/, '')
 const username = getArg('user', 'admin')
 const limit = Number(getArg('limit', '0')) || Infinity
 const dryRun = hasFlag('dry-run')
+const skipExisting = hasFlag('skip-existing')
 const concurrency = Math.max(1, Number(getArg('concurrency', '2')) || 2)
 const manifestPath = path.join(dir, '.xquant-imported.json')
 
@@ -137,7 +138,36 @@ async function main() {
   }
 
   console.log(`待导入 ${candidates.length} 张（跳过：已导入 ${skippedDone}，非 ${year} 年 ${skippedYear}）`)
+  let existingKeys = null
+  if (skipExisting) {
+    try {
+      const password = process.env.XQ_PASS || (await askPassword(`后台密码（${username}）：`))
+      const loginData = await api('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      const rows = await api('/api/admin/gallery/photos', {
+        headers: { Authorization: `Bearer ${loginData.token}` }
+      })
+      existingKeys = new Set(rows.map((r) => `${r.title}|${r.shotDate || ''}`))
+      console.log(`已存在照片 ${rows.length} 张，将跳过同名同日期记录`)
+    } catch (e) {
+      console.error('读取现有照片失败：' + e.message)
+      process.exit(1)
+    }
+  }
   const shotOf = (item) => item.shotDate || dateKey(item.shot)
+  if (existingKeys) {
+    const before = candidates.length
+    for (let i = candidates.length - 1; i >= 0; i--) {
+      const c = candidates[i]
+      const title = path.basename(c.file, path.extname(c.file))
+      const key = `${title}|${shotOf(c)}`
+      if (existingKeys.has(key)) candidates.splice(i, 1)
+    }
+    if (before !== candidates.length) console.log(`按已存在记录跳过 ${before - candidates.length} 张`)
+  }
   if (dryRun || !candidates.length) {
     for (const item of candidates.slice(0, 20)) {
       console.log(`  [dry-run] ${path.basename(item.file)} → ${shotOf(item)}`)
