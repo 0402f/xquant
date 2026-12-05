@@ -36,14 +36,14 @@
     </div>
 
     <template v-else>
-      <template v-for="y in years" :key="y.year">
+      <template v-for="(y, yi) in years" :key="y.year">
         <section class="year-scene" :data-year="y.year">
           <div class="scene-head">
             <div class="scene-titles">
               <p class="scene-kicker">YEAR IN REVIEW · 年度回忆</p>
               <h2 class="band-year">{{ y.year }}</h2>
             </div>
-            <span class="band-count">{{ y.count }} 张</span>
+            <span class="band-count">{{ y.count }} 张<template v-if="y.months.length"> · {{ y.months.length }} 个月</template></span>
             <span class="band-line" aria-hidden="true"></span>
             <button type="button" class="explore-btn" @click="openBrowse(y)">
               <span class="explore-dot"></span>环形浏览
@@ -61,42 +61,9 @@
               </div>
             </div>
           </div>
-          <div class="scene-foot">下滑浏览 {{ y.year }} 月度影像 ↓</div>
-        </section>
-
-        <section class="months-scene">
-          <div class="scene-head months-scene-head">
-            <div class="scene-titles">
-              <p class="scene-kicker">MONTHLY · 月度影像</p>
-              <h2 class="months-title">{{ y.year }} 年</h2>
-            </div>
-            <span class="band-count">{{ y.months.length }} 个月</span>
-            <span class="band-line" aria-hidden="true"></span>
-          </div>
-
-          <div v-for="m in y.months" :key="`${y.year}-${m.month}`" class="month-block">
-            <div class="month-head">
-              <span class="month-label">{{ m.label }}</span>
-              <span class="month-count">{{ m.items.length }} 张</span>
-              <span class="month-line" aria-hidden="true"></span>
-            </div>
-            <div class="wall">
-              <button v-for="p in m.items" :key="p.id" type="button" class="wall-item"
-                :class="{ 'is-live': !!p.videoUrl }" :title="p.title || p.shotDate || ''"
-                @click="openDetail(p)">
-                <template v-if="p.videoUrl">
-                  <span class="live-box">
-                    <img :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                      @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-                    <video class="wall-video" :src="p.videoUrl" :poster="ossThumb(p.imageUrl)" muted loop
-                      playsinline preload="none" @mouseenter="playLive" @mouseleave="resetLive"></video>
-                  </span>
-                  <span class="live-badge">LIVE</span>
-                </template>
-                <img v-else :src="ossThumb(p.imageUrl)" :alt="p.title || '照片'" loading="lazy" decoding="async"
-                  @load="onImgLoad" @error="onImgError($event, p.imageUrl)" />
-              </button>
-            </div>
+          <div class="scene-foot">
+            <span class="foot-main">点「环形浏览」按月翻看 {{ y.year }} 的全部影像</span>
+            <span v-if="yi < years.length - 1" class="foot-next">下滑 · {{ years[yi + 1].year }} ↓</span>
           </div>
         </section>
       </template>
@@ -268,8 +235,10 @@ const years = computed(() => {
       })
     const count = months.reduce((sum, m) => sum + m.items.length, 0)
     const all = months.flatMap((m) => m.items)
-    const buckets = [[], [], []]
-    all.forEach((p, i) => buckets[i % 3].push(p))
+    // 行数按张数给：照片少年份不硬凑三行，免得每行孤零零一张
+    const rowCount = all.length >= 12 ? 3 : all.length >= 4 ? 2 : 1
+    const buckets = Array.from({ length: rowCount }, () => [])
+    all.forEach((p, i) => buckets[i % rowCount].push(p))
     const reelRows = buckets.filter((row) => row.length)
     return { year, count, months, reelRows }
   })
@@ -294,7 +263,12 @@ const measureReels = () => {
   measureScheduled = false
   document.querySelectorAll('.reel-track').forEach((track) => {
     const row = track.parentElement
-    reelMaxCache.set(track, Math.max(0, track.scrollWidth - (row?.clientWidth || 0)))
+    const max = Math.max(0, track.scrollWidth - (row?.clientWidth || 0))
+    reelMaxCache.set(track, max)
+    // 反向行从内容起点起步，别一上来就跑到轨道末端（那里的缩略图还没被懒加载）
+    if (track.dataset.pos === undefined) {
+      track.dataset.pos = track.dataset.dir === '-1' ? String(max) : '0'
+    }
   })
 }
 const scheduleMeasure = () => {
@@ -350,15 +324,6 @@ const onImgLoad = (e) => {
 const onReelImgLoad = (e) => {
   e.currentTarget.classList.add('is-loaded')
   scheduleMeasure()
-}
-
-const playLive = (e) => {
-  e.currentTarget.play().catch(() => {})
-}
-const resetLive = (e) => {
-  const video = e.currentTarget
-  video.pause()
-  video.currentTime = 0
 }
 
 const onImgError = (e, originalUrl) => {
@@ -780,6 +745,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 16px;
   width: max-content;
+  margin-inline: auto;
   will-change: transform;
 }
 
@@ -815,99 +781,25 @@ onBeforeUnmount(() => {
 }
 
 .scene-foot {
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
   font-size: 11px;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.26em;
   color: rgba(245, 241, 230, 0.3);
 }
 
-/* ---------- 月度影像（独立分区） ---------- */
-.months-scene {
-  border-top: 1px dashed rgba(245, 241, 230, 0.16);
-  padding: 10px 0 26px;
+.foot-main {
+  color: rgba(245, 241, 230, 0.28);
 }
 
-.months-scene-head {
-  padding-top: 34px;
-}
-
-.months-title {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: clamp(22px, 2.4vw, 30px);
-  letter-spacing: 0.1em;
-  color: #fffdf7;
-}
-
-.month-block {
-  padding-top: 12px;
-}
-
-.month-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 8px 24px 10px;
-}
-
-.month-label {
-  font-family: var(--xq-serif);
-  font-size: 16px;
-  letter-spacing: 0.16em;
-  color: rgba(240, 196, 137, 0.9);
-}
-
-.month-count {
-  font-size: 11.5px;
-  letter-spacing: 0.12em;
-  color: rgba(245, 241, 230, 0.35);
-}
-
-.month-line {
-  flex: 1;
-  height: 1px;
-  background: rgba(245, 241, 230, 0.08);
-}
-
-/* ---------- 瀑布流照片墙（无重复） ---------- */
-.wall {
-  columns: 6 190px;
-  column-gap: 12px;
-  padding: 0 24px 18px;
-}
-
-.wall-item {
-  position: relative;
-  display: block;
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 5px;
-  border: none;
-  background: #ece6d8;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
-  cursor: zoom-in;
-  break-inside: avoid;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
-}
-
-.live-box {
-  position: relative;
-  display: block;
-}
-
-.wall-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  background: transparent;
-}
-
-.wall-item.is-live:hover .wall-video {
-  opacity: 1;
+.foot-next {
+  padding: 3px 12px;
+  border: 1px solid rgba(245, 241, 230, 0.14);
+  border-radius: 999px;
+  color: rgba(240, 196, 137, 0.62);
+  letter-spacing: 0.2em;
 }
 
 .live-badge {
@@ -922,25 +814,6 @@ onBeforeUnmount(() => {
   letter-spacing: 0.18em;
   color: #f0c489;
   pointer-events: none;
-}
-
-.wall-item:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 34px rgba(217, 160, 91, 0.22);
-}
-
-.wall-item img {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-height: 60px;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.wall-item img.is-loaded {
-  opacity: 1;
 }
 
 /* ---------- 底部 ---------- */
@@ -1519,22 +1392,12 @@ onBeforeUnmount(() => {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1100px) {
-  .wall {
-    columns: 4 170px;
-  }
-
   .browse-grid {
     columns: 5 160px;
   }
 }
 
 @media (max-width: 768px) {
-  .wall {
-    columns: 3 130px;
-    column-gap: 9px;
-    padding: 0 14px 18px;
-  }
-
   .reel-item {
     height: 132px;
   }
@@ -1546,10 +1409,6 @@ onBeforeUnmount(() => {
 
   .scene-hint {
     display: none;
-  }
-
-  .month-head {
-    padding: 8px 14px 10px;
   }
 
   .explore-btn {
@@ -1577,8 +1436,10 @@ onBeforeUnmount(() => {
     margin: -56px 0 0 -42px;
   }
 
-  .wall-item {
-    margin-bottom: 9px;
+  .scene-foot {
+    flex-direction: column;
+    gap: 10px;
+    letter-spacing: 0.18em;
   }
 
   .photo-stage {
@@ -1594,9 +1455,4 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 480px) {
-  .wall {
-    columns: 2 140px;
-  }
-}
 </style>
