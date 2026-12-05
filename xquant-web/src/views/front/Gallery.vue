@@ -126,7 +126,7 @@
                 @error="onImgError($event, current.imageUrl)" />
               <video ref="detailVideo" :key="current.id" :src="current.videoUrl"
                 :poster="ossThumb(current.imageUrl, 1600)" muted loop playsinline preload="metadata"></video>
-              <span class="live-hint">◉ 实况 · 按住查看动态</span>
+              <span class="live-hint">{{ isTouchDevice ? '长按查看实况' : '按住查看实况' }}</span>
             </span>
             <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
@@ -158,6 +158,7 @@ import { getGalleryPhotosApi } from '../../api'
 const loading = ref(true)
 const loadError = ref(false)
 const photos = ref([])
+const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 const ossThumb = (url, width = 480) =>
   url && url.includes('aliyuncs.com') && !url.includes('x-oss-process')
@@ -656,8 +657,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: rgba(4, 8, 5, 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(3, 6, 4, 0.93);
   display: flex;
   flex-direction: column;
 }
@@ -745,28 +745,52 @@ onBeforeUnmount(() => {
   object-fit: contain;
   background: transparent;
   opacity: 0;
+  visibility: hidden;
   transition: opacity 0.15s ease;
 }
 
 .detail-live.is-playing video {
   opacity: 1;
+  visibility: visible;
 }
 
 .live-hint {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: 16px;
   transform: translateX(-50%);
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px 5px 9px;
   border-radius: 999px;
-  border: 1px solid rgba(240, 196, 137, 0.5);
-  background: rgba(11, 20, 16, 0.66);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: rgba(240, 196, 137, 0.9);
+  background: rgba(8, 14, 10, 0.55);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: rgba(245, 241, 230, 0.82);
   pointer-events: none;
   transition: opacity 0.2s ease;
   white-space: nowrap;
+}
+
+.live-hint::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5d9a8, #c9954f);
+  animation: live-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(240, 196, 137, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(240, 196, 137, 0.05);
+  }
 }
 
 .detail-live.is-playing .live-hint {
