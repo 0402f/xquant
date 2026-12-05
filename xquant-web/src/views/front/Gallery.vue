@@ -120,8 +120,8 @@
             <span v-if="current.videoUrl" class="detail-live">
               <img :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
                 @error="onImgError($event, current.imageUrl)" />
-              <video :key="current.id" :src="current.videoUrl" :poster="ossThumb(current.imageUrl, 1600)"
-                autoplay muted loop playsinline controls></video>
+              <video ref="detailVideo" :key="current.id" :src="current.videoUrl"
+                :poster="ossThumb(current.imageUrl, 1600)" autoplay loop playsinline></video>
             </span>
             <img v-else :key="current.id" :src="ossThumb(current.imageUrl, 1600)" :alt="current.title || '照片'"
               @error="onImgError($event, current.imageUrl)" />
@@ -147,7 +147,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
@@ -264,14 +264,29 @@ const jumpYear = (year) => {
 }
 
 const current = ref(null)
+const detailVideo = ref(null)
 const currentIndex = computed(() =>
   current.value ? flatPhotos.value.findIndex((p) => p.id === current.value.id) : -1
 )
 const currentNo = computed(() => String(currentIndex.value + 1).padStart(2, '0'))
 const totalNo = computed(() => String(flatPhotos.value.length).padStart(2, '0'))
 
+const playDetailLive = async () => {
+  await nextTick()
+  const video = detailVideo.value
+  if (!video) return
+  video.muted = false
+  try {
+    await video.play()
+  } catch {
+    video.muted = true
+    video.play().catch(() => {})
+  }
+}
+
 const openDetail = (photo) => {
   current.value = photo
+  nextTick(playDetailLive)
 }
 const closeDetail = () => {
   current.value = null
@@ -706,6 +721,8 @@ onBeforeUnmount(() => {
   height: 100%;
   object-fit: contain;
   background: rgba(0, 0, 0, 0.25);
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .photo-info {
