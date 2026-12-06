@@ -40,7 +40,8 @@
             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <p class="state-text">驿路上还没有明信片</p>
-        <p class="state-hint">登录后台「友链管理」寄出第一张，第一位同行的旅人会出现在这里</p>
+        <p class="state-hint">写下你的站点，寄出驿路的第一张明信片</p>
+        <el-button plain size="small" class="state-apply-btn" @click="applyOpen = true">寄一张明信片</el-button>
       </div>
 
       <div v-else class="postcard-wall xq-container">
@@ -80,17 +81,21 @@
           </div>
         </a>
 
-        <router-link to="/moments" class="postcard apply-card" :style="{ '--rot': '1.3deg', '--i': Math.min(links.length, 12) }">
+        <button type="button" class="postcard apply-card" :style="{ '--rot': '1.3deg', '--i': Math.min(links.length, 12) }"
+          @click="applyOpen = true">
           <span class="apply-airmail" aria-hidden="true"></span>
           <div class="apply-body">
             <p class="pc-kicker">SEND A POSTCARD · 投递</p>
             <h2 class="pc-name">寄一张明信片</h2>
-            <p class="apply-text">想和山脊交换友链？去「说说」留一张便笺，附上你的站点地址，驿路会为你留一盏灯。</p>
-            <span class="pc-go">前往说说 <i>→</i></span>
+            <p class="apply-text">想和山脊交换友链？写下你的站点，投进驿路的邮筒；审核通过后，它会带着邮戳出现在这里。</p>
+            <span class="pc-go">写一张明信片 <i>→</i></span>
+            <span v-if="appliedAt" class="apply-pending">信已在途 · {{ appliedAt }} 寄出 · 待审核</span>
           </div>
-        </router-link>
+        </button>
       </div>
     </template>
+
+    <FriendApplyDialog v-model="applyOpen" @submitted="onSubmitted" />
 
     <footer class="friends-foot xq-container">
       <svg width="36" height="13" viewBox="0 0 36 13" aria-hidden="true">
@@ -106,11 +111,14 @@
 import { onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { getFriendLinksApi } from '../../api'
+import FriendApplyDialog from '../../components/FriendApplyDialog.vue'
 
 const links = ref([])
 const loading = ref(true)
 const loadError = ref(false)
 const failedLogos = reactive(new Set())
+const applyOpen = ref(false)
+const appliedAt = ref('')
 
 const ROTS = ['-1.6deg', '1.1deg', '-0.7deg', '1.8deg', '-1.2deg', '0.6deg']
 const rotOf = (i) => ROTS[i % ROTS.length]
@@ -136,7 +144,24 @@ const load = async () => {
   }
 }
 
-onMounted(load)
+const restoreApplied = () => {
+  try {
+    const raw = localStorage.getItem('xquant_friend_apply')
+    const data = raw ? JSON.parse(raw) : null
+    if (data?.at) appliedAt.value = dayjs(data.at).format('YYYY.MM.DD')
+  } catch {
+    // 忽略损坏的本地记录
+  }
+}
+
+const onSubmitted = (payload) => {
+  if (payload?.at) appliedAt.value = dayjs(payload.at).format('YYYY.MM.DD')
+}
+
+onMounted(() => {
+  restoreApplied()
+  load()
+})
 </script>
 
 <style scoped>
@@ -522,6 +547,11 @@ onMounted(load)
   border: 1.5px dashed var(--xq-cover-line-strong);
   background: transparent;
   box-shadow: none;
+  appearance: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
 }
 
 .apply-card:hover,
@@ -558,6 +588,32 @@ onMounted(load)
   font-size: 12.5px;
   line-height: 1.85;
   color: var(--xq-cover-ink-muted);
+}
+
+.apply-pending {
+  position: relative;
+  margin-top: 12px;
+  padding-left: 14px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--xq-cover-accent);
+}
+
+.apply-pending::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.state-apply-btn {
+  margin-top: 2px;
 }
 
 /* ---------- 尾注 ---------- */

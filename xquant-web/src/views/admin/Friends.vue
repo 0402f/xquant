@@ -1,11 +1,82 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <span class="page-hint">友链展示在前台「友链」页的明信片墙，按排序值升序排列</span>
-      <el-button type="primary" @click="openDialog()">新增友链</el-button>
+      <div class="view-tabs">
+        <button type="button" class="view-tab" :class="{ 'is-active': tab === 'links' }" @click="tab = 'links'">
+          友链列表
+          <span class="tab-count">{{ list.length }}</span>
+        </button>
+        <button type="button" class="view-tab" :class="{ 'is-active': tab === 'applies' }" @click="switchToApplies">
+          申请审核
+          <span v-if="pendingCount" class="tab-badge">{{ pendingCount }}</span>
+        </button>
+      </div>
+      <el-button v-if="tab === 'links'" type="primary" @click="openDialog()">新增友链</el-button>
+      <el-button v-else plain :loading="appliesLoading" @click="loadApplies">刷新申请</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
+    <p class="page-hint">
+      <template v-if="tab === 'links'">友链展示在前台「友链」页的明信片墙，按排序值升序排列</template>
+      <template v-else>访客在前台「驿路友邻」寄出的明信片，通过后自动加入友链墙末尾</template>
+    </p>
+
+    <el-table v-if="tab === 'applies'" :data="applies" v-loading="appliesLoading" stripe empty-text="还没有访客寄来明信片">
+      <el-table-column label="站点" min-width="170">
+        <template #default="{ row }">
+          <div class="site-cell">
+            <el-image v-if="row.logoUrl" :src="row.logoUrl" class="site-logo" fit="cover">
+              <template #error>
+                <span class="site-mono">{{ monoOf(row.name) }}</span>
+              </template>
+            </el-image>
+            <span v-else class="site-mono">{{ monoOf(row.name) }}</span>
+            <span class="site-name">{{ row.name }}</span>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="地址" min-width="180">
+        <template #default="{ row }">
+          <a class="site-url" :href="row.url" target="_blank" rel="noopener">{{ row.url }}</a>
+        </template>
+      </el-table-column>
+      <el-table-column prop="description" label="介绍" min-width="180" show-overflow-tooltip />
+      <el-table-column label="联系方式" min-width="130" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.contact || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="申请时间" width="160">
+        <template #default="{ row }">{{ format(row.createdAt) }}</template>
+      </el-table-column>
+      <el-table-column label="状态" width="92">
+        <template #default="{ row }">
+          <el-tag :type="statusTagType(row.status)" effect="plain" size="small" disable-transitions>
+            {{ statusText(row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="160" fixed="right">
+        <template #default="{ row }">
+          <template v-if="row.status === 0">
+            <el-popconfirm title="通过后该站点将出现在前台友链墙" width="240" @confirm="approve(row)">
+              <template #reference>
+                <el-button link type="primary" size="small">通过</el-button>
+              </template>
+            </el-popconfirm>
+            <el-popconfirm title="确认拒绝这条申请？" width="220" @confirm="reject(row)">
+              <template #reference>
+                <el-button link type="danger" size="small">拒绝</el-button>
+              </template>
+            </el-popconfirm>
+          </template>
+          <el-popconfirm v-else title="删除这条申请记录？" width="220" @confirm="removeApply(row)">
+            <template #reference>
+              <el-button link type="danger" size="small">删除记录</el-button>
+            </template>
+          </el-popconfirm>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <el-table v-else :data="list" v-loading="loading" stripe>
       <el-table-column label="站点" min-width="180">
         <template #default="{ row }">
           <div class="site-cell">
@@ -88,13 +159,17 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import {
+  adminApproveFriendApplyApi,
   adminCreateFriendLinkApi,
+  adminDeleteFriendApplyApi,
   adminDeleteFriendLinkApi,
+  adminGetFriendAppliesApi,
   adminGetFriendLinksApi,
+  adminRejectFriendApplyApi,
   adminUpdateFriendLinkApi,
   uploadFileApi
 } from '../../api'
@@ -107,8 +182,15 @@ const dialogVisible = ref(false)
 const editing = ref(null)
 const dialogForm = reactive({ name: '', url: '', logoUrl: '', description: '', sort: 0, status: 1 })
 
+const tab = ref('links')
+const applies = ref([])
+const appliesLoading = ref(false)
+const pendingCount = computed(() => applies.value.filter((item) => item.status === 0).length)
+
 const format = (date) => (date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '')
 const monoOf = (name) => (name || '?').trim().charAt(0).toUpperCase() || '?'
+const statusText = (status) => (status === 0 ? '待审核' : status === 1 ? '已通过' : '已拒绝')
+const statusTagType = (status) => (status === 0 ? 'warning' : status === 1 ? 'success' : 'info')
 
 const load = async () => {
   loading.value = true
@@ -117,6 +199,38 @@ const load = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const loadApplies = async () => {
+  appliesLoading.value = true
+  try {
+    applies.value = await adminGetFriendAppliesApi()
+  } finally {
+    appliesLoading.value = false
+  }
+}
+
+const switchToApplies = () => {
+  tab.value = 'applies'
+  loadApplies()
+}
+
+const approve = async (row) => {
+  await adminApproveFriendApplyApi(row.id)
+  ElMessage.success('已通过，明信片已上墙')
+  await Promise.all([load(), loadApplies()])
+}
+
+const reject = async (row) => {
+  await adminRejectFriendApplyApi(row.id)
+  ElMessage.success('已拒绝这条申请')
+  loadApplies()
+}
+
+const removeApply = async (row) => {
+  await adminDeleteFriendApplyApi(row.id)
+  ElMessage.success('已删除记录')
+  loadApplies()
 }
 
 const payloadOf = (row) => ({
@@ -199,7 +313,10 @@ const remove = async (row) => {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadApplies()
+})
 </script>
 
 <style scoped>
@@ -214,12 +331,66 @@ onMounted(load)
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .page-hint {
+  margin: 0 0 14px;
   font-size: 13px;
   color: var(--xq-text-secondary);
+}
+
+.view-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--xq-line);
+  border-radius: 8px;
+  background: var(--xq-paper);
+  color: var(--xq-ink-muted);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
+}
+
+.view-tab:hover {
+  border-color: var(--xq-line-strong);
+  color: var(--xq-ink);
+}
+
+.view-tab.is-active {
+  background: var(--xq-primary);
+  border-color: var(--xq-primary);
+  color: #fffdf7;
+}
+
+.tab-count {
+  font-family: var(--xq-mono);
+  font-size: 11.5px;
+  opacity: 0.7;
+}
+
+.tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--xq-amber);
+  color: #fffdf7;
+  font-family: var(--xq-mono);
+  font-size: 11px;
 }
 
 .site-cell {

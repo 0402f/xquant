@@ -3,6 +3,7 @@ package com.xquant.controller.admin;
 import com.xquant.common.result.R;
 import com.xquant.dto.FriendLinkSaveDTO;
 import com.xquant.entity.FriendLink;
+import com.xquant.entity.FriendLinkApply;
 import com.xquant.service.FriendLinkService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,28 @@ public class AdminFriendLinkController {
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
         friendLinkService.delete(id);
+        return R.ok();
+    }
+
+    @GetMapping("/applies")
+    public R<List<FriendLinkApply>> listApplies() {
+        return R.ok(friendLinkService.listApplies());
+    }
+
+    @PostMapping("/applies/{id}/approve")
+    public R<FriendLink> approveApply(@PathVariable Long id) {
+        return R.ok(friendLinkService.approveApply(id));
+    }
+
+    @PostMapping("/applies/{id}/reject")
+    public R<Void> rejectApply(@PathVariable Long id) {
+        friendLinkService.rejectApply(id);
+        return R.ok();
+    }
+
+    @DeleteMapping("/applies/{id}")
+    public R<Void> deleteApply(@PathVariable Long id) {
+        friendLinkService.deleteApply(id);
         return R.ok();
     }
 }

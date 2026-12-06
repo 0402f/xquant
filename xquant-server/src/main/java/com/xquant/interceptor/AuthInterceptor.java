@@ -40,6 +40,10 @@ public class AuthInterceptor implements HandlerInterceptor {
         if ("/api/auth/login".equals(path) || "/api/auth/register".equals(path)) {
             return true;
         }
+        // 前台友链申请：访客投递明信片与上传图标，无需登录
+        if ("POST".equals(method) && ("/api/friends/apply".equals(path) || "/api/friends/apply/logo".equals(path))) {
+            return true;
+        }
         return "GET".equals(method) && (path.startsWith("/api/articles")
                 || path.startsWith("/api/music")
                 || path.startsWith("/api/gallery")

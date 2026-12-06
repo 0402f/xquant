@@ -86,10 +86,20 @@ export const adminDeleteGalleryPhotoApi = (id) => request.delete(`/admin/gallery
 
 // ---------- 友链 ----------
 export const getFriendLinksApi = () => request.get('/friends')
+export const applyFriendLinkApi = (data) => request.post('/friends/apply', data)
+export const applyFriendLogoApi = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return request.post('/friends/apply/logo', form, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
 export const adminGetFriendLinksApi = () => request.get('/admin/friends')
 export const adminCreateFriendLinkApi = (data) => request.post('/admin/friends', data)
 export const adminUpdateFriendLinkApi = (id, data) => request.put(`/admin/friends/${id}`, data)
 export const adminDeleteFriendLinkApi = (id) => request.delete(`/admin/friends/${id}`)
+export const adminGetFriendAppliesApi = () => request.get('/admin/friends/applies')
+export const adminApproveFriendApplyApi = (id) => request.post(`/admin/friends/applies/${id}/approve`)
+export const adminRejectFriendApplyApi = (id) => request.post(`/admin/friends/applies/${id}/reject`)
+export const adminDeleteFriendApplyApi = (id) => request.delete(`/admin/friends/applies/${id}`)
 
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')
