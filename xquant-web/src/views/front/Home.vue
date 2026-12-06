@@ -73,6 +73,42 @@
     </section>
 
     <div class="xq-container content-grid">
+      <!-- 左栏：分类导航 -->
+      <aside class="sidebar">
+        <section class="rail-block">
+          <div class="rail-title">分类</div>
+          <ul class="cat-list">
+            <li tabindex="0" role="button" :class="{ active: !query.categoryId }"
+              @click="selectCategory(null)" @keydown.enter="selectCategory(null)">全部文章</li>
+            <li v-for="cat in categories" :key="cat.id" tabindex="0" role="button"
+              :class="{ active: query.categoryId === cat.id }" @click="selectCategory(cat.id)"
+              @keydown.enter="selectCategory(cat.id)">
+              {{ cat.name }}
+            </li>
+          </ul>
+        </section>
+
+        <section class="rail-block">
+          <div class="rail-title">标签</div>
+          <div class="tag-links">
+            <button v-for="tag in tags" :key="tag.id" class="tag-link"
+              :class="{ active: query.tagId === tag.id }" @click="selectTag(tag.id)">
+              #{{ tag.name }}
+            </button>
+          </div>
+        </section>
+
+        <section class="rail-block rail-about">
+          <svg class="rail-ridge" width="44" height="16" viewBox="0 0 44 16" aria-hidden="true">
+            <path d="M1 14.5 L11 2 L17 9 L23 0.6 L29.5 14 L34.5 6 L43 14"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="rail-name">Ridge</div>
+          <p class="rail-desc">一个记录技术与思考的个人空间</p>
+          <p class="rail-motto">在知识山脊上，持续前行</p>
+        </section>
+      </aside>
+
       <!-- 文章索引 -->
       <div class="article-column">
         <div class="column-head">
@@ -147,42 +183,6 @@
           </div>
         </template>
       </div>
-
-      <!-- 右栏 -->
-      <aside class="sidebar">
-        <section class="rail-block rail-about">
-          <svg class="rail-ridge" width="44" height="16" viewBox="0 0 44 16" aria-hidden="true">
-            <path d="M1 14.5 L11 2 L17 9 L23 0.6 L29.5 14 L34.5 6 L43 14"
-              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <div class="rail-name">Ridge</div>
-          <p class="rail-desc">一个记录技术与思考的个人空间</p>
-          <p class="rail-motto">在知识山脊上，持续前行</p>
-        </section>
-
-        <section class="rail-block">
-          <div class="rail-title">分类</div>
-          <ul class="cat-list">
-            <li tabindex="0" role="button" :class="{ active: !query.categoryId }"
-              @click="selectCategory(null)" @keydown.enter="selectCategory(null)">全部文章</li>
-            <li v-for="cat in categories" :key="cat.id" tabindex="0" role="button"
-              :class="{ active: query.categoryId === cat.id }" @click="selectCategory(cat.id)"
-              @keydown.enter="selectCategory(cat.id)">
-              {{ cat.name }}
-            </li>
-          </ul>
-        </section>
-
-        <section class="rail-block">
-          <div class="rail-title">标签</div>
-          <div class="tag-links">
-            <button v-for="tag in tags" :key="tag.id" class="tag-link"
-              :class="{ active: query.tagId === tag.id }" @click="selectTag(tag.id)">
-              #{{ tag.name }}
-            </button>
-          </div>
-        </section>
-      </aside>
     </div>
   </div>
 </template>
@@ -610,8 +610,8 @@ a.slide:hover .slide-img {
 /* ---------- 正文区 ---------- */
 .content-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 56px;
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 44px;
   padding-top: 36px;
   padding-bottom: 64px;
   align-items: start;
@@ -1030,11 +1030,49 @@ a.slide:hover .slide-img {
 @media (max-width: 900px) {
   .content-grid {
     grid-template-columns: 1fr;
-    gap: 40px;
+    gap: 28px;
   }
 
+  /* 移动端：分类置顶，标签/关于沉底，正文紧跟分类 */
   .sidebar {
-    position: static;
+    display: contents;
+  }
+
+  .rail-block:nth-child(1) {
+    order: 0;
+  }
+
+  .article-column {
+    order: 1;
+  }
+
+  .rail-block:nth-child(2) {
+    order: 2;
+  }
+
+  .rail-block:nth-child(3) {
+    order: 3;
+  }
+
+  /* 移动端分类改为横向胶囊，避免占满首屏 */
+  .cat-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .cat-list li {
+    padding: 4px 12px;
+    border: 1px solid var(--xq-line-strong);
+    border-radius: 999px;
+  }
+
+  .cat-list li.active {
+    border-color: var(--xq-primary);
+  }
+
+  .cat-list li.active::before {
+    display: none;
   }
 }
 
