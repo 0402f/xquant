@@ -1,99 +1,101 @@
 <template>
   <div class="friends-page">
-    <header class="friends-bar">
-      <div class="bar-title">
-        <span class="f-kicker">RIDGE · FRIEND WAYPOINTS</span>
-        <h1 class="f-title">驿路友邻</h1>
-        <p class="f-sub">山脊不孤，往来皆友。这些站点是同行的旅人，循着他们的灯火，可以看到更远的路。</p>
-      </div>
-      <div class="bar-meta">
-        <span v-if="!loading && links.length" class="f-count">{{ links.length }} 位旅人 · POSTCARDS</span>
-      </div>
-      <svg class="bar-mark" viewBox="0 0 140 140" aria-hidden="true">
-        <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-width="1.2"
-          stroke-dasharray="4 4.6" />
-        <circle cx="70" cy="70" r="48" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.75" />
-        <text class="mark-cn" x="70" y="66" text-anchor="middle">山脊驿</text>
-        <text class="mark-en" x="70" y="86" text-anchor="middle">RIDGE POST</text>
-      </svg>
-    </header>
-
-    <div v-if="loading" class="friends-state xq-container">
-      <el-skeleton :rows="8" animated />
-    </div>
-
-    <div v-else-if="loadError" class="friends-state xq-container">
-      <p class="state-text">友链加载失败，请稍后重试</p>
-      <el-button type="primary" plain size="small" @click="load">重新加载</el-button>
-    </div>
-
-    <template v-else>
-      <div class="wall-head xq-container">
-        <span class="wall-kicker">POSTCARDS · 往来明信片</span>
-        <span class="wall-line" aria-hidden="true"></span>
-        <span class="wall-hint">点击明信片 · 去往他们的山脊</span>
-      </div>
-
-      <div v-if="!links.length" class="friends-state xq-container">
-        <svg class="state-ridge" viewBox="0 0 120 34" aria-hidden="true">
-          <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
-            stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    <div class="friends-main">
+      <header class="friends-bar">
+        <div class="bar-title">
+          <span class="f-kicker">RIDGE · FRIEND WAYPOINTS</span>
+          <h1 class="f-title">驿路友邻</h1>
+          <p class="f-sub">山脊不孤，往来皆友。这些站点是同行的旅人，循着他们的灯火，可以看到更远的路。</p>
+        </div>
+        <div class="bar-meta">
+          <span v-if="!loading && links.length" class="f-count">{{ links.length }} 位旅人 · POSTCARDS</span>
+        </div>
+        <svg class="bar-mark" viewBox="0 0 140 140" aria-hidden="true">
+          <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-width="1.2"
+            stroke-dasharray="4 4.6" />
+          <circle cx="70" cy="70" r="48" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.75" />
+          <text class="mark-cn" x="70" y="66" text-anchor="middle">山脊驿</text>
+          <text class="mark-en" x="70" y="86" text-anchor="middle">RIDGE POST</text>
         </svg>
-        <p class="state-text">驿路上还没有明信片</p>
-        <p class="state-hint">写下你的站点，寄出驿路的第一张明信片</p>
-        <el-button plain size="small" class="state-apply-btn" @click="applyOpen = true">寄一张明信片</el-button>
+      </header>
+
+      <div v-if="loading" class="friends-state xq-container">
+        <el-skeleton :rows="8" animated />
       </div>
 
-      <div v-else class="postcard-wall xq-container">
-        <a v-for="(link, i) in links" :key="link.id" class="postcard" :href="link.url" target="_blank"
-          rel="noopener" :style="{ '--rot': rotOf(i), '--i': Math.min(i, 12) }">
-          <span class="pc-tape" aria-hidden="true"></span>
-          <div class="pc-main">
-            <p class="pc-kicker">AIR MAIL · 驿路</p>
-            <h2 class="pc-name">{{ link.name }}</h2>
-            <p v-if="link.description" class="pc-desc">{{ link.description }}</p>
-            <div class="pc-foot">
-              <span class="pc-domain">{{ domainOf(link.url) }}</span>
-              <span class="pc-go">启程 <i>→</i></span>
+      <div v-else-if="loadError" class="friends-state xq-container">
+        <p class="state-text">友链加载失败，请稍后重试</p>
+        <el-button type="primary" plain size="small" @click="load">重新加载</el-button>
+      </div>
+
+      <template v-else>
+        <div class="wall-head xq-container">
+          <span class="wall-kicker">POSTCARDS · 往来明信片</span>
+          <span class="wall-line" aria-hidden="true"></span>
+          <span class="wall-hint">点击明信片 · 去往他们的山脊</span>
+        </div>
+
+        <div v-if="!links.length" class="friends-state xq-container">
+          <svg class="state-ridge" viewBox="0 0 120 34" aria-hidden="true">
+            <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
+              stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p class="state-text">驿路上还没有明信片</p>
+          <p class="state-hint">写下你的站点，寄出驿路的第一张明信片</p>
+          <el-button plain size="small" class="state-apply-btn" @click="applyOpen = true">寄一张明信片</el-button>
+        </div>
+
+        <div v-else class="postcard-wall xq-container">
+          <a v-for="(link, i) in links" :key="link.id" class="postcard" :href="link.url" target="_blank"
+            rel="noopener" :style="{ '--rot': rotOf(i), '--i': Math.min(i, 12) }">
+            <span class="pc-tape" aria-hidden="true"></span>
+            <div class="pc-main">
+              <p class="pc-kicker">AIR MAIL · 驿路</p>
+              <h2 class="pc-name">{{ link.name }}</h2>
+              <p v-if="link.description" class="pc-desc">{{ link.description }}</p>
+              <div class="pc-foot">
+                <span class="pc-domain">{{ domainOf(link.url) }}</span>
+                <span class="pc-go">启程 <i>→</i></span>
+              </div>
             </div>
-          </div>
-          <div class="pc-side">
-            <span class="pc-stamp">
-              <img v-if="link.logoUrl && !failedLogos.has(link.id)" :src="link.logoUrl" alt="" loading="lazy"
-                @error="failedLogos.add(link.id)" />
-              <span v-else class="pc-mono">{{ monoOf(link.name) }}</span>
-            </span>
-            <svg class="pc-postmark" viewBox="0 0 84 84" aria-hidden="true">
-              <defs>
-                <path :id="`pm-arc-${link.id}`" d="M42 8 a34 34 0 1 1 -0.01 0" fill="none" />
-              </defs>
-              <circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" stroke-width="1.2"
-                stroke-dasharray="3 2.6" />
-              <circle cx="42" cy="42" r="27" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7" />
-              <text class="pm-ring">
-                <textPath :href="`#pm-arc-${link.id}`">RIDGE POST · 山脊驿 · 驿路相连 ·</textPath>
-              </text>
-              <text class="pm-date" x="42" y="40" text-anchor="middle">{{ dateOf(link.createdAt) }}</text>
-              <text class="pm-sub" x="42" y="51" text-anchor="middle">POSTAGE PAID</text>
-            </svg>
-            <span class="pc-to">TO · 山脊旅人</span>
-            <span class="pc-lines" aria-hidden="true"></span>
-          </div>
-        </a>
+            <div class="pc-side">
+              <span class="pc-stamp">
+                <img v-if="link.logoUrl && !failedLogos.has(link.id)" :src="link.logoUrl" alt="" loading="lazy"
+                  @error="failedLogos.add(link.id)" />
+                <span v-else class="pc-mono">{{ monoOf(link.name) }}</span>
+              </span>
+              <svg class="pc-postmark" viewBox="0 0 84 84" aria-hidden="true">
+                <defs>
+                  <path :id="`pm-arc-${link.id}`" d="M42 8 a34 34 0 1 1 -0.01 0" fill="none" />
+                </defs>
+                <circle cx="42" cy="42" r="38" fill="none" stroke="currentColor" stroke-width="1.2"
+                  stroke-dasharray="3 2.6" />
+                <circle cx="42" cy="42" r="27" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7" />
+                <text class="pm-ring">
+                  <textPath :href="`#pm-arc-${link.id}`">RIDGE POST · 山脊驿 · 驿路相连 ·</textPath>
+                </text>
+                <text class="pm-date" x="42" y="40" text-anchor="middle">{{ dateOf(link.createdAt) }}</text>
+                <text class="pm-sub" x="42" y="51" text-anchor="middle">POSTAGE PAID</text>
+              </svg>
+              <span class="pc-to">TO · 山脊旅人</span>
+              <span class="pc-lines" aria-hidden="true"></span>
+            </div>
+          </a>
 
-        <button type="button" class="postcard apply-card" :style="{ '--rot': '1.3deg', '--i': Math.min(links.length, 12) }"
-          @click="applyOpen = true">
-          <span class="apply-airmail" aria-hidden="true"></span>
-          <div class="apply-body">
-            <p class="pc-kicker">SEND A POSTCARD · 投递</p>
-            <h2 class="pc-name">寄一张明信片</h2>
-            <p class="apply-text">想和山脊交换友链？写下你的站点，投进驿路的邮筒；审核通过后，它会带着邮戳出现在这里。</p>
-            <span class="pc-go">写一张明信片 <i>→</i></span>
-            <span v-if="appliedAt" class="apply-pending">信已在途 · {{ appliedAt }} 寄出 · 待审核</span>
-          </div>
-        </button>
-      </div>
-    </template>
+          <button type="button" class="postcard apply-card" :style="{ '--rot': '1.3deg', '--i': Math.min(links.length, 12) }"
+            @click="applyOpen = true">
+            <span class="apply-airmail" aria-hidden="true"></span>
+            <div class="apply-body">
+              <p class="pc-kicker">SEND A POSTCARD · 投递</p>
+              <h2 class="pc-name">寄一张明信片</h2>
+              <p class="apply-text">想和山脊交换友链？写下你的站点，投进驿路的邮筒；审核通过后，它会带着邮戳出现在这里。</p>
+              <span class="pc-go">写一张明信片 <i>→</i></span>
+              <span v-if="appliedAt" class="apply-pending">信已在途 · {{ appliedAt }} 寄出 · 待审核</span>
+            </div>
+          </button>
+        </div>
+      </template>
+    </div>
 
     <FriendApplyDialog v-model="applyOpen" @submitted="onSubmitted" />
 
@@ -174,6 +176,11 @@ onMounted(() => {
   color: var(--xq-cover-ink-soft);
   padding-bottom: 24px;
   overflow-x: clip;
+}
+
+/* 主内容至少占满首屏，页脚收在首屏之下，向下滚动才露出 */
+.friends-main {
+  min-height: calc(100vh - 65px);
 }
 
 /* ---------- 头部 ---------- */
