@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public record ArticleSaveDTO(
@@ -27,6 +28,8 @@ public record ArticleSaveDTO(
 
         Integer isTop,
 
-        List<Long> tagIds
+        List<Long> tagIds,
+
+        LocalDateTime publishedAt
 ) {
 }

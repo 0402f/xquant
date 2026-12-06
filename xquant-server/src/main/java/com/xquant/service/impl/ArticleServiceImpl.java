@@ -101,7 +101,9 @@ public class ArticleServiceImpl implements ArticleService {
             if (article.getStatus() == null) {
                 article.setStatus(0);
             }
-            if (Integer.valueOf(1).equals(article.getStatus())) {
+            if (dto.publishedAt() != null) {
+                article.setPublishedAt(dto.publishedAt());
+            } else if (Integer.valueOf(1).equals(article.getStatus())) {
                 article.setPublishedAt(LocalDateTime.now());
             }
             articleMapper.insert(article);
@@ -112,7 +114,9 @@ public class ArticleServiceImpl implements ArticleService {
                 throw new BizException(404, "文章不存在");
             }
             fill(article, dto);
-            if (article.getPublishedAt() == null && Integer.valueOf(1).equals(article.getStatus())) {
+            if (dto.publishedAt() != null) {
+                article.setPublishedAt(dto.publishedAt());
+            } else if (article.getPublishedAt() == null && Integer.valueOf(1).equals(article.getStatus())) {
                 article.setPublishedAt(LocalDateTime.now());
             }
             articleMapper.updateById(article);
