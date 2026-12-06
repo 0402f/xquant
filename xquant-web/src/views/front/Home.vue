@@ -344,15 +344,15 @@ onMounted(async () => {
 .band {
   position: relative;
   overflow: hidden;
-  /* 上提 65px 让深色底延伸到粘性导航下方，配合透明导航融合 */
+  /* 上提 65px 让封面底延伸到粘性导航下方，配合透明导航融合 */
   margin-top: -65px;
   padding-top: 65px;
-  color: rgba(245, 241, 230, 0.82);
+  color: var(--xq-cover-ink-soft);
   background:
-    radial-gradient(1100px 520px at 84% -12%, rgba(20, 83, 45, 0.38), transparent 62%),
-    radial-gradient(900px 420px at -10% 110%, rgba(169, 72, 10, 0.1), transparent 60%),
-    #0b1410;
-  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
+    radial-gradient(1100px 520px at 84% -12%, var(--xq-cover-glow-green), transparent 62%),
+    radial-gradient(900px 420px at -10% 110%, var(--xq-cover-glow-amber), transparent 60%),
+    var(--xq-cover-bg);
+  border-bottom: 1px solid var(--xq-cover-line);
 }
 
 .band-ridge {
@@ -360,7 +360,7 @@ onMounted(async () => {
   right: -40px;
   bottom: -12px;
   width: 560px;
-  color: rgba(245, 241, 230, 0.07);
+  color: var(--xq-cover-ridge);
   pointer-events: none;
 }
 
@@ -383,8 +383,8 @@ onMounted(async () => {
   min-width: 0;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid rgba(245, 241, 230, 0.12);
-  background: rgba(14, 22, 17, 0.6);
+  border: 1px solid var(--xq-cover-line);
+  background: var(--xq-cover-card);
 }
 
 .blog-carousel :deep(.el-carousel__container) {
@@ -490,7 +490,7 @@ a.slide:hover .slide-img {
   gap: 8px;
   font-size: 12px;
   letter-spacing: 0.22em;
-  color: rgba(245, 241, 230, 0.66);
+  color: var(--xq-cover-ink-muted);
   margin-bottom: 18px;
 }
 
@@ -507,14 +507,14 @@ a.slide:hover .slide-img {
   font-size: 44px;
   font-weight: 700;
   line-height: 1.18;
-  color: #fffdf7;
+  color: var(--xq-cover-ink);
 }
 
 .fallback-sub {
   margin: 0;
   font-size: 14.5px;
   letter-spacing: 0.3em;
-  color: rgba(245, 241, 230, 0.6);
+  color: var(--xq-cover-ink-muted);
 }
 
 /* 右：日历 */
@@ -523,9 +523,9 @@ a.slide:hover .slide-img {
   flex-direction: column;
   gap: 10px;
   padding: 22px 20px 14px;
-  border: 1px solid rgba(245, 241, 230, 0.12);
+  border: 1px solid var(--xq-cover-line);
   border-radius: 12px;
-  background: rgba(14, 22, 17, 0.6);
+  background: var(--xq-cover-card);
 }
 
 .cal-head {
@@ -539,7 +539,7 @@ a.slide:hover .slide-img {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #fffdf7;
+  color: var(--xq-cover-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -555,10 +555,10 @@ a.slide:hover .slide-img {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid rgba(245, 241, 230, 0.18);
+  border: 1px solid var(--xq-cover-line-strong);
   border-radius: 4px;
   background: transparent;
-  color: rgba(245, 241, 230, 0.65);
+  color: var(--xq-cover-ink-muted);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -566,22 +566,22 @@ a.slide:hover .slide-img {
 }
 
 .cal-nav-btn:hover {
-  color: var(--xq-amber);
-  border-color: rgba(201, 139, 74, 0.6);
+  color: var(--xq-cover-accent);
+  border-color: var(--xq-cover-accent);
 }
 
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
+  border-bottom: 1px solid var(--xq-cover-line);
 }
 
 .cal-weekday {
   text-align: center;
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: rgba(245, 241, 230, 0.45);
+  color: var(--xq-cover-ink-faint);
 }
 
 .cal-grid {
@@ -601,20 +601,20 @@ a.slide:hover .slide-img {
   justify-content: center;
   border-radius: 50%;
   font-size: 12.5px;
-  color: rgba(245, 241, 230, 0.78);
+  color: var(--xq-cover-ink-soft);
   font-variant-numeric: tabular-nums;
 }
 
 .cal-day.outside {
-  color: rgba(245, 241, 230, 0.2);
+  color: var(--xq-cover-ink-ghost);
 }
 
 .cal-day.weekend {
-  color: rgba(201, 139, 74, 0.75);
+  color: var(--xq-cover-accent-soft);
 }
 
 .cal-day.today {
-  color: #0b1410;
+  color: var(--xq-cover-today-ink);
   background: var(--xq-amber);
   font-weight: 700;
 }
@@ -622,11 +622,11 @@ a.slide:hover .slide-img {
 .cal-motto {
   margin: 0;
   padding-top: 10px;
-  border-top: 1px solid rgba(245, 241, 230, 0.08);
+  border-top: 1px solid var(--xq-cover-line);
   text-align: center;
   font-size: 11.5px;
   letter-spacing: 0.12em;
-  color: rgba(201, 139, 74, 0.8);
+  color: var(--xq-cover-accent-soft);
 }
 
 /* 搜索栏（目次头部） */

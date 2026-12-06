@@ -576,14 +576,12 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .memoir-page {
-  /* 上提 65px 让暗色底延伸到粘性导航下方，配合透明导航融合 */
+  /* 上提 65px 让封面底延伸到粘性导航下方，配合透明导航融合 */
   margin-top: -65px;
   padding-top: 65px;
-  background:
-    radial-gradient(1000px 500px at 78% -8%, rgba(28, 62, 44, 0.4), transparent 62%),
-    linear-gradient(180deg, #081009 0%, #0b1410 40%, #060b08 100%);
+  background: var(--xq-cover-scene);
   min-height: calc(100vh - 64px);
-  color: rgba(245, 241, 230, 0.8);
+  color: var(--xq-cover-ink-soft);
   padding-bottom: 20px;
 }
 
@@ -611,7 +609,7 @@ onBeforeUnmount(() => {
   font-size: clamp(24px, 2.6vw, 30px);
   letter-spacing: 0.12em;
   line-height: 1.2;
-  color: #fffdf7;
+  color: var(--xq-cover-ink);
 }
 
 .bar-meta {
@@ -625,7 +623,7 @@ onBeforeUnmount(() => {
 .m-count {
   font-size: 12px;
   letter-spacing: 0.12em;
-  color: rgba(245, 241, 230, 0.42);
+  color: var(--xq-cover-ink-faint);
 }
 
 .year-nav {
@@ -636,20 +634,20 @@ onBeforeUnmount(() => {
 
 .year-chip {
   padding: 6px 16px;
-  border: 1px solid rgba(245, 241, 230, 0.2);
+  border: 1px solid var(--xq-cover-line-strong);
   border-radius: 999px;
   background: none;
   font-family: var(--xq-mono);
   font-size: 12.5px;
   letter-spacing: 0.1em;
-  color: rgba(245, 241, 230, 0.6);
+  color: var(--xq-cover-ink-muted);
   cursor: pointer;
   transition: border-color 0.2s, color 0.2s;
 }
 
 .year-chip:hover {
-  border-color: var(--xq-amber);
-  color: #f0c489;
+  border-color: var(--xq-cover-accent);
+  color: var(--xq-cover-accent-soft);
 }
 
 /* ---------- 状态 ---------- */
@@ -668,13 +666,13 @@ onBeforeUnmount(() => {
 .state-text {
   margin: 8px 0;
   font-size: 15px;
-  color: rgba(245, 241, 230, 0.6);
+  color: var(--xq-cover-ink-muted);
 }
 
 .state-hint {
   margin: 0 0 16px;
   font-size: 12.5px;
-  color: rgba(245, 241, 230, 0.32);
+  color: var(--xq-cover-ink-faint);
 }
 
 /* ---------- 年度回忆（独立全屏场景） ---------- */
@@ -685,7 +683,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 26px;
   padding: 34px 0 26px;
-  border-top: 1px solid rgba(245, 241, 230, 0.05);
+  border-top: 1px solid var(--xq-cover-line);
 }
 
 .scene-head {
@@ -708,13 +706,13 @@ onBeforeUnmount(() => {
   font-size: clamp(30px, 3.4vw, 44px);
   letter-spacing: 0.08em;
   line-height: 1;
-  color: #fffdf7;
+  color: var(--xq-cover-ink);
 }
 
 .band-count {
   font-size: 12px;
   letter-spacing: 0.14em;
-  color: rgba(245, 241, 230, 0.4);
+  color: var(--xq-cover-ink-faint);
   padding-bottom: 4px;
 }
 
@@ -722,14 +720,14 @@ onBeforeUnmount(() => {
   flex: 1;
   height: 1px;
   margin-bottom: 12px;
-  background: linear-gradient(90deg, rgba(217, 160, 91, 0.4), rgba(245, 241, 230, 0.06));
+  background: linear-gradient(90deg, var(--xq-cover-accent-soft), var(--xq-cover-line));
 }
 
 .scene-hint {
   margin-bottom: 4px;
   font-size: 11px;
   letter-spacing: 0.16em;
-  color: rgba(245, 241, 230, 0.3);
+  color: var(--xq-cover-ink-faint);
   white-space: nowrap;
 }
 
@@ -790,18 +788,18 @@ onBeforeUnmount(() => {
   gap: 18px;
   font-size: 11px;
   letter-spacing: 0.26em;
-  color: rgba(245, 241, 230, 0.3);
+  color: var(--xq-cover-ink-faint);
 }
 
 .foot-main {
-  color: rgba(245, 241, 230, 0.28);
+  color: var(--xq-cover-ink-faint);
 }
 
 .foot-next {
   padding: 3px 12px;
-  border: 1px solid rgba(245, 241, 230, 0.14);
+  border: 1px solid var(--xq-cover-line-strong);
   border-radius: 999px;
-  color: rgba(240, 196, 137, 0.62);
+  color: var(--xq-cover-accent-soft);
   letter-spacing: 0.2em;
 }
 
@@ -829,11 +827,11 @@ onBeforeUnmount(() => {
   padding-bottom: 36px;
   font-size: 12.5px;
   letter-spacing: 0.12em;
-  color: rgba(245, 241, 230, 0.35);
+  color: var(--xq-cover-ink-faint);
 }
 
 .memoir-foot svg {
-  color: rgba(245, 241, 230, 0.4);
+  color: var(--xq-cover-ink-muted);
 }
 
 /* ---------- 照片详情 ---------- */
@@ -1078,9 +1076,9 @@ onBeforeUnmount(() => {
   margin-bottom: 2px;
   padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(240, 196, 137, 0.55);
-  background: rgba(240, 196, 137, 0.08);
-  color: #f0c489;
+  border: 1px solid var(--xq-cover-accent-soft);
+  background: var(--xq-explore-bg);
+  color: var(--xq-cover-accent);
   font-size: 12px;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -1088,8 +1086,8 @@ onBeforeUnmount(() => {
 }
 
 .explore-btn:hover {
-  background: rgba(240, 196, 137, 0.16);
-  border-color: #f0c489;
+  background: var(--xq-explore-bg-hover);
+  border-color: var(--xq-cover-accent);
 }
 
 .explore-dot {

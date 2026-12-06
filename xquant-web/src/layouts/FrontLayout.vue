@@ -128,7 +128,11 @@ function hexLuminance(hex) {
 }
 
 const isLightText = computed(() => {
-  if (themeState.navStyle === 'glass') return true
+  if (themeState.navStyle === 'glass') {
+    if (isLanding.value) return true
+    // 封面随主题换面：亮色纸面用墨字，暗色墨面用米字；滚动后深色玻璃底始终米字
+    return !navClear.value || colorMode.value === 'dark'
+  }
   if (themeState.navStyle === 'custom') return hexLuminance(themeState.navColor) < 0.45
   return false
 })
@@ -142,6 +146,7 @@ const navClear = computed(() => {
 const headerClass = computed(() => [
   themeState.navStyle === 'glass' ? 'nav-glass' : '',
   navClear.value ? 'nav-glass-clear' : '',
+  themeState.navStyle === 'glass' && !isLightText.value ? 'nav-ink' : '',
   themeState.navStyle === 'custom' ? 'nav-custom' : '',
   themeState.navStyle === 'custom' && !isLightText.value ? 'nav-fixed-ink' : '',
   isLightText.value ? 'nav-light' : ''
@@ -381,8 +386,9 @@ const onToggleColorMode = (event) => {
   border-color: rgba(255, 253, 247, 0.55);
 }
 
-/* 自定义浅色导航：暗色主题下仍钉住墨色文字 */
-.nav-fixed-ink {
+/* 墨字导航：自定义浅色导航 / 亮色主题下的纸面封面 */
+.nav-fixed-ink,
+.nav-ink {
   --hm-ink: rgba(32, 42, 36, 0.78);
   --hm-muted: rgba(32, 42, 36, 0.55);
   --hm-line: rgba(32, 42, 36, 0.22);
@@ -392,29 +398,40 @@ const onToggleColorMode = (event) => {
 .nav-fixed-ink .brand,
 .nav-fixed-ink .nav-link.router-link-exact-active,
 .nav-fixed-ink .nav-link.is-active,
-.nav-fixed-ink .user-name {
+.nav-fixed-ink .user-name,
+.nav-ink .brand,
+.nav-ink .nav-link.router-link-exact-active,
+.nav-ink .nav-link.is-active,
+.nav-ink .user-name {
   color: #202a24;
 }
 
-.nav-fixed-ink .nav-link {
+.nav-fixed-ink .nav-link,
+.nav-ink .nav-link {
   color: rgba(32, 42, 36, 0.68);
 }
 
-.nav-fixed-ink .nav-link:hover {
+.nav-fixed-ink .nav-link:hover,
+.nav-ink .nav-link:hover {
   color: #14532d;
 }
 
-.nav-fixed-ink :deep(.brand-logo) {
+.nav-fixed-ink :deep(.brand-logo),
+.nav-ink :deep(.brand-logo) {
   --brand-mark: #14532d;
 }
 
 .nav-fixed-ink .admin-entry,
-.nav-fixed-ink .login-entry {
+.nav-fixed-ink .login-entry,
+.nav-ink .admin-entry,
+.nav-ink .login-entry {
   color: rgba(32, 42, 36, 0.68);
 }
 
 .nav-fixed-ink .admin-entry:hover,
-.nav-fixed-ink .login-entry:hover {
+.nav-fixed-ink .login-entry:hover,
+.nav-ink .admin-entry:hover,
+.nav-ink .login-entry:hover {
   color: #14532d;
 }
 

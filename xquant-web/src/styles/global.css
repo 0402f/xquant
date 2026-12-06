@@ -22,6 +22,34 @@
   --xq-line: #ded7c4;
   --xq-line-strong: #c9c1ab;
 
+  /* 封面/报头表面：随主题在纸面与墨面之间切换 */
+  --xq-cover-bg: #f2edde;
+  --xq-cover-scene: linear-gradient(180deg, #f6f1e4 0%, #f5f1e6 45%, #ece5d3 100%);
+  --xq-cover-ink: #1d2722;
+  --xq-cover-ink-soft: rgba(32, 42, 36, 0.78);
+  --xq-cover-ink-muted: rgba(32, 42, 36, 0.56);
+  --xq-cover-ink-faint: rgba(32, 42, 36, 0.4);
+  --xq-cover-ink-ghost: rgba(32, 42, 36, 0.2);
+  --xq-cover-line: rgba(32, 42, 36, 0.12);
+  --xq-cover-line-strong: rgba(32, 42, 36, 0.26);
+  --xq-cover-card: rgba(255, 253, 247, 0.72);
+  --xq-cover-glow-green: rgba(20, 83, 45, 0.1);
+  --xq-cover-glow-amber: rgba(169, 72, 10, 0.06);
+  --xq-cover-accent: #a9480a;
+  --xq-cover-accent-soft: rgba(169, 72, 10, 0.78);
+  --xq-cover-ridge: rgba(20, 83, 45, 0.09);
+  --xq-cover-today-ink: #fffdf7;
+  --xq-cover-tag-amber: rgba(169, 72, 10, 0.9);
+  --xq-cover-tag-green: rgba(20, 83, 45, 0.82);
+  --xq-stack-glow: rgba(20, 83, 45, 0.14);
+  --xq-cover-elevation: 0 -26px 60px rgba(20, 42, 30, 0.14);
+  --xq-cover-btn-hover-bg: #14532d;
+  --xq-cover-btn-hover-ink: #fffdf7;
+  --xq-explore-bg: rgba(169, 72, 10, 0.06);
+  --xq-explore-bg-hover: rgba(169, 72, 10, 0.12);
+  --xq-hero-veil: rgba(14, 22, 17, 0.26);
+  --xq-hero-glow: rgba(240, 196, 137, 0.16);
+
   /* 字族 */
   --xq-serif: Georgia, 'Times New Roman', 'Source Han Serif SC', 'Noto Serif SC',
     'Songti SC', SimSun, serif;
@@ -440,6 +468,34 @@ html.xq-dark {
   --xq-amber: #d9843f;
   --xq-line: #27342b;
   --xq-line-strong: #3c4b40;
+
+  --xq-cover-bg: #0b1410;
+  --xq-cover-scene: radial-gradient(1000px 500px at 78% -8%, rgba(28, 62, 44, 0.4), transparent 62%),
+    linear-gradient(180deg, #081009 0%, #0b1410 40%, #060b08 100%);
+  --xq-cover-ink: #fffdf7;
+  --xq-cover-ink-soft: rgba(245, 241, 230, 0.82);
+  --xq-cover-ink-muted: rgba(245, 241, 230, 0.55);
+  --xq-cover-ink-faint: rgba(245, 241, 230, 0.42);
+  --xq-cover-ink-ghost: rgba(245, 241, 230, 0.2);
+  --xq-cover-line: rgba(245, 241, 230, 0.08);
+  --xq-cover-line-strong: rgba(245, 241, 230, 0.28);
+  --xq-cover-card: rgba(14, 22, 17, 0.6);
+  --xq-cover-glow-green: rgba(20, 83, 45, 0.38);
+  --xq-cover-glow-amber: rgba(169, 72, 10, 0.1);
+  --xq-cover-accent: #c98b4a;
+  --xq-cover-accent-soft: rgba(201, 139, 74, 0.8);
+  --xq-cover-ridge: rgba(245, 241, 230, 0.07);
+  --xq-cover-today-ink: #0b1410;
+  --xq-cover-tag-amber: rgba(200, 139, 74, 0.9);
+  --xq-cover-tag-green: rgba(143, 184, 154, 0.9);
+  --xq-stack-glow: rgba(20, 83, 45, 0.42);
+  --xq-cover-elevation: 0 -26px 80px rgba(0, 0, 0, 0.42);
+  --xq-cover-btn-hover-bg: #f5f1e6;
+  --xq-cover-btn-hover-ink: #202a24;
+  --xq-explore-bg: rgba(240, 196, 137, 0.08);
+  --xq-explore-bg-hover: rgba(240, 196, 137, 0.16);
+  --xq-hero-veil: rgba(6, 12, 8, 0.5);
+  --xq-hero-glow: rgba(28, 62, 44, 0.35);
 
   --el-color-primary: #357f55;
   --el-color-primary-light-3: #4f9370;
