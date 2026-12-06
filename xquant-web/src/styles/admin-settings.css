@@ -1,0 +1,129 @@
+/* ---------- 站点设置：各子页共享的卡片与表单底座 ---------- */
+.settings-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.settings-shell .settings-card {
+  background: var(--xq-sheet);
+  border: 1px solid var(--xq-border);
+  border-radius: 12px;
+  padding: 24px 28px 28px;
+  box-shadow: 0 1px 2px rgba(32, 42, 36, 0.04);
+}
+
+.settings-shell .card-head {
+  margin-bottom: 20px;
+}
+
+.settings-shell .card-kicker {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  color: var(--xq-amber);
+}
+
+.settings-shell .card-title {
+  margin: 0 0 6px;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.settings-shell .card-sub {
+  margin: 0;
+  max-width: 640px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--xq-text-secondary);
+}
+
+.settings-shell .hint {
+  font-size: 12.5px;
+  color: var(--xq-text-secondary);
+}
+
+.settings-shell .el-form-item__label {
+  padding-bottom: 4px;
+  font-weight: 600;
+  color: var(--xq-ink);
+}
+
+.settings-shell .field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-shell .field-hint {
+  margin: -8px 0 16px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--xq-text-secondary);
+}
+
+.settings-shell .form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.settings-shell .preview-hint {
+  margin: 10px 2px 0;
+  font-size: 12px;
+  color: var(--xq-text-secondary);
+}
+
+.settings-shell .upload-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.settings-shell .preview-img {
+  width: 220px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--xq-border);
+}
+
+.settings-shell .preview-video {
+  width: 260px;
+  max-height: 150px;
+  border-radius: 8px;
+  border: 1px solid var(--xq-border);
+  background: #000;
+}
+
+/* ---------- 子页切换过渡 ---------- */
+.set-page-enter-active {
+  transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 0.9, 0.34, 1);
+}
+
+.set-page-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.set-page-enter-from {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.set-page-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .set-page-enter-active,
+  .set-page-leave-active {
+    transition: none;
+  }
+
+  .set-page-enter-from,
+  .set-page-leave-to {
+    transform: none;
+  }
+}

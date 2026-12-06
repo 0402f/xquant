@@ -9,14 +9,17 @@
       <nav class="aside-nav">
         <template v-for="group in adminNav" :key="group.key">
           <button v-if="!group.tabs.length" type="button" class="nav-item"
-            :class="{ active: isGroupActive(group) }" @click="go(group.path)">
+            :class="{ active: isGroupActive(group) }" :aria-current="isGroupActive(group) ? 'page' : undefined"
+            @click="go(group.path)">
             <el-icon class="nav-icon"><component :is="group.icon" /></el-icon>
             <span class="nav-label">{{ group.label }}</span>
+            <span v-if="groupBadgeCount(group)" class="nav-badge">{{ groupBadgeCount(group) }}</span>
           </button>
 
           <template v-else>
             <button type="button" class="nav-item nav-parent"
               :class="{ 'is-current': isGroupActive(group), 'is-open': isExpanded(group.key) }"
+              :aria-expanded="isExpanded(group.key)"
               @click="toggleGroup(group)">
               <el-icon class="nav-icon"><component :is="group.icon" /></el-icon>
               <span class="nav-label">{{ group.label }}</span>
@@ -25,8 +28,13 @@
             <div class="nav-subs" :class="{ open: isExpanded(group.key) }">
               <div class="nav-subs-inner">
                 <button v-for="tab in group.tabs" :key="tab.path" type="button" class="nav-sub"
-                  :class="{ active: isTabActive(tab) }" @click="go(tab.path)">
-                  <span class="sub-dot" aria-hidden="true"></span>{{ tab.label }}
+                  :class="{ active: isTabActive(tab) }" :aria-current="isTabActive(tab) ? 'page' : undefined"
+                  @click="go(tab.path)">
+                  <span class="sub-dot" aria-hidden="true"></span>
+                  <span class="sub-label">{{ tab.label }}</span>
+                  <span v-if="tab.badge && badges[tab.badge]" class="sub-badge">
+                    {{ badges[tab.badge] > 99 ? '99+' : badges[tab.badge] }}
+                  </span>
                 </button>
               </div>
             </div>
@@ -66,8 +74,12 @@
         </div>
       </header>
 
-      <main class="admin-main" :class="{ 'has-player': playerState.visible }">
-        <router-view />
+      <main ref="mainRef" class="admin-main" :class="{ 'has-player': playerState.visible }">
+        <router-view v-slot="{ Component }">
+          <transition name="adm-page" mode="out-in">
+            <component :is="Component" :key="pageKey" />
+          </transition>
+        </router-view>
       </main>
     </div>
 
@@ -76,7 +88,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
@@ -84,6 +96,7 @@ import { playerState } from '../stores/musicPlayer'
 import BrandLogo from '../components/BrandLogo.vue'
 import MusicPlayerBar from '../components/MusicPlayerBar.vue'
 import { adminNav } from './adminNav'
+import { adminGetCommentsApi, adminGetFriendAppliesApi } from '../api'
 
 const store = useUserStore()
 const route = useRoute()
@@ -100,17 +113,19 @@ const titles = {
   adminFiles: '文件管理',
   adminGallery: '相册管理',
   adminMusic: '我喜欢的音乐',
-  adminSettings: '站点设置'
+  adminFriends: '友链管理',
+  adminSettings: '站点设置',
+  adminSettingsHero: '首页 Hero',
+  adminSettingsTheme: '导航主题',
+  adminSettingsAuthor: '作者档案',
+  adminSettingsCarousel: '博客轮播'
 }
 
 const pageTitle = computed(() => titles[route.name] || '管理后台')
 
-const activeGroup = computed(() => {
-  const name = route.name
-  return adminNav.find((group) => (group.tabs.length
-    ? group.tabs.some((tab) => tab.names.includes(name))
-    : group.key === 'dashboard' && name === 'dashboard')) || adminNav[0]
-})
+const activeGroup = computed(() =>
+  adminNav.find((group) => group.names.includes(route.name)) || adminNav[0]
+)
 
 const isGroupActive = (group) => group.key === activeGroup.value.key
 const isTabActive = (tab) => tab.names.includes(route.name)
@@ -118,10 +133,9 @@ const isTabActive = (tab) => tab.names.includes(route.name)
 const expandedKeys = reactive(new Set())
 const isExpanded = (key) => expandedKeys.has(key)
 
-watch(() => activeGroup.value.key, (key) => {
-  if (!activeGroup.value.tabs.length) return
+watch(() => activeGroup.value.key, () => {
   expandedKeys.clear()
-  expandedKeys.add(key)
+  if (activeGroup.value.tabs.length) expandedKeys.add(activeGroup.value.key)
 }, { immediate: true })
 
 const go = (path) => {
@@ -137,6 +151,36 @@ const toggleGroup = (group) => {
   expandedKeys.add(group.key)
   if (!isGroupActive(group)) go(group.tabs[0].path)
 }
+
+/* ---------- 侧栏待审徽标 ---------- */
+const badges = reactive({ comments: 0, applies: 0 })
+
+const groupBadgeCount = (group) => {
+  const total = group.tabs.reduce((sum, tab) => sum + (tab.badge ? badges[tab.badge] || 0 : 0), 0)
+  return total > 99 ? '99+' : total || 0
+}
+
+const loadBadges = async () => {
+  const [commentsRes, appliesRes] = await Promise.allSettled([
+    adminGetCommentsApi({ page: 1, size: 1, status: 0 }),
+    adminGetFriendAppliesApi()
+  ])
+  if (commentsRes.status === 'fulfilled') badges.comments = Number(commentsRes.value?.total) || 0
+  if (appliesRes.status === 'fulfilled') {
+    badges.applies = (appliesRes.value || []).filter((item) => item?.status === 0).length
+  }
+}
+
+/* ---------- 页面切换 ---------- */
+const mainRef = ref(null)
+const pageKey = computed(() => route.matched[1]?.path || route.fullPath)
+
+watch(() => route.fullPath, () => {
+  mainRef.value?.scrollTo({ top: 0 })
+  loadBadges()
+})
+
+onMounted(loadBadges)
 
 const handleCommand = (command) => {
   if (command === 'logout') {
@@ -164,7 +208,7 @@ const handleCommand = (command) => {
   flex: none;
   display: flex;
   flex-direction: column;
-  width: 224px;
+  width: 232px;
   background: linear-gradient(180deg, var(--adm-side-top) 0%, var(--adm-side-bottom) 72%);
   color: var(--adm-cream);
 }
@@ -268,6 +312,22 @@ const handleCommand = (command) => {
   text-align: left;
 }
 
+.nav-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--adm-amber);
+  color: #21160a;
+  font-family: var(--xq-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 /* 有子项的分组父级：当前分组时轻量高亮，不抢子项的指示条 */
 .nav-item.nav-parent.is-current {
   background: rgba(255, 253, 247, 0.05);
@@ -290,7 +350,7 @@ const handleCommand = (command) => {
   color: rgba(242, 239, 228, 0.55);
 }
 
-/* 二级菜单：展开/收起 + 缩进子项 */
+/* 二级菜单：展开/收起 + 缩进子项，左侧细引导线 */
 .nav-subs {
   display: grid;
   grid-template-rows: 0fr;
@@ -307,6 +367,19 @@ const handleCommand = (command) => {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  position: relative;
+  margin-left: 25px;
+  padding-left: 9px;
+}
+
+.nav-subs-inner::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0.14), rgba(255, 253, 247, 0.04));
 }
 
 .nav-sub {
@@ -314,7 +387,7 @@ const handleCommand = (command) => {
   align-items: center;
   gap: 9px;
   height: 36px;
-  padding: 0 12px 0 27px;
+  padding: 0 10px 0 12px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: none;
@@ -354,6 +427,30 @@ const handleCommand = (command) => {
 .nav-sub.active .sub-dot {
   background: var(--adm-amber);
   box-shadow: 0 0 6px rgba(217, 160, 91, 0.5);
+}
+
+.sub-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(217, 160, 91, 0.9);
+  color: #21160a;
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .aside-foot {
@@ -477,5 +574,40 @@ const handleCommand = (command) => {
 
 .admin-main.has-player {
   padding-bottom: 104px;
+}
+
+/* 页面切换 */
+.adm-page-enter-active {
+  transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 0.9, 0.34, 1);
+}
+
+.adm-page-leave-active {
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.adm-page-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.adm-page-leave-to {
+  opacity: 0;
+  transform: translateY(-5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-sub,
+  .nav-arrow,
+  .nav-subs,
+  .adm-page-enter-active,
+  .adm-page-leave-active {
+    transition: none;
+  }
+
+  .adm-page-enter-from,
+  .adm-page-leave-to {
+    transform: none;
+  }
 }
 </style>

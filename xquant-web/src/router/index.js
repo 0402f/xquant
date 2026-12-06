@@ -33,7 +33,18 @@ const routes = [
       { path: 'music', name: 'adminMusic', component: () => import('../views/admin/Music.vue') },
       { path: 'gallery', name: 'adminGallery', component: () => import('../views/admin/Gallery.vue') },
       { path: 'friends', name: 'adminFriends', component: () => import('../views/admin/Friends.vue') },
-      { path: 'settings', name: 'adminSettings', component: () => import('../views/admin/Settings.vue') }
+      {
+        path: 'settings',
+        name: 'adminSettings',
+        redirect: '/admin/settings/hero',
+        component: () => import('../views/admin/SettingsLayout.vue'),
+        children: [
+          { path: 'hero', name: 'adminSettingsHero', component: () => import('../views/admin/settings/HeroSettings.vue') },
+          { path: 'theme', name: 'adminSettingsTheme', component: () => import('../views/admin/settings/ThemeSettings.vue') },
+          { path: 'author', name: 'adminSettingsAuthor', component: () => import('../views/admin/settings/AuthorSettings.vue') },
+          { path: 'carousel', name: 'adminSettingsCarousel', component: () => import('../views/admin/settings/CarouselSettings.vue') }
+        ]
+      }
     ]
   },
   { path: '/:pathMatch(.*)*', component: { render: () => null }, beforeEnter: (to) => {

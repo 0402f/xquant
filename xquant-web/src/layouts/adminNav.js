@@ -1,4 +1,4 @@
-import { ChatDotRound, Collection, DataLine, Headset, Setting } from '@element-plus/icons-vue'
+import { ChatDotRound, DataLine, Document, Headset, Setting } from '@element-plus/icons-vue'
 
 export const adminNav = [
   {
@@ -7,20 +7,23 @@ export const adminNav = [
     en: 'OVERVIEW',
     icon: DataLine,
     path: '/admin/dashboard',
+    names: ['dashboard'],
     tabs: []
   },
   {
     key: 'content',
     label: '内容管理',
     en: 'CONTENT',
-    icon: Collection,
+    icon: Document,
     path: '/admin/articles',
+    names: ['adminArticles', 'adminArticleEdit', 'adminCategories', 'adminTags', 'adminGallery', 'adminFriends', 'adminFiles'],
     tabs: [
       { label: '文章管理', path: '/admin/articles', names: ['adminArticles', 'adminArticleEdit'] },
-      { label: '相册管理', path: '/admin/gallery', names: ['adminGallery'] },
-      { label: '友链管理', path: '/admin/friends', names: ['adminFriends'] },
       { label: '分类管理', path: '/admin/categories', names: ['adminCategories'] },
-      { label: '标签管理', path: '/admin/tags', names: ['adminTags'] }
+      { label: '标签管理', path: '/admin/tags', names: ['adminTags'] },
+      { label: '相册管理', path: '/admin/gallery', names: ['adminGallery'] },
+      { label: '友链管理', path: '/admin/friends', names: ['adminFriends'], badge: 'applies' },
+      { label: '文件管理', path: '/admin/files', names: ['adminFiles'] }
     ]
   },
   {
@@ -29,8 +32,9 @@ export const adminNav = [
     en: 'COMMUNITY',
     icon: ChatDotRound,
     path: '/admin/comments',
+    names: ['adminComments', 'adminUsers'],
     tabs: [
-      { label: '评论管理', path: '/admin/comments', names: ['adminComments'] },
+      { label: '评论管理', path: '/admin/comments', names: ['adminComments'], badge: 'comments' },
       { label: '用户管理', path: '/admin/users', names: ['adminUsers'] }
     ]
   },
@@ -40,19 +44,21 @@ export const adminNav = [
     en: 'MUSIC',
     icon: Headset,
     path: '/admin/music',
-    tabs: [
-      { label: '我喜欢的音乐', path: '/admin/music', names: ['adminMusic'] }
-    ]
+    names: ['adminMusic'],
+    tabs: []
   },
   {
-    key: 'system',
-    label: '系统管理',
-    en: 'SYSTEM',
+    key: 'settings',
+    label: '站点设置',
+    en: 'SETTINGS',
     icon: Setting,
-    path: '/admin/files',
+    path: '/admin/settings/hero',
+    names: ['adminSettings', 'adminSettingsHero', 'adminSettingsTheme', 'adminSettingsAuthor', 'adminSettingsCarousel'],
     tabs: [
-      { label: '文件管理', path: '/admin/files', names: ['adminFiles'] },
-      { label: '站点设置', path: '/admin/settings', names: ['adminSettings'] }
+      { label: '首页 Hero', path: '/admin/settings/hero', names: ['adminSettingsHero'] },
+      { label: '导航主题', path: '/admin/settings/theme', names: ['adminSettingsTheme'] },
+      { label: '作者档案', path: '/admin/settings/author', names: ['adminSettingsAuthor'] },
+      { label: '博客轮播', path: '/admin/settings/carousel', names: ['adminSettingsCarousel'] }
     ]
   }
 ]
