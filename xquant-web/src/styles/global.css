@@ -159,6 +159,11 @@ html.xq-no-scrollbar::-webkit-scrollbar {
   height: 0;
 }
 
+/* 滚动条已隐藏时不存在锁屏补偿占位；抵消 EP 弹窗给 body 写入的 width:calc(100% - 15px)，避免整页右缩 */
+html.xq-no-scrollbar body.el-popup-parent--hidden {
+  width: 100% !important;
+}
+
 a {
   color: inherit;
   text-decoration: none;
