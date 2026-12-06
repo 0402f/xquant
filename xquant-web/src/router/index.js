@@ -12,7 +12,7 @@ const routes = [
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue'), meta: { hideScrollbar: true } },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue'), meta: { hideScrollbar: true } },
       { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue'), meta: { hideScrollbar: true } },
-      { path: 'friends', name: 'friends', component: () => import('../views/front/Friends.vue'), meta: { hideScrollbar: true } },
+      { path: 'friends', name: 'friends', component: () => import('../views/front/Friends.vue'), meta: { hideFooter: true, hideScrollbar: true } },
       { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true, hideScrollbar: true } }
     ]
   },
