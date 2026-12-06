@@ -50,23 +50,24 @@
             <p class="fallback-sub">文章 · 笔记 · 量化探索</p>
           </div>
 
-          <aside class="band-issue">
-            <div class="issue-kicker">RIDGE · 期刊</div>
-            <div class="issue-list">
-              <div class="issue-row">
-                <span class="issue-label">期次</span>
-                <span class="issue-value">{{ issueLabel }}</span>
-              </div>
-              <div class="issue-row">
-                <span class="issue-label">收录</span>
-                <span class="issue-value">{{ siteTotal ?? total }} 篇</span>
-              </div>
-              <div class="issue-row">
-                <span class="issue-label">最近更新</span>
-                <span class="issue-value">{{ siteLatest || latestDate || '—' }}</span>
+          <aside class="band-calendar">
+            <div class="cal-head">
+              <span class="cal-title">{{ calYear }} 年 {{ calMonth }} 月</span>
+              <div class="cal-nav">
+                <button class="cal-nav-btn" aria-label="上个月" @click="changeMonth(-1)">‹</button>
+                <button class="cal-nav-btn" aria-label="下个月" @click="changeMonth(1)">›</button>
               </div>
             </div>
-            <p class="issue-motto">在知识山脊上，持续前行</p>
+            <div class="cal-weekdays">
+              <span v-for="w in weekLabels" :key="w" class="cal-weekday">{{ w }}</span>
+            </div>
+            <div class="cal-grid">
+              <span v-for="(cell, i) in calDays" :key="i" class="cal-day"
+                :class="{ outside: cell.outside, weekend: !cell.outside && (i % 7 >= 5), today: isToday(cell) }">
+                {{ cell.d }}
+              </span>
+            </div>
+            <p class="cal-motto">在知识山脊上，持续前行</p>
           </aside>
         </div>
       </div>
@@ -200,19 +201,38 @@ const articles = ref([])
 const categories = ref([])
 const tags = ref([])
 const total = ref(0)
-const siteTotal = ref(null)
-const siteLatest = ref('')
 const keyword = ref('')
 const query = reactive({ page: 1, size: 6, categoryId: null, tagId: null })
 
 const slides = ref([])
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-const issueLabel = computed(() => dayjs().format('YY · MM'))
-const latestDate = computed(() => {
-  const first = articles.value[0]
-  return first ? dayjs(first.publishedAt || first.createdAt).format('YYYY-MM-DD') : ''
+/* 日历 */
+const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
+const today = new Date()
+const calYear = ref(today.getFullYear())
+const calMonth = ref(today.getMonth() + 1)
+const calDays = computed(() => {
+  const y = calYear.value
+  const m = calMonth.value
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7
+  const daysInMonth = new Date(y, m, 0).getDate()
+  const prevMonthDays = new Date(y, m - 1, 0).getDate()
+  const cells = []
+  for (let i = lead - 1; i >= 0; i--) cells.push({ d: prevMonthDays - i, outside: true })
+  for (let d = 1; d <= daysInMonth; d++) cells.push({ d, outside: false })
+  const rem = cells.length % 7
+  if (rem) for (let d = 1; d <= 7 - rem; d++) cells.push({ d, outside: true })
+  return cells
 })
+const isToday = (cell) => !cell.outside && calYear.value === today.getFullYear()
+  && calMonth.value === today.getMonth() + 1 && cell.d === today.getDate()
+const changeMonth = (delta) => {
+  const d = new Date(calYear.value, calMonth.value - 1 + delta, 1)
+  calYear.value = d.getFullYear()
+  calMonth.value = d.getMonth() + 1
+}
+
 const activeFilterLabel = computed(() => {
   if (keyword.value) return `搜索 · ${keyword.value}`
   if (query.tagId) {
@@ -259,17 +279,6 @@ const load = async () => {
     loadError.value = true
   } finally {
     loading.value = false
-  }
-}
-
-const loadSummary = async () => {
-  try {
-    const data = await getArticlesApi({ page: 1, size: 1 })
-    siteTotal.value = data.total
-    const first = data.records[0]
-    siteLatest.value = first ? dayjs(first.publishedAt || first.createdAt).format('YYYY-MM-DD') : ''
-  } catch (e) {
-    // 统计失败时沿用当前列表数据
   }
 }
 
@@ -323,7 +332,6 @@ const loadCarousel = async () => {
 
 onMounted(async () => {
   loadCarousel()
-  loadSummary()
   load()
   const [catList, tagList] = await Promise.all([getCategoriesApi(), getTagsApi()])
   categories.value = catList
@@ -509,62 +517,116 @@ a.slide:hover .slide-img {
   color: rgba(245, 241, 230, 0.6);
 }
 
-/* 右：期次栏 */
-.band-issue {
+/* 右：日历 */
+.band-calendar {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 26px 24px 22px;
+  gap: 10px;
+  padding: 22px 20px 14px;
   border: 1px solid rgba(245, 241, 230, 0.12);
   border-radius: 12px;
   background: rgba(14, 22, 17, 0.6);
 }
 
-.issue-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  color: var(--xq-amber);
-}
-
-.issue-list {
+.cal-head {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.issue-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
-}
-
-.issue-row:last-child {
-  padding-bottom: 0;
-  border-bottom: none;
-}
-
-.issue-label {
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: rgba(245, 241, 230, 0.5);
-}
-
-.issue-value {
-  font-size: 15px;
-  font-weight: 600;
+.cal-title {
+  font-family: var(--xq-serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   color: var(--xq-sheet);
   font-variant-numeric: tabular-nums;
 }
 
-.issue-motto {
-  margin: auto 0 0;
-  padding-top: 16px;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: rgba(201, 139, 74, 0.85);
+.cal-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.cal-nav-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(245, 241, 230, 0.18);
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(245, 241, 230, 0.65);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.cal-nav-btn:hover {
+  color: var(--xq-amber);
+  border-color: rgba(201, 139, 74, 0.6);
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(245, 241, 230, 0.08);
+}
+
+.cal-weekday {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(245, 241, 230, 0.45);
+}
+
+.cal-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  grid-auto-rows: 1fr;
+  min-height: 0;
+}
+
+.cal-day {
+  width: 26px;
+  height: 26px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 12.5px;
+  color: rgba(245, 241, 230, 0.78);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day.outside {
+  color: rgba(245, 241, 230, 0.2);
+}
+
+.cal-day.weekend {
+  color: rgba(201, 139, 74, 0.75);
+}
+
+.cal-day.today {
+  color: #0b1410;
+  background: var(--xq-amber);
+  font-weight: 700;
+}
+
+.cal-motto {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(245, 241, 230, 0.08);
+  text-align: center;
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  color: rgba(201, 139, 74, 0.8);
 }
 
 /* 搜索栏（目次头部） */
@@ -843,7 +905,7 @@ a.slide:hover .slide-img {
   animation: xq-rise 0.5s ease-out both;
 }
 
-.band-issue {
+.band-calendar {
   animation: xq-rise 0.5s 0.12s ease-out both;
 }
 
@@ -862,7 +924,7 @@ a.slide:hover .slide-img {
 
 @media (prefers-reduced-motion: reduce) {
   .band-main,
-  .band-issue,
+  .band-calendar,
   .column-head,
   .index-row,
   .sidebar {
@@ -990,28 +1052,13 @@ a.slide:hover .slide-img {
     grid-template-columns: 1fr;
   }
 
-  .band-issue {
-    flex-direction: row;
-    align-items: center;
-    gap: 30px;
-    padding: 18px 22px;
+  .band-calendar {
+    gap: 8px;
+    padding: 16px 18px 12px;
   }
 
-  .issue-list {
-    flex-direction: row;
-    flex: 1;
-    gap: 30px;
-  }
-
-  .issue-row {
-    padding-bottom: 0;
-    border-bottom: none;
-  }
-
-  .issue-motto {
-    margin: 0;
-    padding-top: 0;
-    white-space: nowrap;
+  .cal-grid {
+    grid-auto-rows: 34px;
   }
 
   .blog-carousel :deep(.el-carousel__container) {
@@ -1080,30 +1127,6 @@ a.slide:hover .slide-img {
   .band-inner {
     padding-top: 28px;
     padding-bottom: 28px;
-  }
-
-  .band-issue {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-  }
-
-  .issue-list {
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .issue-row {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(245, 241, 230, 0.08);
-  }
-
-  .issue-motto {
-    padding-top: 10px;
-    white-space: normal;
   }
 
   .blog-carousel :deep(.el-carousel__container) {
