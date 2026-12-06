@@ -91,12 +91,18 @@ const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
 const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar' }[route.name] || null))
 
 const bandBottom = ref(-1)
+const landingCovered = ref(false)
 const refreshBand = () => {
+  if (isLanding.value) {
+    const about = document.querySelector('.about')
+    landingCovered.value = !!about && about.getBoundingClientRect().top <= 64
+    return
+  }
   const band = bandSelector.value ? document.querySelector(bandSelector.value) : null
   bandBottom.value = band ? band.getBoundingClientRect().bottom : -1
 }
 const onViewportChange = () => {
-  if (bandSelector.value) refreshBand()
+  refreshBand()
 }
 
 onMounted(() => {
@@ -139,8 +145,9 @@ const isLightText = computed(() => {
 const isLanding = computed(() => !!route.meta.landing)
 const navClear = computed(() => {
   if (themeState.navStyle !== 'glass') return false
-  if (isLanding.value) return ['video', 'image'].includes(heroState.type)
-  // 博客/画廊页：深色报头仍在导航下方时全透明融合，滚过之后恢复玻璃底
+  // 首页：仅首屏大图时全透明；「关于我」滑到页头下方后恢复深色玻璃底
+  if (isLanding.value) return ['video', 'image'].includes(heroState.type) && !landingCovered.value
+  // 博客/画廊页：封面仍在导航下方时全透明融合，滚过之后恢复玻璃底
   return !!bandSelector.value && bandBottom.value > 64
 })
 const headerClass = computed(() => [
