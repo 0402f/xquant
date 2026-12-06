@@ -44,6 +44,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                 || path.startsWith("/api/music")
                 || path.startsWith("/api/gallery")
                 || "/api/moments".equals(path)
+                || "/api/friends".equals(path)
                 || "/api/categories".equals(path)
                 || "/api/tags".equals(path)
                 || "/api/settings/hero".equals(path)

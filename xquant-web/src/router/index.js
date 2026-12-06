@@ -12,6 +12,7 @@ const routes = [
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue'), meta: { hideScrollbar: true } },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue'), meta: { hideScrollbar: true } },
       { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue'), meta: { hideScrollbar: true } },
+      { path: 'friends', name: 'friends', component: () => import('../views/front/Friends.vue'), meta: { hideScrollbar: true } },
       { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true, hideScrollbar: true } }
     ]
   },
@@ -31,6 +32,7 @@ const routes = [
       { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') },
       { path: 'music', name: 'adminMusic', component: () => import('../views/admin/Music.vue') },
       { path: 'gallery', name: 'adminGallery', component: () => import('../views/admin/Gallery.vue') },
+      { path: 'friends', name: 'adminFriends', component: () => import('../views/admin/Friends.vue') },
       { path: 'settings', name: 'adminSettings', component: () => import('../views/admin/Settings.vue') }
     ]
   },

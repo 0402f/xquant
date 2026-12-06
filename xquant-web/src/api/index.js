@@ -84,6 +84,13 @@ export const adminCreateGalleryPhotoApi = (data) => request.post('/admin/gallery
 export const adminUpdateGalleryPhotoApi = (id, data) => request.put(`/admin/gallery/photos/${id}`, data)
 export const adminDeleteGalleryPhotoApi = (id) => request.delete(`/admin/gallery/photos/${id}`)
 
+// ---------- 友链 ----------
+export const getFriendLinksApi = () => request.get('/friends')
+export const adminGetFriendLinksApi = () => request.get('/admin/friends')
+export const adminCreateFriendLinkApi = (data) => request.post('/admin/friends', data)
+export const adminUpdateFriendLinkApi = (id, data) => request.put(`/admin/friends/${id}`, data)
+export const adminDeleteFriendLinkApi = (id) => request.delete(`/admin/friends/${id}`)
+
 // ---------- 站点设置 ----------
 export const getHeroSettingApi = () => request.get('/settings/hero')
 export const adminGetHeroSettingApi = () => request.get('/admin/settings/hero')
