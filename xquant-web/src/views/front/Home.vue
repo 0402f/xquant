@@ -394,7 +394,7 @@ onMounted(async () => {
 .blog-carousel :deep(.el-carousel__arrow) {
   background: rgba(11, 20, 16, 0.55);
   border: 1px solid rgba(245, 241, 230, 0.22);
-  color: var(--xq-sheet);
+  color: #fffdf7;
   backdrop-filter: blur(6px);
 }
 
@@ -464,7 +464,7 @@ a.slide:hover .slide-img {
   font-size: 26px;
   font-weight: 700;
   line-height: 1.35;
-  color: var(--xq-sheet);
+  color: #fffdf7;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
@@ -507,7 +507,7 @@ a.slide:hover .slide-img {
   font-size: 44px;
   font-weight: 700;
   line-height: 1.18;
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .fallback-sub {
@@ -539,7 +539,7 @@ a.slide:hover .slide-img {
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--xq-sheet);
+  color: #fffdf7;
   font-variant-numeric: tabular-nums;
 }
 
@@ -853,7 +853,7 @@ a.slide:hover .slide-img {
 
 .pagination-wrap :deep(.el-pagination.is-background .el-pager li.is-active) {
   background: var(--xq-primary);
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .pagination-wrap :deep(.el-pagination.is-background .btn-prev),

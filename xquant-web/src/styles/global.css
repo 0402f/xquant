@@ -396,9 +396,35 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
    明暗主题 —— html.xq-dark 由前台导航切换（admin 路由不生效）
    深松绿纸面 + 奶油墨色，保持山脊志的油墨气质
    ============================================================ */
-html,
-body {
-  transition: background-color 0.25s ease, color 0.25s ease;
+/* ============================================================
+   明暗切换动画
+   · 现代浏览器：View Transitions，以切换按钮为圆心径向扩散
+   · 回退方案：.xq-theme-fade 期间全部颜色协同过渡
+   ============================================================ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  clip-path: circle(0px at var(--xq-vt-x, 50%) var(--xq-vt-y, 0px));
+  animation: xq-theme-reveal 0.52s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes xq-theme-reveal {
+  to {
+    clip-path: circle(var(--xq-vt-r, 150vmax) at var(--xq-vt-x, 50%) var(--xq-vt-y, 0px));
+  }
+}
+
+html.xq-theme-fade,
+html.xq-theme-fade body,
+html.xq-theme-fade body *:not(img):not(video):not(canvas),
+html.xq-theme-fade body *::before,
+html.xq-theme-fade body *::after {
+  transition: background-color 0.32s ease, color 0.32s ease, border-color 0.32s ease,
+    fill 0.32s ease, stroke 0.32s ease, box-shadow 0.32s ease !important;
 }
 
 html.xq-dark {
@@ -431,7 +457,13 @@ html.xq-dark {
   --el-bg-color-page: var(--xq-paper);
   --el-bg-color-overlay: #1b2a20;
   --el-fill-color-blank: var(--xq-sheet);
+  --el-fill-color: #1e2d23;
   --el-fill-color-light: #1e2d23;
+  --el-fill-color-lighter: #1a2720;
+  --el-fill-color-extra-light: #17231c;
+  --el-fill-color-dark: #24352a;
+  --el-fill-color-darker: #2a3d30;
+  --el-disabled-bg-color: #1a261f;
   --el-text-color-primary: var(--xq-ink);
   --el-text-color-regular: var(--xq-ink-soft);
   --el-text-color-secondary: var(--xq-ink-muted);

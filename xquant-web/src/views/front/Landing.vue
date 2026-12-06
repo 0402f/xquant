@@ -357,7 +357,7 @@ onBeforeUnmount(() => {
 }
 
 .is-band .landing-title {
-  color: var(--xq-sheet);
+  color: #fffdf7;
   text-shadow: 0 2px 28px rgba(14, 22, 17, 0.55), 0 1px 4px rgba(14, 22, 17, 0.4);
 }
 
@@ -493,7 +493,7 @@ onBeforeUnmount(() => {
   font-weight: 700;
   letter-spacing: 0.06em;
   line-height: 1.3;
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .title-mask {
@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
   object-fit: cover;
   border: 1px solid rgba(245, 241, 230, 0.18);
   background: rgba(20, 83, 45, 0.55);
-  color: var(--xq-sheet);
+  color: #fffdf7;
   font-family: var(--xq-art);
   font-size: 50px;
 }
@@ -591,7 +591,7 @@ onBeforeUnmount(() => {
   font-family: var(--xq-art);
   font-size: 28px;
   letter-spacing: 0.08em;
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .author-role {
@@ -675,7 +675,7 @@ onBeforeUnmount(() => {
   font-size: 34px;
   font-weight: 700;
   line-height: 1;
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .stat span {
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 12px 26px;
   border: 1px solid rgba(245, 241, 230, 0.34);
-  color: var(--xq-sheet);
+  color: #fffdf7;
   font-family: var(--xq-art);
   font-size: 14px;
   letter-spacing: 0.16em;
@@ -716,9 +716,9 @@ onBeforeUnmount(() => {
 }
 
 .about-btn:hover {
-  background: var(--xq-sheet);
-  border-color: var(--xq-sheet);
-  color: var(--xq-ink);
+  background: #f5f1e6;
+  border-color: #f5f1e6;
+  color: #202a24;
 }
 
 .about-btn:hover .arrow {
@@ -738,7 +738,7 @@ onBeforeUnmount(() => {
 }
 
 .about-top:hover {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .about-foot {
@@ -875,7 +875,7 @@ onBeforeUnmount(() => {
 }
 
 .stack-sphere :deep(.stack-tag:hover) {
-  color: var(--xq-sheet);
+  color: #fffdf7;
 }
 
 .reveal {

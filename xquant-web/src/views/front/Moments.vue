@@ -896,7 +896,7 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: 50%;
   background: var(--xq-primary);
-  color: var(--xq-sheet);
+  color: #fffdf7;
   font-size: 22px;
   display: flex;
   align-items: center;

@@ -705,11 +705,19 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
+html.xq-dark .toc-link:hover {
+  background: rgba(74, 155, 108, 0.08);
+}
+
+html.xq-dark .toc-link.active {
+  background: rgba(74, 155, 108, 0.13);
+}
+
 .toc-mobile {
   display: none;
   margin: 0 0 26px;
   padding: 10px 14px;
-  background: #fbf8ee;
+  background: var(--xq-paper-deep);
   border: 1px solid var(--xq-line);
   border-radius: 8px;
 }

@@ -12,14 +12,19 @@
           <router-link to="/moments" class="nav-link">说说</router-link>
         </nav>
         <div class="user-area">
-          <el-tooltip :content="isDark ? '切换到亮色' : '切换到暗色'" placement="bottom" :show-after="360">
+          <el-tooltip :content="isDark ? '切换到浅色主题' : '切换到深色主题'" placement="bottom" :show-after="360">
             <button
               type="button"
               class="theme-toggle"
-              :aria-label="isDark ? '切换到亮色主题' : '切换到暗色主题'"
+              :class="{ 'is-dark': isDark }"
+              :aria-label="isDark ? '切换到浅色主题' : '切换到深色主题'"
+              :aria-pressed="isDark"
               @click="onToggleColorMode"
             >
-              <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
+              <span class="theme-toggle-core" aria-hidden="true">
+                <el-icon class="tt-icon tt-sun"><Sunny /></el-icon>
+                <el-icon class="tt-icon tt-moon"><Moon /></el-icon>
+              </span>
             </button>
           </el-tooltip>
           <el-button v-if="store.isAdmin" text class="admin-entry" @click="$router.push('/admin')">
@@ -153,7 +158,13 @@ const handleCommand = (command) => {
 }
 
 const isDark = computed(() => colorMode.value === 'dark')
-const onToggleColorMode = () => toggleColorMode(route.path)
+const onToggleColorMode = (event) => {
+  const rect = event.currentTarget.getBoundingClientRect()
+  const point = event.detail === 0
+    ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+    : { x: event.clientX, y: event.clientY }
+  toggleColorMode(route.path, point)
+}
 </script>
 
 <style scoped>
@@ -294,8 +305,9 @@ const onToggleColorMode = () => toggleColorMode(route.path)
 }
 
 .theme-toggle {
-  width: 30px;
-  height: 30px;
+  position: relative;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid var(--xq-line);
   background: var(--xq-sheet);
@@ -303,14 +315,59 @@ const onToggleColorMode = () => toggleColorMode(route.path)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
   cursor: pointer;
-  transition: color 0.18s, border-color 0.18s, background 0.18s;
+  transition: color 0.18s, border-color 0.18s, background 0.18s, transform 0.12s ease;
 }
 
 .theme-toggle:hover {
   color: var(--xq-primary);
   border-color: var(--xq-line-strong);
+}
+
+.theme-toggle:active {
+  transform: scale(0.9);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--xq-primary);
+  outline-offset: 2px;
+}
+
+.theme-toggle-core {
+  position: relative;
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.tt-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s ease;
+}
+
+.tt-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.tt-sun {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.3);
+}
+
+.theme-toggle.is-dark .tt-moon {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.3);
+}
+
+.theme-toggle.is-dark .tt-sun {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
 }
 
 .nav-light .theme-toggle {
@@ -470,10 +527,41 @@ const onToggleColorMode = () => toggleColorMode(route.path)
   }
 }
 
-/* 窄屏隐藏主题切换，保住导航不横向溢出 */
+/* 窄屏收紧导航；空间不足时导航可横向滑动，主题切换保留 */
 @media (max-width: 480px) {
-  .theme-toggle {
+  .header-inner {
+    gap: 7px;
+    padding: 0 10px;
+  }
+
+  .nav {
+    gap: 5px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
     display: none;
+  }
+
+  .nav-link {
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+  }
+
+  .theme-toggle {
+    width: 30px;
+    height: 30px;
+  }
+
+  .login-entry {
+    padding: 7px 3px;
+  }
+
+  .register-btn {
+    padding: 5px 9px;
+    font-size: 12px;
   }
 }
 
