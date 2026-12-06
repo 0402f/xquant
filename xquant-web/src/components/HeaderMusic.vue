@@ -1,6 +1,6 @@
 <template>
   <div class="header-music">
-    <el-tooltip :content="toggleTip" placement="bottom" :show-after="320">
+    <el-tooltip :content="toggleTip" placement="bottom" :show-after="320" :disabled="!canHover">
       <button
         type="button"
         class="music-toggle"
@@ -49,6 +49,8 @@ const starting = ref(false)
 const lineRef = ref(null)
 const marquee = ref(false)
 const marqueeStyle = ref({})
+// 触屏设备点按后无鼠标移出事件，tooltip 会一直悬挂，直接禁用
+const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 
 const toggleTip = computed(() => {
   if (playerState.loading || starting.value) return '正在接通山脊电台…'

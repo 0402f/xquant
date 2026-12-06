@@ -69,7 +69,7 @@
             </div>
             <div class="cal-grid">
               <template v-for="(cell, i) in calDays" :key="i">
-                <el-tooltip v-if="!cell.outside && cell.posts.length" placement="top" :show-after="120" :offset="10">
+                <el-tooltip v-if="!cell.outside && cell.posts.length" placement="top" :show-after="120" :offset="10" :disabled="!canHover">
                   <template #content>
                     <div class="cal-tip">
                       <div class="cal-tip-date">{{ calMonth }} 月 {{ cell.d }} 日 · {{ cell.posts.length }} 篇</div>
@@ -235,6 +235,8 @@ const query = reactive({ page: 1, size: 6, categoryId: null, tagId: null })
 
 const slides = ref([])
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+// 触屏设备没有悬停，日历的笔耕提示直接禁用（点按即跳转）
+const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 
 /* 山脊笔耕历 */
 const weekLabels = ['一', '二', '三', '四', '五', '六', '日']

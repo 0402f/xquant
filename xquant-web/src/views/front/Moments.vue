@@ -55,7 +55,7 @@
     </div>
 
     <transition name="fab">
-      <el-tooltip v-if="store.isAdmin" content="发布说说" placement="left" :show-after="240">
+      <el-tooltip v-if="store.isAdmin" content="发布说说" placement="left" :show-after="240" :disabled="!canHover">
         <button type="button" class="fab-publish" aria-label="发布说说" @click="openComposer()">
           <el-icon><EditPen /></el-icon>
         </button>
@@ -203,6 +203,9 @@ import {
 } from '../../api'
 
 const PAGE_SIZE = 8
+
+// 触屏设备点按后无鼠标移出事件，tooltip 会一直悬挂，直接禁用
+const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 
 const store = useUserStore()
 const moments = ref([])

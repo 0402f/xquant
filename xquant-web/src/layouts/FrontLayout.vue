@@ -12,7 +12,7 @@
           <router-link to="/moments" class="nav-link">说说</router-link>
         </nav>
         <div class="user-area">
-          <el-tooltip :content="isDark ? '切换到浅色主题' : '切换到深色主题'" placement="bottom" :show-after="360">
+          <el-tooltip :content="isDark ? '切换到浅色主题' : '切换到深色主题'" placement="bottom" :show-after="360" :disabled="!canHover">
             <button
               type="button"
               class="theme-toggle"
@@ -86,6 +86,8 @@ import HeaderMusic from '../components/HeaderMusic.vue'
 const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
+// 触屏设备没有鼠标移出事件，tooltip 会在点按后一直悬挂，直接禁用
+const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
 // 深色报头元素：博客页取 .band，画廊页取 .memoir-bar
 const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar' }[route.name] || null))
