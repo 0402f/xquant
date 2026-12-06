@@ -1,6 +1,6 @@
 <template>
   <div class="home">
-    <!-- 报头：左轮播 + 右期次，博客专属深色背景（与首页 Hero 区分） -->
+    <!-- 报头：左轮播 + 右笔耕历 -->
     <section class="band">
       <svg class="band-ridge" viewBox="0 0 560 150" aria-hidden="true">
         <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26"
@@ -52,7 +52,13 @@
 
           <aside class="band-calendar">
             <div class="cal-head">
-              <span class="cal-title">{{ calYear }} 年 {{ calMonth }} 月</span>
+              <div class="cal-head-title">
+                <span class="cal-kicker">RIDGE ALMANAC · {{ calSeason }}</span>
+                <div class="cal-title-row">
+                  <span class="cal-title">{{ calMonthCn }}</span>
+                  <span class="cal-sub">{{ calMonthEn }} · {{ calYear }}</span>
+                </div>
+              </div>
               <div class="cal-nav">
                 <button class="cal-nav-btn" aria-label="上个月" @click="changeMonth(-1)">‹</button>
                 <button class="cal-nav-btn" aria-label="下个月" @click="changeMonth(1)">›</button>
@@ -62,10 +68,33 @@
               <span v-for="w in weekLabels" :key="w" class="cal-weekday">{{ w }}</span>
             </div>
             <div class="cal-grid">
-              <span v-for="(cell, i) in calDays" :key="i" class="cal-day"
-                :class="{ outside: cell.outside, weekend: !cell.outside && (i % 7 >= 5), today: isToday(cell) }">
-                {{ cell.d }}
-              </span>
+              <template v-for="(cell, i) in calDays" :key="i">
+                <el-tooltip v-if="!cell.outside && cell.posts.length" placement="top" :show-after="120" :offset="10">
+                  <template #content>
+                    <div class="cal-tip">
+                      <div class="cal-tip-date">{{ calMonth }} 月 {{ cell.d }} 日 · {{ cell.posts.length }} 篇</div>
+                      <div v-for="p in cell.posts.slice(0, 3)" :key="p.id" class="cal-tip-title">{{ p.title }}</div>
+                      <div v-if="cell.posts.length > 3" class="cal-tip-more">等 {{ cell.posts.length }} 篇…</div>
+                      <div class="cal-tip-hint">点击阅读最新一篇 ↗</div>
+                    </div>
+                  </template>
+                  <button
+                    type="button"
+                    class="cal-day has-post"
+                    :class="{ weekend: i % 7 >= 5, today: isToday(cell), multi: cell.posts.length > 1 }"
+                    :aria-label="`${cell.d} 日，${cell.posts.length} 篇文章`"
+                    @click="openCalDay(cell)"
+                  >{{ cell.d }}</button>
+                </el-tooltip>
+                <span
+                  v-else
+                  class="cal-day"
+                  :class="{ outside: cell.outside, weekend: !cell.outside && i % 7 >= 5, today: isToday(cell) }"
+                >{{ cell.d }}</span>
+              </template>
+            </div>
+            <div class="cal-foot">
+              <span class="cal-legend"><i></i>{{ calFootText }}</span>
             </div>
             <p class="cal-motto">在知识山脊上，持续前行</p>
           </aside>
@@ -207,23 +236,52 @@ const query = reactive({ page: 1, size: 6, categoryId: null, tagId: null })
 const slides = ref([])
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-/* 日历 */
+/* 山脊笔耕历 */
 const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
 const today = new Date()
 const calYear = ref(today.getFullYear())
 const calMonth = ref(today.getMonth() + 1)
+
+const MONTH_CN = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+const MONTH_EN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+const MONTH_SEASON = ['冬', '冬', '春', '春', '春', '夏', '夏', '夏', '秋', '秋', '秋', '冬']
+const calMonthCn = computed(() => MONTH_CN[calMonth.value - 1])
+const calMonthEn = computed(() => MONTH_EN[calMonth.value - 1])
+const calSeason = computed(() => MONTH_SEASON[calMonth.value - 1])
+
+const postMap = ref({})
 const calDays = computed(() => {
   const y = calYear.value
   const m = calMonth.value
+  const pad = (n) => String(n).padStart(2, '0')
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7
   const daysInMonth = new Date(y, m, 0).getDate()
   const prevMonthDays = new Date(y, m - 1, 0).getDate()
   const cells = []
-  for (let i = lead - 1; i >= 0; i--) cells.push({ d: prevMonthDays - i, outside: true })
-  for (let d = 1; d <= daysInMonth; d++) cells.push({ d, outside: false })
+  for (let i = lead - 1; i >= 0; i--) cells.push({ d: prevMonthDays - i, outside: true, posts: [] })
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${y}-${pad(m)}-${pad(d)}`
+    cells.push({ d, outside: false, posts: postMap.value[date] || [] })
+  }
   const rem = cells.length % 7
-  if (rem) for (let d = 1; d <= 7 - rem; d++) cells.push({ d, outside: true })
+  if (rem) for (let d = 1; d <= 7 - rem; d++) cells.push({ d, outside: true, posts: [] })
   return cells
+})
+const monthPosts = computed(() => {
+  const prefix = `${calYear.value}-${String(calMonth.value).padStart(2, '0')}-`
+  let count = 0
+  let latest = ''
+  for (const [date, list] of Object.entries(postMap.value)) {
+    if (!date.startsWith(prefix)) continue
+    count += list.length
+    if (date > latest) latest = date
+  }
+  return { count, latest }
+})
+const calFootText = computed(() => {
+  const { count, latest } = monthPosts.value
+  if (!count) return '本月尚未落笔'
+  return `本月落笔 ${count} 篇 · 最近 ${dayjs(latest).format('MM·DD')}`
 })
 const isToday = (cell) => !cell.outside && calYear.value === today.getFullYear()
   && calMonth.value === today.getMonth() + 1 && cell.d === today.getDate()
@@ -231,6 +289,10 @@ const changeMonth = (delta) => {
   const d = new Date(calYear.value, calMonth.value - 1 + delta, 1)
   calYear.value = d.getFullYear()
   calMonth.value = d.getMonth() + 1
+}
+const openCalDay = (cell) => {
+  const target = cell.posts?.[0]
+  if (target) router.push(`/article/${target.id}`)
 }
 
 const activeFilterLabel = computed(() => {
@@ -330,9 +392,30 @@ const loadCarousel = async () => {
   }
 }
 
+const loadArchive = async () => {
+  try {
+    const map = {}
+    for (let page = 1; page <= 10; page++) {
+      const data = await getArticlesApi({ page, size: 100 })
+      const records = data.records || []
+      for (const item of records) {
+        const d = dayjs(item.publishedAt || item.createdAt)
+        if (!d.isValid()) continue
+        const date = d.format('YYYY-MM-DD')
+        ;(map[date] || (map[date] = [])).push({ id: item.id, title: item.title })
+      }
+      if (records.length < 100) break
+    }
+    postMap.value = map
+  } catch (e) {
+    // 日历标记静默失败，不影响页面
+  }
+}
+
 onMounted(async () => {
   loadCarousel()
   load()
+  loadArchive()
   const [catList, tagList] = await Promise.all([getCategoriesApi(), getTagsApi()])
   categories.value = catList
   tags.value = tagList
@@ -517,12 +600,12 @@ a.slide:hover .slide-img {
   color: var(--xq-cover-ink-muted);
 }
 
-/* 右：日历 */
+/* 右：山脊笔耕历 */
 .band-calendar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 22px 20px 14px;
+  gap: 8px;
+  padding: 18px 18px 12px;
   border: 1px solid var(--xq-cover-line);
   border-radius: 12px;
   background: var(--xq-cover-card);
@@ -530,22 +613,53 @@ a.slide:hover .slide-img {
 
 .cal-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 10px;
+}
+
+.cal-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.cal-kicker {
+  font-family: var(--xq-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--xq-cover-ink-faint);
+  white-space: nowrap;
+}
+
+.cal-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .cal-title {
   font-family: var(--xq-serif);
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
+  line-height: 1.1;
   color: var(--xq-cover-ink);
+}
+
+.cal-sub {
+  font-family: var(--xq-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--xq-cover-ink-faint);
   font-variant-numeric: tabular-nums;
 }
 
 .cal-nav {
   display: flex;
   gap: 4px;
+  padding-top: 2px;
 }
 
 .cal-nav-btn {
@@ -573,7 +687,7 @@ a.slide:hover .slide-img {
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  padding-bottom: 8px;
+  padding-bottom: 7px;
   border-bottom: 1px solid var(--xq-cover-line);
 }
 
@@ -593,16 +707,22 @@ a.slide:hover .slide-img {
 }
 
 .cal-day {
+  position: relative;
   width: 26px;
   height: 26px;
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: none;
   border-radius: 50%;
+  background: transparent;
+  font-family: inherit;
   font-size: 12.5px;
   color: var(--xq-cover-ink-soft);
   font-variant-numeric: tabular-nums;
+  transition: background 0.15s;
 }
 
 .cal-day.outside {
@@ -613,20 +733,117 @@ a.slide:hover .slide-img {
   color: var(--xq-cover-accent-soft);
 }
 
+.cal-day.has-post {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.cal-day.has-post::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 1.5px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--xq-cover-accent);
+}
+
+.cal-day.has-post.multi::after {
+  width: 6px;
+  height: 2.5px;
+  margin-left: -3px;
+  border-radius: 2px;
+}
+
+.cal-day.has-post:hover {
+  background: var(--xq-cover-line);
+}
+
 .cal-day.today {
   color: var(--xq-cover-today-ink);
   background: var(--xq-amber);
   font-weight: 700;
 }
 
+.cal-day.today:hover,
+.cal-day.today.has-post:hover {
+  background: var(--xq-amber);
+}
+
+.cal-day.today.has-post::after {
+  background: var(--xq-cover-today-ink);
+}
+
+.cal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+  border-top: 1px solid var(--xq-cover-line);
+}
+
+.cal-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--xq-cover-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-legend i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--xq-cover-accent);
+}
+
 .cal-motto {
   margin: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--xq-cover-line);
   text-align: center;
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   color: var(--xq-cover-accent-soft);
+}
+
+/* 笔耕历提示卡（挂载在 body 的 popper 内） */
+.cal-tip {
+  max-width: 250px;
+}
+
+.cal-tip-date {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 253, 247, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-tip-title {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #fffdf7;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.cal-tip-more {
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(255, 253, 247, 0.55);
+}
+
+.cal-tip-hint {
+  margin-top: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: #d9843f;
 }
 
 /* 搜索栏（目次头部） */
