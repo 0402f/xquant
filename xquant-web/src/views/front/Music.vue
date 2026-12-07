@@ -68,10 +68,14 @@
             <el-icon v-if="playerState.playing"><VideoPause /></el-icon>
             <el-icon v-else><VideoPlay /></el-icon>
           </span>
-          <span class="tonearm" :class="{ down: !!playerState.song }" aria-hidden="true">
-            <span class="arm-pivot"></span>
-            <span class="arm-bar"></span>
-            <span class="arm-head"></span>
+          <span class="tonearm" :class="{ dragging: arm.dragging, engaged: arm.contact }" :style="tonearmStyle" aria-hidden="true"
+            @pointerdown.stop="onArmDown" @pointermove.stop="onArmMove"
+            @pointerup.stop="onArmUp" @pointercancel.stop="onArmCancel">
+            <span ref="armPivotRef" class="arm-pivot"></span>
+            <span class="arm-swing">
+              <span class="arm-bar"></span>
+              <span class="arm-head"></span>
+            </span>
           </span>
           <span class="vinyl-note">{{ vinylNote }}</span>
         </button>
@@ -488,6 +492,7 @@ const onStageMove = (event) => {
     onDragMove(event)
     return
   }
+  if (arm.dragging) return
   if (event.pointerType === 'touch') return
   const rect = event.currentTarget.getBoundingClientRect()
   tilt.x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2))
@@ -498,6 +503,7 @@ const pointAngle = (event) => {
   return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI
 }
 const onStageDown = (event) => {
+  if (arm.dragging) return
   if (event.pointerType === 'mouse' && event.button !== 0) return
   vinyl.dragging = true
   cueHover.value = true
@@ -541,9 +547,89 @@ const onStageCancel = () => {
   dragPointerId = null
   spinVelocity = 0
 }
+
+/* ---------- 唱针：拖动落针/抬针控制播放 ---------- */
+const armPivotRef = ref(null)
+const arm = reactive({ dragging: false, contact: false, angle: 0 })
+const ARM_DOWN = 2
+const ARM_UP = -30
+const ARM_MIN = -42
+const ARM_MAX = 6
+const ARM_CONTACT_IN = -4
+const ARM_CONTACT_OUT = -10
+let armPointerId = null
+let armGrabOffset = 0
+let armTravel = 0
+
+const armAngle = computed(() => {
+  if (arm.dragging) return arm.angle
+  return arm.contact ? ARM_DOWN : ARM_UP
+})
+const tonearmStyle = computed(() => ({ '--arm-angle': `${armAngle.value.toFixed(2)}deg` }))
+
+const pointerArmAngle = (event) => {
+  const rect = armPivotRef.value?.getBoundingClientRect()
+  if (!rect) return 0
+  return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI
+}
+const applyArmContact = (contact) => {
+  if (contact) {
+    if (playerState.playing) return
+    if (playerState.song) togglePlay()
+    else playRandom()
+  } else if (playerState.playing) {
+    togglePlay()
+  }
+}
+const setArmContact = (contact) => {
+  if (arm.contact === contact) return
+  arm.contact = contact
+  applyArmContact(contact)
+}
+const onArmDown = (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  const base = pointerArmAngle(event) - 90
+  const startAngle = armAngle.value
+  arm.dragging = true
+  arm.contact = playerState.playing
+  arm.angle = startAngle
+  armGrabOffset = startAngle - base
+  armTravel = 0
+  armPointerId = event.pointerId
+  try {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  } catch {
+    // 个别触屏环境不支持指针捕获，退化为普通事件流
+  }
+}
+const onArmMove = (event) => {
+  if (!arm.dragging || event.pointerId !== armPointerId) return
+  let target = pointerArmAngle(event) - 90 + armGrabOffset
+  target = arm.angle + (((target - arm.angle + 540) % 360) - 180)
+  target = Math.max(ARM_MIN, Math.min(ARM_MAX, target))
+  armTravel += Math.abs(target - arm.angle)
+  arm.angle = target
+  setArmContact(arm.contact ? target > ARM_CONTACT_OUT : target > ARM_CONTACT_IN)
+}
+const onArmUp = () => {
+  if (!arm.dragging) return
+  arm.dragging = false
+  armPointerId = null
+  if (armTravel < 2.5) setArmContact(!arm.contact)
+  arm.angle = arm.contact ? ARM_DOWN : ARM_UP
+}
+const onArmCancel = () => {
+  if (!arm.dragging) return
+  arm.dragging = false
+  armPointerId = null
+  arm.angle = arm.contact ? ARM_DOWN : ARM_UP
+}
+watch(() => playerState.playing, (playing) => {
+  if (!arm.dragging) arm.contact = playing
+})
 const vinylNote = computed(() => {
   const s = playerState.song
-  if (!s) return '轻点或拖动唱片，随机放一首'
+  if (!s) return '轻点唱片或拨动唱针，随机放一首'
   return playerState.playing ? `正在播放 · ${s.name}` : `已暂停 · ${s.name}`
 })
 const fmtDuration = (ms) => {
@@ -569,9 +655,12 @@ const bindSection = (el, key) => {
 }
 
 onMounted(async () => {
+  arm.contact = playerState.playing
   if (playerState.playing) wakeSpin()
   window.addEventListener('pointerup', onStageUp)
   window.addEventListener('pointercancel', onStageCancel)
+  window.addEventListener('pointerup', onArmUp)
+  window.addEventListener('pointercancel', onArmCancel)
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
@@ -598,6 +687,8 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   window.removeEventListener('pointerup', onStageUp)
   window.removeEventListener('pointercancel', onStageCancel)
+  window.removeEventListener('pointerup', onArmUp)
+  window.removeEventListener('pointercancel', onArmCancel)
   if (spinRaf != null) cancelAnimationFrame(spinRaf)
 })
 </script>
@@ -1007,6 +1098,14 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+.arm-pivot,
+.arm-bar,
+.arm-head {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
 .arm-pivot {
   position: absolute;
   right: 14px;
@@ -1019,42 +1118,64 @@ onBeforeUnmount(() => {
   box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7);
 }
 
+/* 摇臂整体绕支点旋转，唱头始终长在臂尾 */
+.arm-swing {
+  position: absolute;
+  left: 89px;
+  top: 17px;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--arm-angle, -30deg));
+  transform-origin: 0 0;
+  transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1);
+  pointer-events: none;
+}
+
 .arm-bar {
   position: absolute;
-  right: 28px;
-  top: 24px;
+  left: -3px;
+  top: 0;
   width: 6px;
   height: 158px;
   border-radius: 3px;
   background: linear-gradient(180deg, #d9d2bf, #8d8674);
-  transform-origin: 50% 0;
-  transform: rotate(-24deg);
-  transition: transform 0.9s cubic-bezier(0.34, 1.3, 0.5, 1);
   box-shadow: 2px 4px 8px -4px rgba(0, 0, 0, 0.6);
 }
 
 .arm-head {
   position: absolute;
-  right: 34px;
-  top: 170px;
+  left: -8px;
+  top: 150px;
   width: 16px;
   height: 30px;
   border-radius: 3px 3px 6px 6px;
   background: linear-gradient(180deg, #c9c2af, #6d6757);
-  transform-origin: 50% 0;
-  transform: rotate(-24deg);
-  transition: transform 0.9s cubic-bezier(0.34, 1.3, 0.5, 1);
+  transform: rotate(4deg);
+  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.55);
+  transition: filter 0.3s ease;
 }
 
-.tonearm.down .arm-bar,
-.tonearm.down .arm-head {
-  transform: rotate(2deg);
+.arm-bar::after,
+.arm-head::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
 }
 
-/* 未落针时，悬停唱机让唱针微微抬起，形成“预备”感 */
-.vinyl-stage:hover .tonearm:not(.down) .arm-bar,
-.vinyl-stage:hover .tonearm:not(.down) .arm-head {
-  transform: rotate(-31deg);
+/* 拖动时跟手，不再补间 */
+.tonearm.dragging .arm-swing {
+  transition: none;
+}
+
+.tonearm.dragging .arm-pivot,
+.tonearm.dragging .arm-bar,
+.tonearm.dragging .arm-head {
+  cursor: grabbing;
+}
+
+.tonearm:hover .arm-head,
+.tonearm.engaged .arm-head {
+  filter: drop-shadow(0 0 7px rgba(200, 139, 74, 0.55));
 }
 
 .vinyl-note {
@@ -2031,6 +2152,7 @@ onBeforeUnmount(() => {
 
   .arm-bar,
   .arm-head,
+  .arm-swing,
   .vinyl-tilt,
   .vinyl,
   .vinyl-cue,
