@@ -72,7 +72,62 @@
             @pointerdown.stop="onArmDown" @pointermove.stop="onArmMove"
             @pointerup.stop="onArmUp" @pointercancel.stop="onArmCancel">
             <span ref="armPivotRef" class="arm-pivot"></span>
+            <span class="arm-rest" aria-hidden="true"></span>
             <span class="arm-swing">
+              <svg class="arm-figure" viewBox="-40 -54 96 252" aria-hidden="true">
+                <defs>
+                  <linearGradient id="xqArmTube" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#6b6353" />
+                    <stop offset="0.32" stop-color="#f4eeda" />
+                    <stop offset="0.55" stop-color="#c6bda6" />
+                    <stop offset="0.8" stop-color="#8b8371" />
+                    <stop offset="1" stop-color="#4d4739" />
+                  </linearGradient>
+                  <radialGradient id="xqArmWeight" cx="0.34" cy="0.28" r="0.9">
+                    <stop offset="0" stop-color="#5d6459" />
+                    <stop offset="0.55" stop-color="#252c23" />
+                    <stop offset="1" stop-color="#0b100c" />
+                  </radialGradient>
+                  <linearGradient id="xqArmShell" x1="0" y1="0" x2="0.4" y2="1">
+                    <stop offset="0" stop-color="#454d43" />
+                    <stop offset="0.55" stop-color="#222a22" />
+                    <stop offset="1" stop-color="#10160f" />
+                  </linearGradient>
+                  <linearGradient id="xqArmGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#e5b877" />
+                    <stop offset="1" stop-color="#a96f2c" />
+                  </linearGradient>
+                </defs>
+                <!-- 配重与吊杆 -->
+                <rect x="-14" y="-39" width="28" height="23" rx="9" fill="url(#xqArmWeight)"
+                  stroke="rgba(245,241,230,0.18)" stroke-width="0.8" />
+                <line x1="-7" y1="-32.5" x2="7" y2="-32.5" stroke="rgba(245,241,230,0.13)" stroke-width="0.8" />
+                <line x1="-7" y1="-28" x2="7" y2="-28" stroke="rgba(245,241,230,0.09)" stroke-width="0.8" />
+                <circle cx="0" cy="-39" r="2" fill="#0c120d" stroke="rgba(245,241,230,0.2)" stroke-width="0.7" />
+                <rect x="-2.4" y="-18" width="4.8" height="20" rx="1.4" fill="#4a5248"
+                  stroke="rgba(245,241,230,0.14)" stroke-width="0.6" />
+                <!-- 转轴 -->
+                <circle cx="0" cy="0" r="11" fill="url(#xqArmWeight)" stroke="rgba(245,241,230,0.26)" stroke-width="0.9" />
+                <circle cx="0" cy="0" r="5.4" fill="#0d130e" stroke="rgba(229,184,119,0.5)" stroke-width="0.8" />
+                <circle cx="0" cy="0" r="1.3" fill="#e5b877" opacity="0.85" />
+                <!-- 锥形臂管 -->
+                <path d="M -3 5 C -3.6 58 -2.8 110 -2.2 148 L 2.6 148 C 3.2 108 3.6 56 3 5 Z"
+                  fill="url(#xqArmTube)" />
+                <path d="M -0.9 12 L -0.4 144" stroke="rgba(255,253,247,0.4)" stroke-width="0.7" />
+                <!-- 指拨杆 -->
+                <path d="M 6.5 148 Q 15.5 145 17.5 134" fill="none" stroke="#cfc7b2" stroke-width="1.5"
+                  stroke-linecap="round" />
+                <!-- 唱头壳 -->
+                <path d="M -7 146.5 L 9.5 146.5 L 11.5 158.5 L 2 177 L -7 169 Z" fill="url(#xqArmShell)"
+                  stroke="rgba(229,184,119,0.55)" stroke-width="0.9" />
+                <path d="M -4.6 152.5 L 7.4 152.5 L 8.6 158.6 L 1.4 168.4 L -4.6 164.4 Z" fill="#2b332a"
+                  stroke="rgba(245,241,230,0.16)" stroke-width="0.6" />
+                <!-- 针杆与针尖 -->
+                <line x1="0.6" y1="173" x2="-1.6" y2="181.5" stroke="url(#xqArmGold)" stroke-width="1.5"
+                  stroke-linecap="round" />
+                <circle cx="-2" cy="182.5" r="1.6" fill="#f0c98c" />
+                <circle cx="-2" cy="182.5" r="3.2" fill="none" stroke="rgba(229,184,119,0.28)" stroke-width="0.7" />
+              </svg>
               <span class="arm-bar"></span>
               <span class="arm-head"></span>
             </span>
@@ -91,6 +146,7 @@
         <!-- 声音的山脊：常听歌手 -->
         <section v-if="topArtists.length >= 2" ref="artistRef" class="panel ridge-panel"
           :class="{ in: seen.artists }">
+          <span class="sec-ghost" aria-hidden="true">01</span>
           <header class="sec-head">
             <div class="sec-titles">
               <span class="sec-kicker">FREQUENT VOICES</span>
@@ -100,7 +156,11 @@
           </header>
 
           <div class="ridge-chart">
+            <span class="ridge-axis" aria-hidden="true">TOP 10 · 常听歌手</span>
             <svg class="ridge-svg" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
+              <polygon class="ridge-wash" :points="ridgeLine" />
+              <polyline class="ridge-echo" :points="ridgeEchoA" />
+              <polyline class="ridge-echo ridge-echo-far" :points="ridgeEchoB" />
               <line class="ridge-base" x1="12" y1="196" x2="988" y2="196" />
               <polyline class="ridge-line" pathLength="100" :points="ridgeLine" />
             </svg>
@@ -125,6 +185,7 @@
 
         <!-- 常转的唱片 -->
         <section ref="shelfRef" class="panel shelf-panel" :class="{ in: seen.shelf }">
+          <span class="sec-ghost" aria-hidden="true">02</span>
           <header class="sec-head">
             <div class="sec-titles">
               <span class="sec-kicker">ALBUM SHELF</span>
@@ -142,9 +203,11 @@
                   <img v-if="a.cover" :src="a.cover" alt="" loading="lazy" />
                   <span v-else class="sleeve-cover-empty">♪</span>
                   <span v-if="a.count > 1" class="sleeve-count">{{ a.count }} 首</span>
+                  <span class="sleeve-sheen" aria-hidden="true"></span>
                 </span>
               </span>
               <span class="sleeve-meta">
+                <span class="sleeve-no">NO. {{ String(i + 1).padStart(2, '0') }}</span>
                 <b>{{ a.album }}</b>
                 <i>{{ a.artist }}</i>
               </span>
@@ -154,6 +217,7 @@
 
         <!-- 完整听单 -->
         <section ref="listRef" class="panel list-panel" :class="{ in: seen.list, flash: listFlash }">
+          <span class="sec-ghost" aria-hidden="true">03</span>
           <header class="sec-head list-head">
             <div class="sec-titles">
               <span class="sec-kicker">THE PLAYLIST</span>
@@ -168,24 +232,32 @@
           </header>
 
           <ol class="track-list" :key="`track-${listToken}`">
-            <li v-for="(s, i) in visibleSongs" :key="s.songId" class="track-row"
-              :class="{ playing: isCurrent(s), paused: isCurrent(s) && !playerState.playing }"
-              :style="{ '--d': i }" role="button" tabindex="0"
-              :aria-label="`播放 ${s.name} - ${s.artists}`" @click="toggleRow(s)"
-              @keydown.enter.prevent="toggleRow(s)">
-              <span class="track-no">{{ String(i + 1).padStart(2, '0') }}</span>
-              <span class="track-cover">
-                <img v-if="s.coverUrl" :src="s.coverUrl" alt="" loading="lazy" />
-                <span v-else class="track-cover-empty">♪</span>
-              </span>
-              <span class="track-main">
-                <b class="track-name">{{ s.name }}</b>
-                <i class="track-sub">{{ s.artists || '未知歌手' }} · {{ s.album || '未知专辑' }}</i>
-              </span>
-              <span class="track-eq" :class="{ 'is-hidden': !isCurrent(s) }" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="track-dur">{{ fmtDuration(s.duration) }}</span>
-              <span class="track-act">{{ isCurrent(s) ? (playerState.playing ? '暂停' : '继续') : '播放' }}</span>
-            </li>
+            <template v-for="(s, i) in visibleSongs" :key="s.songId">
+              <li class="track-row"
+                :class="{ playing: isCurrent(s), paused: isCurrent(s) && !playerState.playing }"
+                :style="{ '--d': i }" role="button" tabindex="0"
+                :aria-label="`播放 ${s.name} - ${s.artists}`" @click="toggleRow(s)"
+                @keydown.enter.prevent="toggleRow(s)">
+                <span class="track-no">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span class="track-cover">
+                  <img v-if="s.coverUrl" :src="s.coverUrl" alt="" loading="lazy" />
+                  <span v-else class="track-cover-empty">♪</span>
+                </span>
+                <span class="track-main">
+                  <span class="track-title-line">
+                    <b class="track-name">{{ s.name }}</b>
+                    <span class="track-leader" aria-hidden="true"></span>
+                    <span class="track-dur">{{ fmtDuration(s.duration) }}</span>
+                  </span>
+                  <i class="track-sub">{{ s.artists || '未知歌手' }} · {{ s.album || '未知专辑' }}</i>
+                </span>
+                <span class="track-eq" :class="{ 'is-hidden': !isCurrent(s) }" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="track-act">{{ isCurrent(s) ? (playerState.playing ? '暂停' : '继续') : '播放' }}</span>
+              </li>
+              <li v-if="expanded && i === 11 && filteredSongs.length > 12" class="side-mark" aria-hidden="true">
+                <span>SIDE B</span>
+              </li>
+            </template>
           </ol>
 
           <button v-if="filteredSongs.length > 12" type="button" class="list-more" @click="toggleExpand">
@@ -325,6 +397,16 @@ const ridgeLine = computed(() => {
   const tail = `${Math.min(pts[pts.length - 1].x + 26, 990)},196`
   return [head, ...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`), tail].join(' ')
 })
+const ridgeEcho = (dy) =>
+  ridgeLine.value
+    .split(' ')
+    .map((pair) => {
+      const [x, y] = pair.split(',')
+      return `${x},${(Number(y) + dy).toFixed(1)}`
+    })
+    .join(' ')
+const ridgeEchoA = computed(() => ridgeEcho(11))
+const ridgeEchoB = computed(() => ridgeEcho(22))
 const tipPeak = computed(() => peakGeom.value.find((p) => p.name === hoverPeak.value) || null)
 const tipStyle = computed(() => {
   const p = tipPeak.value
@@ -1088,7 +1170,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 唱针 */
+/* 唱臂：一体式金属臂，绕支点旋转 */
 .tonearm {
   position: absolute;
   right: 6px;
@@ -1108,17 +1190,56 @@ onBeforeUnmount(() => {
 
 .arm-pivot {
   position: absolute;
-  right: 14px;
-  top: 0;
-  width: 34px;
-  height: 34px;
+  right: 13px;
+  top: -1px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 30%, #3a4a3f, #141f18 68%);
-  border: 1px solid rgba(245, 241, 230, 0.2);
-  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7);
+  background:
+    radial-gradient(circle at 50% 42%, #1c261e 0 38%, #0a100b 72%),
+    conic-gradient(from 210deg, #3d483c, #0c120d 28%, #5c6653 46%, #0d130e 68%, #3d483c);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  box-shadow: 0 12px 24px -12px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.12);
 }
 
-/* 摇臂整体绕支点旋转，唱头始终长在臂尾 */
+/* 静止时唱臂落在托架上 */
+.arm-rest {
+  position: absolute;
+  left: 149px;
+  top: 129px;
+  width: 20px;
+  height: 40px;
+  border-bottom: 2px solid #6d6757;
+  border-radius: 0 0 2px 2px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45));
+}
+
+.arm-rest::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 13px;
+  border: 2px solid #8d8674;
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(180deg, transparent, rgba(10, 16, 11, 0.45));
+  box-shadow: inset 0 -2px 3px -1px rgba(255, 253, 247, 0.24);
+}
+
+.arm-rest::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 3px;
+  height: 25px;
+  margin-left: -1.5px;
+  background: linear-gradient(180deg, #b3aa94, #4d5146 68%, #262d24);
+}
+
 .arm-swing {
   position: absolute;
   left: 89px;
@@ -1131,35 +1252,37 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
+.arm-figure {
+  position: absolute;
+  left: -40px;
+  top: -54px;
+  width: 96px;
+  height: 252px;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.32));
+  transition: filter 0.3s ease;
+}
+
+/* 透明热区，覆盖臂管与唱头，保留原有拖拽手感 */
 .arm-bar {
   position: absolute;
-  left: -3px;
-  top: 0;
-  width: 6px;
-  height: 158px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #d9d2bf, #8d8674);
-  box-shadow: 2px 4px 8px -4px rgba(0, 0, 0, 0.6);
+  left: -8px;
+  top: 4px;
+  width: 16px;
+  height: 146px;
+  border-radius: 8px;
+  background: transparent;
 }
 
 .arm-head {
   position: absolute;
-  left: -8px;
-  top: 150px;
-  width: 16px;
-  height: 30px;
-  border-radius: 3px 3px 6px 6px;
-  background: linear-gradient(180deg, #c9c2af, #6d6757);
-  transform: rotate(4deg);
-  box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.55);
-  transition: filter 0.3s ease;
-}
-
-.arm-bar::after,
-.arm-head::after {
-  content: '';
-  position: absolute;
-  inset: -8px;
+  left: -12px;
+  top: 141px;
+  width: 28px;
+  height: 48px;
+  border-radius: 10px;
+  background: transparent;
 }
 
 /* 拖动时跟手，不再补间 */
@@ -1173,9 +1296,9 @@ onBeforeUnmount(() => {
   cursor: grabbing;
 }
 
-.tonearm:hover .arm-head,
-.tonearm.engaged .arm-head {
-  filter: drop-shadow(0 0 7px rgba(200, 139, 74, 0.55));
+.tonearm:hover .arm-figure,
+.tonearm.engaged .arm-figure {
+  filter: drop-shadow(0 7px 7px rgba(0, 0, 0, 0.32)) drop-shadow(0 0 7px rgba(229, 184, 119, 0.45));
 }
 
 .vinyl-note {
@@ -1207,11 +1330,50 @@ onBeforeUnmount(() => {
 }
 
 .panel {
-  background: var(--xq-sheet);
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--xq-paper) 28%, transparent), transparent 170px),
+    var(--xq-sheet);
   border: 1px solid var(--xq-line);
-  border-radius: 16px;
-  padding: 26px 30px 24px;
+  border-radius: 3px;
+  padding: 26px 30px 26px;
   box-shadow: 0 30px 70px -60px rgba(14, 22, 17, 0.5);
+}
+
+/* 四角裁切标，像一张待印的样张 */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.45;
+  background:
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left top / 12px 1px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left top / 1px 12px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right top / 12px 1px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right top / 1px 12px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left bottom / 12px 1px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left bottom / 1px 12px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 12px 1px no-repeat,
+    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 1px 12px no-repeat;
+}
+
+.sec-ghost {
+  position: absolute;
+  top: -14px;
+  right: 16px;
+  z-index: -1;
+  font-family: var(--xq-serif);
+  font-style: italic;
+  font-size: 148px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: color-mix(in srgb, var(--xq-ink) 6%, transparent);
+  pointer-events: none;
+  user-select: none;
 }
 
 .sec-head {
@@ -1220,23 +1382,35 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 14px 30px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--xq-line);
 }
 
 .sec-kicker {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: var(--xq-mono);
   font-size: 10.5px;
   letter-spacing: 0.24em;
   color: var(--xq-amber);
 }
 
+.sec-kicker::before {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
 .sec-title {
-  margin-top: 7px;
+  margin-top: 8px;
   font-family: var(--xq-serif);
-  font-size: 25px;
+  font-size: 27px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   color: var(--xq-ink);
 }
 
@@ -1251,7 +1425,18 @@ onBeforeUnmount(() => {
 .ridge-chart {
   position: relative;
   height: 236px;
-  margin-top: 26px;
+  margin-top: 18px;
+}
+
+.ridge-axis {
+  position: absolute;
+  right: 2px;
+  top: -2px;
+  z-index: 2;
+  font-family: var(--xq-mono);
+  font-size: 9px;
+  letter-spacing: 0.26em;
+  color: var(--xq-ink-faint);
 }
 
 .ridge-svg {
@@ -1260,6 +1445,41 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* 山体的淡彩与等高线回声 */
+.ridge-wash {
+  fill: color-mix(in srgb, var(--xq-amber) 8%, transparent);
+  opacity: 0;
+  transition: opacity 1.2s ease 0.25s;
+}
+
+.ridge-panel.in .ridge-wash {
+  opacity: 1;
+}
+
+.ridge-echo {
+  fill: none;
+  stroke: color-mix(in srgb, var(--xq-primary) 45%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  transition: opacity 1s ease 0.5s;
+}
+
+.ridge-echo-far {
+  stroke: color-mix(in srgb, var(--xq-ink-faint) 60%, transparent);
+  transition-delay: 0.7s;
+}
+
+.ridge-panel.in .ridge-echo {
+  opacity: 0.5;
+}
+
+.ridge-panel.in .ridge-echo-far {
+  opacity: 0.32;
 }
 
 .ridge-base {
@@ -1332,8 +1552,9 @@ onBeforeUnmount(() => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11.5px;
-  letter-spacing: 0.02em;
+  font-family: var(--xq-serif);
+  font-size: 12px;
+  letter-spacing: 0.01em;
   transition: color 0.2s;
 }
 
@@ -1361,12 +1582,12 @@ onBeforeUnmount(() => {
 
 .peak-tip {
   position: absolute;
-  transform: translate(-50%, calc(-100% - 22px));
-  padding: 9px 12px;
+  transform: translate(-50%, calc(-100% - 22px)) rotate(-0.7deg);
+  padding: 10px 13px;
   border: 1px solid var(--xq-line-strong);
-  border-radius: 9px;
+  border-radius: 2px;
   background: var(--xq-sheet);
-  box-shadow: 0 20px 44px -26px rgba(14, 22, 17, 0.55);
+  box-shadow: 0 22px 44px -26px rgba(14, 22, 17, 0.55), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1404,22 +1625,23 @@ onBeforeUnmount(() => {
 .tip-enter-from,
 .tip-leave-to {
   opacity: 0;
-  transform: translate(-50%, calc(-100% - 16px));
+  transform: translate(-50%, calc(-100% - 16px)) rotate(-0.7deg);
 }
 
 /* ---------- 唱片架 ---------- */
 .shelf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
-  gap: 26px 22px;
-  padding: 8px 2px 2px;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 40px 28px;
+  padding: 12px 4px 2px;
 }
 
 .sleeve {
+  --mat: 10px;
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
   padding: 0;
   border: none;
   background: none;
@@ -1428,38 +1650,73 @@ onBeforeUnmount(() => {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 手工摆架：偶数列下沉，封面各自微倾 */
+@media (min-width: 761px) {
+  .sleeve:nth-child(even) {
+    margin-top: 24px;
+  }
+}
+
 .sleeve-art {
   position: relative;
   display: block;
   aspect-ratio: 1;
-  margin-right: 10px;
+  margin-right: 12px;
+  padding: var(--mat);
+  background: linear-gradient(150deg,
+      color-mix(in srgb, var(--xq-paper) 64%, var(--xq-sheet)),
+      var(--xq-sheet) 58%);
+  border: 1px solid var(--xq-line);
+  box-shadow: 0 22px 40px -34px rgba(14, 22, 17, 0.8);
+  transform: rotate(var(--hang, 0deg));
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
+}
+
+.sleeve:nth-child(3n + 1) .sleeve-art {
+  --hang: -0.55deg;
+}
+
+.sleeve:nth-child(3n + 2) .sleeve-art {
+  --hang: 0.4deg;
+}
+
+.sleeve-art::before {
+  content: '';
+  position: absolute;
+  inset: -30px -24px -26px;
+  z-index: 0;
+  background: radial-gradient(closest-side at 50% 48%, rgba(200, 139, 74, 0.22), transparent 72%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
 }
 
 .sleeve-disc {
   position: absolute;
-  inset: 0;
+  inset: var(--mat);
   border-radius: 50%;
   background:
     radial-gradient(circle at 36% 30%, rgba(255, 253, 247, 0.12), transparent 30%),
-    radial-gradient(circle at 50% 50%, #b9812f 0 14%, #1a140f 14.5% 17%, transparent 17.5%),
+    radial-gradient(circle at 50% 50%, #b9812f 0 13%, #1a140f 13.5% 16%, transparent 16.5%),
     repeating-radial-gradient(circle at 50% 50%, #0e0b09 0 1.5px, #1a1511 1.5px 3px);
-  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.65);
-  transform: translateX(0) rotate(0deg);
-  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+  box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.7);
+  transform: translateX(13%) rotate(22deg);
+  transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .sleeve-cover {
   position: absolute;
-  inset: 0;
-  border-radius: 8px;
+  inset: var(--mat);
+  z-index: 1;
+  border-radius: 3px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(160deg, #223229, #101a13);
-  box-shadow: 0 18px 32px -22px rgba(14, 22, 17, 0.65), 0 0 0 1px var(--xq-line-strong);
+  box-shadow: 0 16px 30px -22px rgba(14, 22, 17, 0.7), 0 0 0 1px var(--xq-line-strong);
   transform: rotate(0deg);
-  transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s;
+  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s;
 }
 
 .sleeve-cover img {
@@ -1474,28 +1731,58 @@ onBeforeUnmount(() => {
   font-size: 28px;
 }
 
+.sleeve-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 253, 247, 0.24) 46%, transparent 60%);
+  transform: translateX(-130%);
+  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+
 .sleeve-count {
   position: absolute;
   top: 7px;
   right: 7px;
   padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(11, 20, 16, 0.62);
+  border-radius: 2px;
+  background: rgba(11, 20, 16, 0.66);
+  border: 1px solid rgba(255, 253, 247, 0.32);
   backdrop-filter: blur(4px);
-  font-size: 10px;
+  font-family: var(--xq-mono);
+  font-size: 9px;
   letter-spacing: 0.08em;
   color: #f5f1e6;
+  transform: rotate(3deg);
+  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.6);
+}
+
+.sleeve:hover .sleeve-art,
+.sleeve.active .sleeve-art {
+  transform: rotate(0deg) translateY(-7px);
+  border-color: color-mix(in srgb, var(--xq-amber) 55%, var(--xq-line));
+  box-shadow: 0 34px 56px -38px rgba(14, 22, 17, 0.9);
+}
+
+.sleeve:hover .sleeve-art::before,
+.sleeve.active .sleeve-art::before {
+  opacity: 1;
 }
 
 .sleeve:hover .sleeve-disc,
 .sleeve.active .sleeve-disc {
-  transform: translateX(34%) rotate(48deg);
+  transform: translateX(32%) rotate(168deg);
 }
 
 .sleeve:hover .sleeve-cover,
 .sleeve.active .sleeve-cover {
-  transform: translateX(-7%) rotate(-3deg);
-  box-shadow: 0 26px 44px -24px rgba(14, 22, 17, 0.7), 0 0 0 1px var(--xq-amber);
+  transform: translateX(-8%) rotate(-3.2deg);
+  box-shadow: 0 26px 44px -24px rgba(14, 22, 17, 0.72), 0 0 0 1px var(--xq-amber);
+}
+
+.sleeve:hover .sleeve-sheen,
+.sleeve.active .sleeve-sheen {
+  transform: translateX(130%);
 }
 
 .sleeve:hover,
@@ -1506,16 +1793,29 @@ onBeforeUnmount(() => {
 .sleeve-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding-right: 8px;
+  gap: 3px;
+  margin-right: 12px;
+  padding: 11px 2px 0;
+  border-top: 1px solid var(--xq-line);
+  transition: border-color 0.3s ease;
+}
+
+.sleeve-no {
+  font-family: var(--xq-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.3em;
+  color: var(--xq-ink-faint);
+  transition: color 0.3s ease;
 }
 
 .sleeve-meta b {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12.5px;
+  font-family: var(--xq-serif);
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--xq-ink);
 }
 
@@ -1524,8 +1824,19 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   text-overflow: ellipsis;
   font-style: normal;
-  font-size: 11px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
   color: var(--xq-ink-muted);
+}
+
+.sleeve:hover .sleeve-meta,
+.sleeve.active .sleeve-meta {
+  border-top-color: color-mix(in srgb, var(--xq-amber) 60%, var(--xq-line));
+}
+
+.sleeve:hover .sleeve-no,
+.sleeve.active .sleeve-no {
+  color: var(--xq-amber);
 }
 
 .sleeve.active .sleeve-meta b {
@@ -1622,10 +1933,10 @@ onBeforeUnmount(() => {
 .track-row {
   position: relative;
   display: grid;
-  grid-template-columns: 34px 42px minmax(0, 1fr) auto 52px 38px;
+  grid-template-columns: 40px 46px minmax(0, 1fr) 26px 46px;
   align-items: center;
-  gap: 12px;
-  padding: 10px 10px;
+  gap: 14px;
+  padding: 13px 10px;
   border-bottom: 1px solid var(--xq-line);
   cursor: pointer;
   outline: none;
@@ -1633,16 +1944,16 @@ onBeforeUnmount(() => {
 }
 
 .track-list:hover .track-row:not(:hover) {
-  opacity: 0.58;
+  opacity: 0.55;
 }
 
 .track-row::before {
   content: '';
   position: absolute;
-  inset: 4px -10px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, var(--xq-sheet), color-mix(in srgb, var(--xq-sheet) 86%, var(--xq-paper)));
-  box-shadow: 0 16px 34px -26px rgba(14, 22, 17, 0.55), 0 0 0 1px var(--xq-line);
+  inset: 5px -12px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--xq-sheet), color-mix(in srgb, var(--xq-paper) 46%, var(--xq-sheet)));
+  box-shadow: 0 18px 38px -30px rgba(14, 22, 17, 0.6), 0 0 0 1px var(--xq-line);
   opacity: 0;
   transition: opacity 0.22s ease;
   pointer-events: none;
@@ -1651,11 +1962,13 @@ onBeforeUnmount(() => {
 .track-row:hover::before,
 .track-row:focus-visible::before {
   opacity: 1;
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--xq-amber) 60%, transparent),
+    0 18px 38px -30px rgba(14, 22, 17, 0.6), 0 0 0 1px var(--xq-line);
 }
 
 .track-row.playing::before {
   opacity: 1;
-  box-shadow: inset 2px 0 0 var(--xq-amber), 0 16px 34px -26px rgba(14, 22, 17, 0.55), 0 0 0 1px var(--xq-line);
+  box-shadow: inset 2px 0 0 var(--xq-amber), 0 18px 38px -30px rgba(14, 22, 17, 0.6), 0 0 0 1px var(--xq-line);
 }
 
 .track-row::after {
@@ -1679,8 +1992,9 @@ onBeforeUnmount(() => {
 
 .track-no {
   position: relative;
-  font-family: var(--xq-mono);
-  font-size: 11.5px;
+  font-family: var(--xq-serif);
+  font-style: italic;
+  font-size: 16px;
   color: var(--xq-ink-faint);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -1691,14 +2005,15 @@ onBeforeUnmount(() => {
   color: var(--xq-amber);
 }
 
+/* 迷你封面像一张装裱好的小照片 */
 .track-cover {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 2px;
   overflow: hidden;
   background: var(--xq-paper);
-  box-shadow: 0 8px 20px -14px rgba(14, 22, 17, 0.55);
+  box-shadow: 0 0 0 2px var(--xq-sheet), 0 0 0 3px var(--xq-line), 0 10px 22px -16px rgba(14, 22, 17, 0.6);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -1720,12 +2035,16 @@ onBeforeUnmount(() => {
 }
 
 .track-row:hover .track-cover {
-  transform: scale(1.06);
-  box-shadow: 0 12px 26px -14px rgba(14, 22, 17, 0.6), 0 0 0 1.5px var(--xq-amber);
+  transform: translateY(-1px) rotate(-1.2deg);
+  box-shadow: 0 0 0 2px var(--xq-sheet), 0 0 0 3px var(--xq-amber), 0 14px 26px -16px rgba(14, 22, 17, 0.65);
 }
 
 .track-row:hover .track-cover img {
-  transform: scale(1.05);
+  transform: scale(1.06);
+}
+
+.track-row.playing .track-cover {
+  box-shadow: 0 0 0 2px var(--xq-sheet), 0 0 0 3px var(--xq-amber), 0 12px 24px -16px rgba(14, 22, 17, 0.6);
 }
 
 .track-main {
@@ -1733,15 +2052,26 @@ onBeforeUnmount(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+}
+
+.track-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
 }
 
 .track-name {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 14.5px;
+  font-family: var(--xq-serif);
+  font-size: 15.5px;
   font-weight: 600;
+  letter-spacing: 0.01em;
   color: var(--xq-ink);
   transition: color 0.2s;
 }
@@ -1750,12 +2080,28 @@ onBeforeUnmount(() => {
   color: var(--xq-amber);
 }
 
+/* 目录式点线，把曲名与时长牵在一起 */
+.track-leader {
+  flex: 1 1 24px;
+  min-width: 14px;
+  border-bottom: 1px dotted var(--xq-line-strong);
+  opacity: 0.6;
+  transform: translateY(-3px);
+  transition: border-color 0.25s, opacity 0.25s;
+}
+
+.track-row.playing .track-leader {
+  border-color: color-mix(in srgb, var(--xq-amber) 65%, transparent);
+  opacity: 0.9;
+}
+
 .track-sub {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--xq-ink-muted);
 }
 
@@ -1811,18 +2157,19 @@ onBeforeUnmount(() => {
 }
 
 .track-dur {
-  position: relative;
+  flex: none;
   font-family: var(--xq-mono);
-  font-size: 11.5px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
   color: var(--xq-ink-faint);
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .track-act {
   position: relative;
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-family: var(--xq-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
   text-align: right;
   color: var(--xq-ink-faint);
   opacity: 0;
@@ -1856,32 +2203,71 @@ onBeforeUnmount(() => {
   }
 }
 
+/* 展开时，第 12 首之后翻到 B 面 */
+.side-mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 12px 16px;
+}
+
+.side-mark::before,
+.side-mark::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--xq-line);
+}
+
+.side-mark span {
+  font-family: var(--xq-mono);
+  font-size: 9px;
+  letter-spacing: 0.34em;
+  color: var(--xq-amber);
+  white-space: nowrap;
+}
+
 .list-more {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  margin-top: 18px;
-  padding: 12px;
-  border: 1px dashed var(--xq-line-strong);
-  border-radius: 10px;
+  margin-top: 20px;
+  padding: 14px 4px 2px;
+  border: none;
   background: transparent;
   color: var(--xq-ink-muted);
-  font-size: 12.5px;
-  letter-spacing: 0.14em;
+  font-family: var(--xq-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  transition: color 0.2s;
+}
+
+.list-more::before,
+.list-more::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--xq-line);
 }
 
 .list-more:hover {
-  color: var(--xq-primary);
-  border-color: var(--xq-primary);
-  background: rgba(20, 83, 45, 0.05);
+  color: var(--xq-amber);
 }
 
 .more-arrow {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
   transition: transform 0.3s ease;
 }
 
@@ -1890,12 +2276,24 @@ onBeforeUnmount(() => {
 }
 
 .sound-coda {
-  margin-top: 22px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 26px;
   font-family: var(--xq-serif);
+  font-style: italic;
   font-size: 12.5px;
   letter-spacing: 0.22em;
   color: var(--xq-ink-faint);
+}
+
+.sound-coda::before,
+.sound-coda::after {
+  content: '';
+  width: 54px;
+  height: 1px;
+  background: var(--xq-line);
 }
 
 /* ---------- 空态 / 加载 ---------- */
@@ -1962,8 +2360,8 @@ onBeforeUnmount(() => {
   }
 
   .shelf-grid {
-    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
-    gap: 22px 18px;
+    grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+    gap: 32px 24px;
   }
 }
 
@@ -2046,7 +2444,16 @@ onBeforeUnmount(() => {
 
   .panel {
     padding: 20px 16px 18px;
-    border-radius: 13px;
+    border-radius: 3px;
+  }
+
+  .sec-ghost {
+    display: none;
+  }
+
+  .sec-head {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
   }
 
   .bar-stats {
@@ -2081,8 +2488,36 @@ onBeforeUnmount(() => {
   }
 
   .shelf-grid {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    gap: 18px 14px;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 24px 16px;
+    padding-top: 8px;
+  }
+
+  .sleeve {
+    --mat: 8px;
+  }
+
+  .sleeve-art {
+    margin-right: 8px;
+  }
+
+  .sleeve-meta {
+    margin-right: 8px;
+    padding-top: 9px;
+  }
+
+  .sleeve-meta b {
+    font-size: 13.5px;
+  }
+
+  .sleeve-meta i {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+
+  .sleeve-no {
+    font-size: 8px;
+    letter-spacing: 0.24em;
   }
 
   .sec-title {
@@ -2090,23 +2525,35 @@ onBeforeUnmount(() => {
   }
 
   .track-row {
-    grid-template-columns: 24px 36px minmax(0, 1fr) auto 46px;
+    grid-template-columns: 22px 36px minmax(0, 1fr) 20px;
     gap: 9px;
-    padding: 9px 4px;
+    padding: 11px 4px;
   }
 
   .track-cover {
     width: 36px;
     height: 36px;
-    border-radius: 6px;
+  }
+
+  .track-no {
+    font-size: 14px;
   }
 
   .track-name {
     font-size: 13.5px;
   }
 
+  .track-leader {
+    min-width: 10px;
+  }
+
+  .track-dur {
+    font-size: 9.5px;
+  }
+
   .track-sub {
-    font-size: 10.5px;
+    font-size: 10px;
+    letter-spacing: 0.02em;
   }
 
   .track-act {
@@ -2114,7 +2561,7 @@ onBeforeUnmount(() => {
   }
 
   .track-row::before {
-    inset: 3px -6px;
+    inset: 4px -6px;
   }
 
   .list-head {
@@ -2153,14 +2600,24 @@ onBeforeUnmount(() => {
   .arm-bar,
   .arm-head,
   .arm-swing,
+  .arm-figure,
   .vinyl-tilt,
   .vinyl,
   .vinyl-cue,
+  .ridge-wash,
+  .ridge-echo,
+  .sleeve-art,
+  .sleeve-art::before,
   .sleeve-disc,
   .sleeve-cover,
+  .sleeve-sheen,
+  .sleeve-meta,
+  .sleeve-no,
   .track-row,
   .track-cover,
-  .track-cover img {
+  .track-cover img,
+  .track-leader,
+  .more-arrow {
     transition: none;
   }
 
