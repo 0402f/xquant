@@ -47,14 +47,26 @@
           </div>
         </div>
 
-        <button type="button" class="vinyl-stage" :aria-label="vinylNote" @click="playRandom">
+        <button type="button" class="vinyl-stage"
+          :class="{ 'is-playing': playerState.playing, 'is-dragging': vinyl.dragging }"
+          :aria-label="vinylActionLabel"
+          @pointerenter="onStageEnter" @pointerleave="onStageLeave"
+          @pointermove="onStageMove" @pointerdown="onStageDown"
+          @pointerup="onStageUp" @pointercancel="onStageCancel"
+          @keydown.enter.prevent="onStageKey" @keydown.space.prevent="onStageKey">
           <span class="vinyl-halo" aria-hidden="true"></span>
-          <span class="vinyl" :class="{ spinning: !!playerState.song, paused: playerState.song && !playerState.playing }" aria-hidden="true">
-            <span class="vinyl-grooves"></span>
-            <img v-if="heroCover" class="vinyl-label" :src="heroCover" alt="" />
-            <span v-else class="vinyl-label vinyl-label-empty">♪</span>
-            <span class="vinyl-hole"></span>
+          <span class="vinyl-tilt" :style="vinylTiltStyle" aria-hidden="true">
+            <span ref="discRef" class="vinyl" :style="{ transform: `rotate(${vinyl.angle.toFixed(2)}deg)` }">
+              <span class="vinyl-grooves"></span>
+              <img v-if="heroCover" class="vinyl-label" :src="heroCover" alt="" />
+              <span v-else class="vinyl-label vinyl-label-empty">♪</span>
+              <span class="vinyl-hole"></span>
+            </span>
             <span class="vinyl-sheen"></span>
+          </span>
+          <span class="vinyl-cue" :class="{ show: cueVisible }" aria-hidden="true">
+            <el-icon v-if="playerState.playing"><VideoPause /></el-icon>
+            <el-icon v-else><VideoPlay /></el-icon>
           </span>
           <span class="tonearm" :class="{ down: !!playerState.song }" aria-hidden="true">
             <span class="arm-pivot"></span>
@@ -193,9 +205,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
-import { Headset } from '@element-plus/icons-vue'
+import { Headset, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { musicLikedSongsApi } from '../../api'
 import { playerState, playSong, togglePlay } from '../../stores/musicPlayer'
 
@@ -395,9 +407,143 @@ const playRandom = () => {
   playSong(pick, pool)
 }
 const heroCover = computed(() => playerState.song?.coverUrl || songs.value[0]?.coverUrl || '')
+
+/* ---------- 黑胶盘面：悬停倾斜 / 拖动打碟 / 惯性 ---------- */
+const discRef = ref(null)
+const vinyl = reactive({ angle: 0, dragging: false })
+const tilt = reactive({ x: 0, y: 0 })
+const cueHover = ref(false)
+const cueVisible = computed(() => cueHover.value && !vinyl.dragging)
+const SPIN_SPEED = 78 // 度/秒：接近 33⅓ 转的写意慢速
+let spinRaf = null
+let lastFrameTs = 0
+let spinVelocity = 0 // 度/毫秒，松手后的惯性
+let dragPointerId = null
+let lastPointerAngle = 0
+let dragTravel = 0
+let lastMoveTs = 0
+
+const spinFrame = (ts) => {
+  const dt = Math.min(lastFrameTs ? ts - lastFrameTs : 16, 64)
+  lastFrameTs = ts
+  let keep = false
+  if (!vinyl.dragging && !reduceMotion && Math.abs(spinVelocity) > 0.0005) {
+    vinyl.angle = (vinyl.angle + spinVelocity * dt + 360) % 360
+    spinVelocity *= Math.pow(0.93, dt / 16)
+    keep = true
+  } else if (spinVelocity) {
+    spinVelocity = 0
+  }
+  if (playerState.playing && !vinyl.dragging && !reduceMotion) {
+    vinyl.angle = (vinyl.angle + (SPIN_SPEED * dt) / 1000) % 360
+    keep = true
+  }
+  if (keep) {
+    spinRaf = requestAnimationFrame(spinFrame)
+  } else {
+    spinRaf = null
+    lastFrameTs = 0
+  }
+}
+const wakeSpin = () => {
+  if (spinRaf == null) {
+    lastFrameTs = 0
+    spinRaf = requestAnimationFrame(spinFrame)
+  }
+}
+watch(() => playerState.playing, (playing) => {
+  if (playing) wakeSpin()
+})
+
+const vinylActionLabel = computed(() => {
+  if (!playerState.song) return '播放一首随机歌曲'
+  return playerState.playing ? '暂停播放' : '继续播放'
+})
+const vinylTiltStyle = computed(() => {
+  if (reduceMotion || vinyl.dragging || (!tilt.x && !tilt.y)) return {}
+  return {
+    transform: `rotateX(${(-tilt.y * 10).toFixed(2)}deg) rotateY(${(tilt.x * 16).toFixed(2)}deg) translateY(-4px)`
+  }
+})
+
+const primaryAction = () => {
+  if (playerState.song) togglePlay()
+  else playRandom()
+}
+const onStageKey = (event) => {
+  if (!event.repeat) primaryAction()
+}
+const onStageEnter = () => {
+  cueHover.value = true
+}
+const onStageLeave = () => {
+  cueHover.value = false
+  if (!vinyl.dragging) {
+    tilt.x = 0
+    tilt.y = 0
+  }
+}
+const onStageMove = (event) => {
+  if (vinyl.dragging) {
+    onDragMove(event)
+    return
+  }
+  if (event.pointerType === 'touch') return
+  const rect = event.currentTarget.getBoundingClientRect()
+  tilt.x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2))
+  tilt.y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2))
+}
+const pointAngle = (event) => {
+  const rect = (discRef.value || event.currentTarget).getBoundingClientRect()
+  return Math.atan2(event.clientY - (rect.top + rect.height / 2), event.clientX - (rect.left + rect.width / 2)) * 180 / Math.PI
+}
+const onStageDown = (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return
+  vinyl.dragging = true
+  cueHover.value = true
+  spinVelocity = 0
+  dragTravel = 0
+  dragPointerId = event.pointerId
+  lastPointerAngle = pointAngle(event)
+  lastMoveTs = performance.now()
+  try {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  } catch {
+    // 个别触屏环境不支持指针捕获，退化为普通事件流
+  }
+  wakeSpin()
+}
+const onDragMove = (event) => {
+  if (!vinyl.dragging || event.pointerId !== dragPointerId) return
+  const angle = pointAngle(event)
+  const delta = ((angle - lastPointerAngle + 540) % 360) - 180
+  vinyl.angle = (vinyl.angle + delta + 360) % 360
+  dragTravel += Math.abs(delta)
+  const now = performance.now()
+  const dt = Math.max(now - lastMoveTs, 8)
+  spinVelocity = Math.max(-1.1, Math.min(1.1, delta / dt))
+  lastPointerAngle = angle
+  lastMoveTs = now
+}
+const onStageUp = () => {
+  if (!vinyl.dragging) return
+  vinyl.dragging = false
+  dragPointerId = null
+  if (dragTravel < 4) {
+    spinVelocity = 0
+    primaryAction()
+    return
+  }
+  if (spinVelocity) wakeSpin()
+}
+const onStageCancel = () => {
+  vinyl.dragging = false
+  dragPointerId = null
+  spinVelocity = 0
+}
 const vinylNote = computed(() => {
   const s = playerState.song
-  if (!s) return '把唱针放下，随机听一首'
+  if (!s) return '轻点或拖动唱片，随机放一首'
   return playerState.playing ? `正在播放 · ${s.name}` : `已暂停 · ${s.name}`
 })
 const fmtDuration = (ms) => {
@@ -423,6 +569,9 @@ const bindSection = (el, key) => {
 }
 
 onMounted(async () => {
+  if (playerState.playing) wakeSpin()
+  window.addEventListener('pointerup', onStageUp)
+  window.addEventListener('pointercancel', onStageCancel)
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
@@ -445,7 +594,12 @@ onMounted(async () => {
     bindSection(listRef.value, 'list')
   }
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('pointerup', onStageUp)
+  window.removeEventListener('pointercancel', onStageCancel)
+  if (spinRaf != null) cancelAnimationFrame(spinRaf)
+})
 </script>
 
 <style scoped>
@@ -664,7 +818,13 @@ onBeforeUnmount(() => observer?.disconnect())
   background: none;
   padding: 0;
   cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.vinyl-stage.is-dragging {
+  cursor: grabbing;
 }
 
 .vinyl-halo {
@@ -679,13 +839,48 @@ onBeforeUnmount(() => observer?.disconnect())
   opacity: 0.9;
 }
 
-.vinyl {
+.vinyl-stage.is-playing .vinyl-halo {
+  opacity: 1;
+  animation: halo-breathe 3.8s ease-in-out infinite;
+}
+
+@keyframes halo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.vinyl-tilt {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 272px;
   height: 272px;
   margin: -136px 0 0 -136px;
+  perspective: 900px;
+  transition: transform 0.24s ease-out;
+  will-change: transform;
+}
+
+.vinyl-stage:hover .vinyl-tilt {
+  transform: translateY(-5px) scale(1.012);
+}
+
+/* 按下打碟时盘面微沉，形成按压反馈 */
+.vinyl-stage.is-dragging .vinyl-tilt {
+  transform: scale(0.986);
+}
+
+.vinyl {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   background:
     radial-gradient(circle at 32% 26%, rgba(255, 253, 247, 0.1), transparent 34%),
@@ -693,21 +888,19 @@ onBeforeUnmount(() => observer?.disconnect())
   box-shadow:
     0 34px 60px -28px rgba(0, 0, 0, 0.7),
     inset 0 0 0 1px rgba(245, 241, 230, 0.1);
-  transform: rotate(0deg);
+  cursor: grab;
+  transition: box-shadow 0.3s ease;
 }
 
-.vinyl.spinning {
-  animation: vinyl-spin 4.6s linear infinite;
+.vinyl-stage:hover .vinyl {
+  box-shadow:
+    0 42px 74px -30px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px rgba(245, 241, 230, 0.14),
+    0 0 0 1px rgba(200, 139, 74, 0.22);
 }
 
-.vinyl.paused {
-  animation-play-state: paused;
-}
-
-@keyframes vinyl-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.vinyl-stage.is-dragging .vinyl {
+  cursor: grabbing;
 }
 
 .vinyl-grooves {
@@ -757,6 +950,51 @@ onBeforeUnmount(() => observer?.disconnect())
   background: conic-gradient(from 210deg, transparent 0deg, rgba(255, 253, 247, 0.08) 24deg, transparent 52deg,
       transparent 190deg, rgba(255, 253, 247, 0.05) 216deg, transparent 244deg);
   pointer-events: none;
+}
+
+/* 悬停播放提示：不随盘面旋转 */
+.vinyl-cue {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f5f1e6;
+  background: rgba(11, 20, 16, 0.5);
+  border: 1px solid rgba(245, 241, 230, 0.35);
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  transform: scale(0.78);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.vinyl-cue.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.vinyl-cue :deep(svg) {
+  width: 20px;
+  height: 20px;
+}
+
+/* 触屏没有悬停，常驻一枚轻量播放提示 */
+@media (hover: none) {
+  .vinyl-cue {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+
+  .vinyl-stage.is-dragging .vinyl-cue {
+    opacity: 0;
+  }
 }
 
 /* 唱针 */
@@ -811,6 +1049,12 @@ onBeforeUnmount(() => observer?.disconnect())
 .tonearm.down .arm-bar,
 .tonearm.down .arm-head {
   transform: rotate(2deg);
+}
+
+/* 未落针时，悬停唱机让唱针微微抬起，形成“预备”感 */
+.vinyl-stage:hover .tonearm:not(.down) .arm-bar,
+.vinyl-stage:hover .tonearm:not(.down) .arm-head {
+  transform: rotate(-31deg);
 }
 
 .vinyl-note {
@@ -1571,7 +1815,7 @@ onBeforeUnmount(() => observer?.disconnect())
     height: 300px;
   }
 
-  .vinyl {
+  .vinyl-tilt {
     width: 224px;
     height: 224px;
     margin: -112px 0 0 -112px;
@@ -1619,7 +1863,7 @@ onBeforeUnmount(() => observer?.disconnect())
     margin-top: 6px;
   }
 
-  .vinyl {
+  .vinyl-tilt {
     width: 176px;
     height: 176px;
     margin: -88px 0 0 -88px;
@@ -1629,6 +1873,17 @@ onBeforeUnmount(() => observer?.disconnect())
     width: 74px;
     height: 74px;
     margin: -37px 0 0 -37px;
+  }
+
+  .vinyl-cue {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+  }
+
+  .vinyl-cue :deep(svg) {
+    width: 17px;
+    height: 17px;
   }
 
   .vinyl-halo {
@@ -1759,7 +2014,7 @@ onBeforeUnmount(() => observer?.disconnect())
   .bar-sub,
   .bar-stats,
   .bar-actions,
-  .vinyl,
+  .vinyl-stage.is-playing .vinyl-halo,
   .ridge-panel.in .ridge-line,
   .ridge-panel.in .peak,
   .shelf-panel.in .sleeve,
@@ -1776,12 +2031,23 @@ onBeforeUnmount(() => observer?.disconnect())
 
   .arm-bar,
   .arm-head,
+  .vinyl-tilt,
+  .vinyl,
+  .vinyl-cue,
   .sleeve-disc,
   .sleeve-cover,
   .track-row,
   .track-cover,
   .track-cover img {
     transition: none;
+  }
+
+  .vinyl-stage:hover .vinyl-tilt {
+    transform: none;
+  }
+
+  .vinyl-stage.is-dragging .vinyl-tilt {
+    transform: none;
   }
 }
 </style>
