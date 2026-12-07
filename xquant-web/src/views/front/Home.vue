@@ -8,39 +8,67 @@
       </svg>
       <div class="band-inner xq-container">
         <div class="band-main">
-          <el-carousel v-if="slides.length" :height="'400px'" :interval="5600"
-            :arrow="slides.length > 1 ? 'hover' : 'never'" :autoplay="!reduceMotion" class="blog-carousel">
-            <el-carousel-item v-for="(slide, i) in slides" :key="`${slide.type}-${i}`">
-              <router-link v-if="slide.type === 'article'" class="slide" :to="`/article/${slide.articleId}`">
-                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
-                <span class="slide-shade"></span>
-                <span class="slide-caption">
-                  <span class="slide-kicker">精选文章</span>
-                  <span class="slide-title">{{ slide.title }}</span>
-                  <span class="slide-cta">阅读全文 →</span>
-                </span>
-              </router-link>
-              <a v-else-if="slide.type === 'link'" class="slide" :href="slide.linkUrl" target="_blank"
-                rel="noopener noreferrer">
-                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
-                <span class="slide-shade"></span>
-                <span class="slide-caption">
-                  <span class="slide-kicker">外部推荐</span>
-                  <span class="slide-title">{{ slide.title }}</span>
-                  <span class="slide-cta">访问外站 ↗</span>
-                </span>
-              </a>
-              <div v-else class="slide">
-                <img class="slide-img" :src="slide.imageUrl" :alt="slide.title || '轮播图'" loading="lazy" />
-                <template v-if="slide.title">
-                  <span class="slide-shade"></span>
-                  <span class="slide-caption">
-                    <span class="slide-title">{{ slide.title }}</span>
+          <!-- 山门之窗：拱形画框轮播 -->
+          <div v-if="slides.length" class="gallery" tabindex="0" role="region" aria-roledescription="轮播"
+            aria-label="精选轮播，左右方向键切换"
+            @mouseenter="hoverPause = true" @mouseleave="hoverPause = false"
+            @focusin="hoverPause = true" @focusout="hoverPause = false"
+            @keydown.left.prevent="prevSlide" @keydown.right.prevent="nextSlide">
+            <div class="gallery-stage">
+              <template v-for="(slide, i) in slides" :key="`${slide.type}-${i}`">
+                <router-link v-if="slide.type === 'article'" class="g-slide" :class="{ active: i === current }"
+                  :to="`/article/${slide.articleId}`" :tabindex="i === current ? 0 : -1"
+                  :aria-hidden="i !== current">
+                  <img class="g-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
+                  <span class="g-shade"></span>
+                  <span class="g-cap">
+                    <span class="g-rule"></span>
+                    <span class="g-kicker">精选文章</span>
+                    <span class="g-title">{{ slide.title }}</span>
+                    <span class="g-cta">阅读全文 <i>→</i></span>
                   </span>
-                </template>
-              </div>
-            </el-carousel-item>
-          </el-carousel>
+                </router-link>
+                <a v-else-if="slide.type === 'link'" class="g-slide" :class="{ active: i === current }"
+                  :href="slide.linkUrl" target="_blank" rel="noopener noreferrer"
+                  :tabindex="i === current ? 0 : -1" :aria-hidden="i !== current">
+                  <img class="g-img" :src="slide.imageUrl" :alt="slide.title" loading="lazy" />
+                  <span class="g-shade"></span>
+                  <span class="g-cap">
+                    <span class="g-rule"></span>
+                    <span class="g-kicker">外部推荐</span>
+                    <span class="g-title">{{ slide.title }}</span>
+                    <span class="g-cta">访问外站 <i>↗</i></span>
+                  </span>
+                </a>
+                <div v-else class="g-slide" :class="{ active: i === current }" :aria-hidden="i !== current">
+                  <img class="g-img" :src="slide.imageUrl" :alt="slide.title || '轮播图'" loading="lazy" />
+                  <template v-if="slide.title">
+                    <span class="g-shade"></span>
+                    <span class="g-cap">
+                      <span class="g-rule"></span>
+                      <span class="g-title">{{ slide.title }}</span>
+                    </span>
+                  </template>
+                </div>
+              </template>
+              <span v-if="slides.length > 1 && !reduceMotion" :key="autoKey" class="g-progress"
+                :class="{ paused: hoverPause }"></span>
+            </div>
+
+            <div v-if="slides.length > 1" class="g-rail" role="tablist" aria-label="轮播期号">
+              <button v-for="(slide, i) in slides" :key="i" type="button" class="g-rail-btn"
+                :class="{ active: i === current }" role="tab" :aria-selected="i === current"
+                :aria-label="`第 ${i + 1} 张：${slide.title || '轮播图'}`" @click="goSlide(i)">
+                <span class="g-rail-tick"></span>
+                <span class="g-rail-no">{{ String(i + 1).padStart(2, '0') }}</span>
+              </button>
+            </div>
+
+            <div v-if="slides.length > 1" class="g-nav">
+              <button type="button" class="g-nav-btn" aria-label="上一张" @click="prevSlide">‹</button>
+              <button type="button" class="g-nav-btn" aria-label="下一张" @click="nextSlide">›</button>
+            </div>
+          </div>
           <div v-else class="band-fallback">
             <div class="fallback-eyebrow">
               <span class="eyebrow-dot"></span>
@@ -53,10 +81,11 @@
           <aside class="band-calendar">
             <div class="cal-head">
               <div class="cal-head-title">
-                <span class="cal-kicker">RIDGE ALMANAC · {{ calSeason }}</span>
+                <span class="cal-kicker">RIDGE ALMANAC · 笔耕历</span>
                 <div class="cal-title-row" :key="`${calYear}-${calMonth}`">
                   <span class="cal-title">{{ calMonthCn }}</span>
                   <span class="cal-sub">{{ calMonthEn }} · {{ calYear }}</span>
+                  <span class="cal-seal" aria-hidden="true">{{ calSeason }}</span>
                 </div>
               </div>
               <div class="cal-nav">
@@ -69,7 +98,7 @@
             </div>
             <div class="cal-grid" :key="`g-${calYear}-${calMonth}`">
               <template v-for="(cell, i) in calDays" :key="i">
-                <el-tooltip v-if="!cell.outside && cell.posts.length" placement="top" :show-after="120" :offset="10" :disabled="!canHover">
+                <el-tooltip v-if="!cell.outside && cell.posts.length" placement="top" :show-after="120" :offset="10" popper-class="cal-pop" :disabled="!canHover">
                   <template #content>
                     <div class="cal-tip">
                       <div class="cal-tip-date">{{ calMonth }} 月 {{ cell.d }} 日 · {{ cell.posts.length }} 篇</div>
@@ -92,6 +121,13 @@
                   :class="{ outside: cell.outside, weekend: !cell.outside && i % 7 >= 5, today: isToday(cell) }"
                 >{{ cell.d }}</span>
               </template>
+            </div>
+            <!-- 笔耕山径：按日成文数起伏的月内小径 -->
+            <div class="cal-ridge" :key="`r-${calYear}-${calMonth}`" aria-hidden="true">
+              <svg viewBox="0 0 252 30" preserveAspectRatio="none">
+                <polyline class="cal-ridge-line" pathLength="100" :points="ridgePoints" />
+                <circle v-for="(dot, i) in ridgeDots" :key="i" class="cal-ridge-dot" :cx="dot.cx" :cy="dot.cy" r="2" />
+              </svg>
             </div>
             <div class="cal-foot">
               <span class="cal-legend"><i></i>{{ calFootText }}</span>
@@ -228,7 +264,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { Search, View } from '@element-plus/icons-vue'
@@ -254,6 +290,39 @@ const slides = ref([])
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 // 触屏设备没有悬停，日历的笔耕提示直接禁用（点按即跳转）
 const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
+
+/* 自绘轮播：悬停暂停、期号导航、进度线 */
+const AUTO_MS = 5600
+const current = ref(0)
+const hoverPause = ref(false)
+const autoKey = ref(0)
+let autoTimer = null
+const clearAuto = () => {
+  if (autoTimer) {
+    clearTimeout(autoTimer)
+    autoTimer = null
+  }
+}
+const armAuto = () => {
+  clearAuto()
+  if (reduceMotion || slides.value.length < 2 || hoverPause.value) return
+  autoKey.value++
+  autoTimer = setTimeout(() => {
+    current.value = (current.value + 1) % slides.value.length
+    armAuto()
+  }, AUTO_MS)
+}
+const goSlide = (i) => {
+  if (!slides.value.length) return
+  current.value = (i + slides.value.length) % slides.value.length
+  armAuto()
+}
+const prevSlide = () => goSlide(current.value - 1)
+const nextSlide = () => goSlide(current.value + 1)
+watch(hoverPause, (paused) => {
+  if (paused) clearAuto()
+  else armAuto()
+})
 
 /* 山脊笔耕历 */
 const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
@@ -302,6 +371,20 @@ const calFootText = computed(() => {
   if (!count) return '本月尚未落笔'
   return `本月落笔 ${count} 篇 · 最近 ${dayjs(latest).format('MM·DD')}`
 })
+
+/* 笔耕山径：逐日成文数 → 折线起伏（最高 3 篇封顶） */
+const monthPulse = computed(() => {
+  const prefix = `${calYear.value}-${String(calMonth.value).padStart(2, '0')}-`
+  const days = new Date(calYear.value, calMonth.value, 0).getDate()
+  return Array.from({ length: days }, (_, i) => (postMap.value[`${prefix}${String(i + 1).padStart(2, '0')}`] || []).length)
+})
+const ridgeX = (i) => 6 + (i * 240) / Math.max(monthPulse.value.length - 1, 1)
+const ridgePoints = computed(() => monthPulse.value
+  .map((count, i) => `${ridgeX(i).toFixed(1)},${(26 - Math.min(count, 3) * 6).toFixed(1)}`)
+  .join(' '))
+const ridgeDots = computed(() => monthPulse.value
+  .map((count, i) => (count ? { cx: ridgeX(i).toFixed(1), cy: 26 - Math.min(count, 3) * 6 } : null))
+  .filter(Boolean))
 const isToday = (cell) => !cell.outside && calYear.value === today.getFullYear()
   && calMonth.value === today.getMonth() + 1 && cell.d === today.getDate()
 const changeMonth = (delta) => {
@@ -413,6 +496,8 @@ const loadCarousel = async () => {
   } catch (e) {
     slides.value = []
   }
+  current.value = 0
+  armAuto()
 }
 
 const loadArchive = async () => {
@@ -457,6 +542,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
+  clearAuto()
 })
 </script>
 
@@ -512,77 +598,68 @@ onBeforeUnmount(() => {
   align-items: stretch;
 }
 
-/* 左：轮播 */
-.blog-carousel {
+/* 左：山门之窗（自绘拱形画框轮播） */
+.gallery {
+  position: relative;
   min-width: 0;
-  border-radius: 12px;
+  border-radius: 170px 170px 14px 14px;
+  outline: none;
+}
+
+.gallery:focus-visible {
+  outline: 2px solid var(--xq-cover-accent);
+  outline-offset: 4px;
+}
+
+.gallery-stage {
+  position: relative;
+  height: 400px;
   overflow: hidden;
-  border: 1px solid var(--xq-cover-line);
+  border-radius: inherit;
+  border: 1px solid var(--xq-cover-line-strong);
   background: var(--xq-cover-card);
 }
 
-.blog-carousel :deep(.el-carousel__container) {
-  height: 400px;
+/* 内衬一圈发丝画框，像装裱的留边 */
+.gallery-stage::after {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  z-index: 3;
+  border: 1px solid rgba(245, 241, 230, 0.16);
+  border-radius: 160px 160px 6px 6px;
+  pointer-events: none;
 }
 
-.blog-carousel :deep(.el-carousel__arrow) {
-  background: rgba(11, 20, 16, 0.55);
-  border: 1px solid rgba(245, 241, 230, 0.22);
-  color: #fffdf7;
-  backdrop-filter: blur(6px);
-}
-
-.blog-carousel :deep(.el-carousel__arrow:hover) {
-  background: rgba(20, 83, 45, 0.85);
-}
-
-.blog-carousel :deep(.el-carousel__indicator button) {
-  width: 18px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(245, 241, 230, 0.35);
-}
-
-.blog-carousel :deep(.el-carousel__indicator.is-active button) {
-  background: var(--xq-amber);
-}
-
-.slide {
-  position: relative;
-  display: block;
-  height: 100%;
-  overflow: hidden;
-}
-
-.slide-img {
+.g-slide {
   position: absolute;
   inset: 0;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.85s ease;
+}
+
+.g-slide.active {
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+}
+
+.g-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s ease;
+  display: block;
 }
 
-/* 激活的幻灯片：缓慢推近 + 文案分层入场 */
-.blog-carousel :deep(.el-carousel__item.is-active .slide-img) {
-  animation: slide-ken 7.5s ease-out;
+.g-slide.active .g-img {
+  animation: g-ken 7.5s ease-out;
 }
 
-.blog-carousel :deep(.el-carousel__item.is-active .slide-kicker) {
-  animation: slide-rise 0.55s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
-}
-
-.blog-carousel :deep(.el-carousel__item.is-active .slide-title) {
-  animation: slide-rise 0.6s 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
-}
-
-.blog-carousel :deep(.el-carousel__item.is-active .slide-cta) {
-  animation: slide-rise 0.6s 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
-}
-
-@keyframes slide-ken {
+@keyframes g-ken {
   from {
-    transform: scale(1.07);
+    transform: scale(1.06);
   }
 
   to {
@@ -590,7 +667,87 @@ onBeforeUnmount(() => {
   }
 }
 
-@keyframes slide-rise {
+.g-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 6% 100%, rgba(11, 20, 16, 0.5), transparent 55%),
+    linear-gradient(180deg, rgba(11, 20, 16, 0) 42%, rgba(11, 20, 16, 0.82) 100%);
+}
+
+/* 展签式文案 */
+.g-cap {
+  position: absolute;
+  left: 34px;
+  right: 120px;
+  bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.g-rule {
+  width: 26px;
+  height: 2px;
+  background: var(--xq-cover-accent);
+}
+
+.g-kicker {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: rgba(245, 241, 230, 0.82);
+}
+
+.g-title {
+  font-family: var(--xq-serif);
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #fffdf7;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.g-cta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12.5px;
+  letter-spacing: 0.2em;
+  color: var(--xq-cover-accent);
+}
+
+.g-cta i {
+  font-style: normal;
+  transition: transform 0.28s ease;
+}
+
+a.g-slide:hover .g-cta i {
+  transform: translateX(5px);
+}
+
+/* 激活页的展签分层入场 */
+.g-slide.active .g-rule {
+  animation: cap-rise 0.5s 0.08s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.g-slide.active .g-kicker {
+  animation: cap-rise 0.55s 0.14s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.g-slide.active .g-title {
+  animation: cap-rise 0.6s 0.22s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+.g-slide.active .g-cta {
+  animation: cap-rise 0.6s 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+}
+
+@keyframes cap-rise {
   from {
     opacity: 0;
     transform: translateY(12px);
@@ -602,51 +759,120 @@ onBeforeUnmount(() => {
   }
 }
 
-.slide-shade {
+/* 右侧竖排期号 */
+.g-rail {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(11, 20, 16, 0.05) 40%, rgba(11, 20, 16, 0.78));
-}
-
-.slide-caption {
-  position: absolute;
-  left: 30px;
-  right: 30px;
-  bottom: 26px;
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
+  gap: 13px;
+}
+
+.g-rail-btn {
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
-}
-
-.slide-kicker {
-  padding: 2px 8px;
-  border: 1px solid rgba(245, 241, 230, 0.4);
-  border-radius: 3px;
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: rgba(245, 241, 230, 0.85);
-}
-
-.slide-title {
+  padding: 2px 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: rgba(245, 241, 230, 0.42);
   font-family: var(--xq-serif);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: #fffdf7;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
-}
-
-.slide-cta {
   font-size: 12.5px;
-  letter-spacing: 0.2em;
-  color: var(--xq-amber);
-  opacity: 0.9;
-  transition: transform 0.28s ease;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
 }
 
-a.slide:hover .slide-cta {
-  transform: translateX(5px);
+.g-rail-btn:hover {
+  color: rgba(245, 241, 230, 0.9);
+}
+
+.g-rail-btn.active {
+  color: #fffdf7;
+  font-weight: 700;
+}
+
+.g-rail-tick {
+  width: 0;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--xq-cover-accent);
+  transition: width 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.g-rail-btn.active .g-rail-tick {
+  width: 18px;
+}
+
+/* 右下换页箭钮 */
+.g-nav {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.gallery:hover .g-nav,
+.gallery:focus-within .g-nav {
+  opacity: 1;
+  transform: none;
+}
+
+.g-nav-btn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(245, 241, 230, 0.3);
+  border-radius: 50%;
+  background: rgba(11, 20, 16, 0.45);
+  backdrop-filter: blur(6px);
+  color: #fffdf7;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.g-nav-btn:hover {
+  background: var(--xq-primary);
+  border-color: var(--xq-primary);
+}
+
+/* 自动翻阅进度线 */
+.g-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  z-index: 4;
+  background: linear-gradient(90deg, var(--xq-cover-accent), rgba(245, 241, 230, 0.55));
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: g-progress 5.6s linear forwards;
+}
+
+.g-progress.paused {
+  animation-play-state: paused;
+}
+
+@keyframes g-progress {
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* 无轮播配置时回退为品牌标题 */
@@ -691,7 +917,7 @@ a.slide:hover .slide-cta {
   color: var(--xq-cover-ink-muted);
 }
 
-/* 右：山脊笔耕历 */
+/* 右：山脊笔耕历（台历） */
 .band-calendar {
   display: flex;
   flex-direction: column;
@@ -700,6 +926,7 @@ a.slide:hover .slide-cta {
   border: 1px solid var(--xq-cover-line);
   border-radius: 12px;
   background: var(--xq-cover-card);
+  perspective: 760px;
 }
 
 .cal-head {
@@ -731,8 +958,10 @@ a.slide:hover .slide-cta {
   animation: cal-in 0.3s ease-out;
 }
 
+/* 换月像掀一页台历：绕顶边翻入 */
 .cal-grid {
-  animation: cal-in 0.32s ease-out;
+  animation: cal-flip 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transform-origin: top center;
 }
 
 @keyframes cal-in {
@@ -744,6 +973,18 @@ a.slide:hover .slide-cta {
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes cal-flip {
+  from {
+    opacity: 0;
+    transform: rotateX(-28deg) translateY(-3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: rotateX(0);
   }
 }
 
@@ -762,6 +1003,26 @@ a.slide:hover .slide-cta {
   letter-spacing: 0.14em;
   color: var(--xq-cover-ink-faint);
   font-variant-numeric: tabular-nums;
+}
+
+/* 节气闲章：略歪的朱文小印 */
+.cal-seal {
+  align-self: center;
+  width: 21px;
+  height: 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--xq-cover-accent);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(245, 241, 230, 0.14);
+  color: var(--xq-cover-accent);
+  font-family: var(--xq-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-7deg) translateY(-2px);
+  user-select: none;
 }
 
 .cal-nav {
@@ -850,23 +1111,31 @@ button.cal-day:hover {
   font-weight: 600;
 }
 
+/* 落笔日：一道手写般的琥珀短划 */
 .cal-day.has-post::after {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 1.5px;
-  width: 3px;
-  height: 3px;
-  margin-left: -1.5px;
-  border-radius: 50%;
+  bottom: 2px;
+  width: 8px;
+  height: 2px;
+  margin-left: -4px;
+  border-radius: 2px;
   background: var(--xq-cover-accent);
+  transform: rotate(-3deg);
+  transition: width 0.2s ease, margin-left 0.2s ease;
 }
 
 .cal-day.has-post.multi::after {
-  width: 6px;
-  height: 2.5px;
-  margin-left: -3px;
-  border-radius: 2px;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  box-shadow: 0 3px 0 -0.4px var(--xq-cover-accent);
+}
+
+.cal-day.has-post:hover::after {
+  width: 13px;
+  margin-left: -6.5px;
 }
 
 .cal-day.has-post:hover {
@@ -912,6 +1181,51 @@ button.cal-day:hover {
   background: var(--xq-cover-today-ink);
 }
 
+/* 笔耕山径：月内逐日成文起伏 */
+.cal-ridge {
+  margin-top: 2px;
+}
+
+.cal-ridge svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+  overflow: visible;
+}
+
+.cal-ridge-line {
+  fill: none;
+  stroke: var(--xq-cover-accent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ridge-pulse-draw 1s 0.12s ease-out forwards;
+}
+
+.cal-ridge-dot {
+  fill: var(--xq-cover-accent);
+  animation: dot-in 0.4s 0.55s both;
+}
+
+@keyframes ridge-pulse-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .cal-foot {
   display: flex;
   align-items: center;
@@ -946,23 +1260,45 @@ button.cal-day:hover {
   color: var(--xq-cover-accent-soft);
 }
 
-/* 笔耕历提示卡（挂载在 body 的 popper 内） */
+/* 笔耕历提示卡：米纸小笺（popper 挂载在 body，根样式需全局锚定） */
+:global(.cal-pop) {
+  padding: 10px 12px !important;
+  background: var(--xq-sheet) !important;
+  border: 1px solid var(--xq-line-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 18px 40px -24px rgba(14, 22, 17, 0.5) !important;
+}
+
+:global(.cal-pop .el-popper__arrow::before) {
+  background: var(--xq-sheet) !important;
+  border-color: var(--xq-line-strong) !important;
+}
+
 .cal-tip {
   max-width: 250px;
+}
+
+.cal-tip::before {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 2px;
+  margin-bottom: 7px;
+  background: var(--xq-amber);
 }
 
 .cal-tip-date {
   margin-bottom: 6px;
   font-size: 10.5px;
   letter-spacing: 0.12em;
-  color: rgba(255, 253, 247, 0.6);
+  color: var(--xq-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .cal-tip-title {
   font-size: 12.5px;
   line-height: 1.55;
-  color: #fffdf7;
+  color: var(--xq-ink);
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -972,14 +1308,14 @@ button.cal-day:hover {
 .cal-tip-more {
   margin-top: 3px;
   font-size: 11px;
-  color: rgba(255, 253, 247, 0.55);
+  color: var(--xq-ink-muted);
 }
 
 .cal-tip-hint {
   margin-top: 8px;
   font-size: 10.5px;
   letter-spacing: 0.1em;
-  color: #d9843f;
+  color: var(--xq-amber);
 }
 
 /* 搜索栏（目次头部） */
@@ -1465,13 +1801,20 @@ button.cal-day:hover {
     animation: none;
   }
 
-  .blog-carousel :deep(.el-carousel__item.is-active .slide-img),
-  .blog-carousel :deep(.el-carousel__item.is-active .slide-kicker),
-  .blog-carousel :deep(.el-carousel__item.is-active .slide-title),
-  .blog-carousel :deep(.el-carousel__item.is-active .slide-cta),
+  .g-slide.active .g-img,
+  .g-slide.active .g-rule,
+  .g-slide.active .g-kicker,
+  .g-slide.active .g-title,
+  .g-slide.active .g-cta,
   .cal-day.today::before,
+  .cal-ridge-line,
+  .cal-ridge-dot,
   .head-rail.on i {
     animation: none;
+  }
+
+  .cal-ridge-line {
+    stroke-dashoffset: 0;
   }
 
   .head-rail.on i {
@@ -1609,8 +1952,16 @@ button.cal-day:hover {
     grid-auto-rows: 34px;
   }
 
-  .blog-carousel :deep(.el-carousel__container) {
-    height: 300px !important;
+  .gallery {
+    border-radius: 110px 110px 12px 12px;
+  }
+
+  .gallery-stage {
+    height: 300px;
+  }
+
+  .gallery-stage::after {
+    border-radius: 100px 100px 6px 6px;
   }
 
   .band-fallback {
@@ -1697,8 +2048,53 @@ button.cal-day:hover {
     padding-bottom: 28px;
   }
 
-  .blog-carousel :deep(.el-carousel__container) {
-    height: 210px !important;
+  .gallery {
+    border-radius: 84px 84px 10px 10px;
+  }
+
+  .gallery-stage {
+    height: 210px;
+  }
+
+  .gallery-stage::after {
+    inset: 7px;
+    border-radius: 76px 76px 5px 5px;
+  }
+
+  .g-cap {
+    left: 18px;
+    right: 58px;
+    bottom: 13px;
+    gap: 6px;
+  }
+
+  .g-rule {
+    width: 18px;
+  }
+
+  .g-kicker {
+    font-size: 10px;
+  }
+
+  .g-title {
+    font-size: 18px;
+  }
+
+  .g-rail {
+    right: 12px;
+    gap: 9px;
+  }
+
+  .g-rail-btn {
+    font-size: 11px;
+  }
+
+  .g-rail-tick {
+    display: none;
+  }
+
+  .g-nav {
+    display: none;
   }
 
   .band-fallback {
@@ -1707,16 +2103,6 @@ button.cal-day:hover {
 
   .fallback-title {
     font-size: 32px;
-  }
-
-  .slide-caption {
-    left: 18px;
-    right: 18px;
-    bottom: 14px;
-  }
-
-  .slide-title {
-    font-size: 18px;
   }
 
   .search-bar {
