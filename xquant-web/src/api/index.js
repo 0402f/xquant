@@ -61,6 +61,7 @@ export const adminGetDashboardApi = () => request.get('/admin/dashboard/stats')
 
 // ---------- 公共端：音乐（山脊电台） ----------
 export const musicFrontSongApi = () => request.get('/music/front')
+export const musicLikedSongsApi = () => request.get('/music/songs')
 export const musicSongUrlApi = (id, level = 'exhigh') => request.get(`/music/songs/${id}/url`, { params: { level } })
 export const musicLyricApi = (id) => request.get(`/music/songs/${id}/lyric`)
 

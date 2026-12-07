@@ -256,6 +256,13 @@ public class MusicServiceImpl implements MusicService {
     }
 
     @Override
+    public List<MusicLikedSongVO> likedSongs() {
+        LambdaQueryWrapper<MusicLikedSong> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByAsc(MusicLikedSong::getPosition).last("LIMIT 1000");
+        return musicLikedSongMapper.selectList(wrapper).stream().map(MusicLikedSongVO::of).toList();
+    }
+
+    @Override
     public PageResult<MusicLikedSongVO> pageLiked(long page, long size, String keyword) {
         LambdaQueryWrapper<MusicLikedSong> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {

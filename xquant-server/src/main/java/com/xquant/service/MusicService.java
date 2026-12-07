@@ -9,6 +9,8 @@ import com.xquant.vo.MusicQrVO;
 import com.xquant.vo.MusicSongUrlVO;
 import com.xquant.vo.MusicSyncVO;
 
+import java.util.List;
+
 public interface MusicService {
 
     MusicQrVO startQrLogin();
@@ -22,6 +24,8 @@ public interface MusicService {
     MusicSyncVO syncLiked();
 
     PageResult<MusicLikedSongVO> pageLiked(long page, long size, String keyword);
+
+    List<MusicLikedSongVO> likedSongs();
 
     MusicLikedSongVO frontSong();
 

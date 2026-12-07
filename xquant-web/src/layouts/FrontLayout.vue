@@ -9,6 +9,7 @@
           <router-link to="/" class="nav-link">首页</router-link>
           <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
           <router-link to="/gallery" class="nav-link">画廊</router-link>
+          <router-link to="/music" class="nav-link">音乐</router-link>
           <router-link to="/moments" class="nav-link">说说</router-link>
           <router-link to="/friends" class="nav-link">友链</router-link>
         </nav>
@@ -90,8 +91,8 @@ const route = useRoute()
 // 触屏设备没有鼠标移出事件，tooltip 会在点按后一直悬挂，直接禁用
 const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
-// 深色报头元素：博客页取 .band，画廊页取 .memoir-bar，友链页取 .friends-bar
-const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar' }[route.name] || null))
+// 深色报头元素：博客页取 .band，画廊页取 .memoir-bar，友链页取 .friends-bar，音乐页取 .sound-bar
+const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar', music: '.sound-bar' }[route.name] || null))
 
 const bandBottom = ref(-1)
 const landingCovered = ref(false)
@@ -559,6 +560,11 @@ const onToggleColorMode = (event) => {
   .header-inner {
     gap: 7px;
     padding: 0 10px;
+  }
+
+  /* 品牌不被导航挤压；导航超出时横向滑动 */
+  .brand {
+    flex: none;
   }
 
   .nav {
