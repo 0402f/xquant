@@ -143,6 +143,7 @@
       </div>
 
       <template v-else-if="songs.length">
+        <div class="duo" :class="{ 'duo-solo': topArtists.length < 2 }">
         <!-- 声音的山脊：常听歌手 -->
         <section v-if="topArtists.length >= 2" ref="artistRef" class="panel ridge-panel"
           :class="{ in: seen.artists }">
@@ -276,6 +277,7 @@
             </div>
           </div>
         </section>
+        </div>
 
         <!-- 完整听单 -->
         <section ref="listRef" class="panel list-panel" :class="{ in: seen.list, flash: listFlash }">
@@ -1550,6 +1552,50 @@ onBeforeUnmount(() => {
     linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 1px 12px no-repeat;
 }
 
+/* 山脊与唱片箱并排：左宽右窄，窄屏回落为上下叠放 */
+.duo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.duo-solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.duo .ridge-chart {
+  margin-top: 14px;
+}
+
+.duo .crate-track {
+  gap: 20px;
+  padding-top: 30px;
+}
+
+.duo .crate-track .sleeve {
+  flex-basis: 148px;
+}
+
+.duo .plate-body b {
+  max-width: 190px;
+}
+
+.duo .crate-lip,
+.duo .crate-rail {
+  margin-left: 44px;
+  margin-right: 44px;
+}
+
+.duo .shelf-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.duo .shelf-panel .crate {
+  margin-top: auto;
+}
+
 .sec-ghost {
   position: absolute;
   top: -14px;
@@ -1843,11 +1889,9 @@ onBeforeUnmount(() => {
 .peak {
   position: absolute;
   transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 12px 10px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   border: none;
   background: none;
   cursor: pointer;
@@ -1856,12 +1900,15 @@ onBeforeUnmount(() => {
 }
 
 .peak-dot {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--xq-primary);
   box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-line);
+  transform: translate(-50%, -50%);
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s, box-shadow 0.25s;
 }
 
@@ -1890,7 +1937,7 @@ onBeforeUnmount(() => {
 
 .peak:hover .peak-dot,
 .peak:focus-visible .peak-dot {
-  transform: scale(1.5);
+  transform: translate(-50%, -50%) scale(1.5);
   background: var(--xq-amber);
   box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-amber), 0 6px 18px -4px rgba(169, 72, 10, 0.5);
 }
@@ -1900,18 +1947,24 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-amber);
 }
 
+/* 峰名：竖排贴在峰点旁，窄栏里也不互相压字 */
 .peak-name-row {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  max-width: 122px;
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 5px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 46px;
+  pointer-events: none;
 }
 
 .peak-rank {
-  flex: none;
   font-family: var(--xq-mono);
-  font-size: 8px;
-  letter-spacing: 0.08em;
+  font-size: 7.5px;
+  letter-spacing: 0.06em;
   color: var(--xq-ink-faint);
   opacity: 0.8;
   transition: color 0.2s, opacity 0.2s;
@@ -1924,13 +1977,14 @@ onBeforeUnmount(() => {
 }
 
 .peak-label {
-  max-width: 96px;
+  max-width: 46px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--xq-serif);
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: 0.01em;
+  line-height: 1.25;
   transition: color 0.2s;
 }
 
@@ -2882,6 +2936,11 @@ onBeforeUnmount(() => {
     gap: 10px;
   }
 
+  .duo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 46px;
+  }
+
   .vinyl-stage {
     width: 240px;
     height: 300px;
@@ -2994,7 +3053,8 @@ onBeforeUnmount(() => {
   }
 
   .peak {
-    padding: 9px;
+    width: 36px;
+    height: 36px;
   }
 }
 
@@ -3002,6 +3062,10 @@ onBeforeUnmount(() => {
   .sound-body {
     gap: 28px;
     padding-top: 28px;
+  }
+
+  .duo {
+    gap: 28px;
   }
 
   .panel {
