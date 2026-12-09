@@ -143,195 +143,149 @@
       </div>
 
       <template v-else-if="songs.length">
-        <div class="duo" :class="{ 'duo-solo': topArtists.length < 2 }">
-        <!-- 声音的山脊：常听歌手 -->
-        <section v-if="topArtists.length >= 2" ref="artistRef" class="panel ridge-panel"
-          :class="{ in: seen.artists }">
-          <span class="sec-ghost" aria-hidden="true">01</span>
-          <header class="sec-head">
-            <div class="sec-titles">
-              <span class="sec-kicker">FREQUENT VOICES</span>
-              <h2 class="sec-title">声音的山脊</h2>
-            </div>
-            <p class="sec-note">常听次数堆成山脊。悬停看登顶路线，点一座峰，筛出 TA 的全部曲目。</p>
-          </header>
-
-          <div class="ridge-chart">
-            <span class="ridge-axis" aria-hidden="true">TOP 10 · 常听歌手</span>
-            <span class="ridge-mist mist-a" aria-hidden="true"></span>
-            <span class="ridge-mist mist-b" aria-hidden="true"></span>
-            <svg class="ridge-svg" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="xqBeamGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="var(--xq-amber)" stop-opacity="0.3" />
-                  <stop offset="0.72" stop-color="var(--xq-amber)" stop-opacity="0.04" />
-                  <stop offset="1" stop-color="var(--xq-amber)" stop-opacity="0" />
-                </linearGradient>
-                <radialGradient id="xqMoonHalo">
-                  <stop offset="0" stop-color="var(--xq-ink)" stop-opacity="0.12" />
-                  <stop offset="1" stop-color="var(--xq-ink)" stop-opacity="0" />
-                </radialGradient>
-              </defs>
-              <circle v-for="(star, si) in ridgeStars" :key="`star-${si}`" class="ridge-star"
-                :cx="star.x" :cy="star.y" :r="star.r"
-                :style="{ '--tw': `${star.d}s`, '--td': `${star.delay}s`, '--o': star.o }" />
-              <circle class="ridge-moon-halo" cx="884" cy="48" r="30" />
-              <circle class="ridge-moon" cx="884" cy="48" r="9" />
-              <polygon class="ridge-far far-a"
-                points="0,196 0,128 86,102 170,136 258,94 348,130 440,106 532,140 624,100 714,134 806,104 894,138 952,118 1000,130 1000,196" />
-              <polygon class="ridge-far far-b"
-                points="0,196 0,152 110,130 212,156 322,126 432,154 542,132 652,158 762,128 872,156 958,136 1000,150 1000,196" />
-              <polygon class="ridge-wash" :points="ridgeLine" />
-              <polyline class="ridge-echo" :points="ridgeEchoA" />
-              <polyline class="ridge-echo ridge-echo-far" :points="ridgeEchoB" />
-              <line class="ridge-base" x1="12" y1="196" x2="988" y2="196" />
-              <polyline class="ridge-line" pathLength="100" :points="ridgeLine" />
-              <g v-if="routePeak">
-                <polygon :key="`beam-${routePeak.name}`" class="ridge-beam" :points="beamPoints" />
-                <polyline :key="`route-${routePeak.name}`" class="ridge-route" pathLength="100" :points="routePoints" />
-              </g>
-            </svg>
-            <button v-for="(p, i) in peakGeom" :key="p.name" type="button" class="peak"
-              :class="{ active: artistFilter === p.name }"
-              :style="{ left: `${(p.x / 1000) * 100}%`, top: `${(p.y / 220) * 100}%`, '--i': i }"
-              :aria-label="`${p.name}，${p.count} 首，点击筛选`"
-              @mouseenter="hoverPeak = p.name" @mouseleave="hoverPeak = ''"
-              @focus="hoverPeak = p.name" @blur="hoverPeak = ''"
-              @click="filterArtist(p.name)">
-              <span class="peak-dot"></span>
-              <span class="peak-name-row">
-                <span class="peak-rank" aria-hidden="true">№ {{ String(i + 1).padStart(2, '0') }}</span>
-                <span class="peak-label">{{ p.name }}</span>
-              </span>
-            </button>
-            <transition name="tip">
-              <div v-if="tipPeak" class="peak-tip" :style="tipStyle" aria-hidden="true">
-                <b>{{ tipPeak.name }}</b>
-                <span class="tip-data">№ {{ String(tipRank).padStart(2, '0') }} · {{ tipPeak.count }} 首 · 占听单 {{ tipShare }}%</span>
-                <span class="tip-action">{{ artistFilter === tipPeak.name ? '点击取消筛选' : '点击筛出全部曲目' }}</span>
+        <div class="music-grid">
+          <!-- 主栏：完整听单 -->
+          <section ref="listRef" class="panel list-panel" :class="{ flash: listFlash }">
+            <header class="sec-head list-head">
+              <div class="sec-titles">
+                <span class="sec-kicker">THE PLAYLIST</span>
+                <h2 class="sec-title">完整听单</h2>
               </div>
-            </transition>
-          </div>
-        </section>
+              <div class="list-tools">
+                <button v-if="filterLabel" type="button" class="filter-chip" @click="clearArtist">
+                  {{ filterLabel }}<span class="chip-x">×</span>
+                </button>
+                <span class="list-count">{{ filteredSongs.length }} 首</span>
+              </div>
+            </header>
 
-        <!-- 常转的唱片 -->
-        <section ref="shelfRef" class="panel shelf-panel" :class="{ in: seen.shelf }">
-          <span class="sec-ghost" aria-hidden="true">02</span>
-          <header class="sec-head">
-            <div class="sec-titles">
-              <span class="sec-kicker">CRATE DIGGING</span>
-              <h2 class="sec-title">常转的唱片</h2>
-            </div>
-            <p class="sec-note">收藏曲目最多的 {{ shelfAlbums.length }} 张黑胶，都码在这只木箱里。拖动翻箱，点封面只听这一张。</p>
-          </header>
-          <div class="crate" :class="{ 'is-dragging': crateDrag.dragging }">
-            <div class="crate-frame">
-              <button type="button" class="crate-nav prev" :disabled="!crateNav.canPrev"
-                aria-label="向前翻箱" @click="scrollCrate(-1)">
-                <span aria-hidden="true">←</span>
-              </button>
-              <div ref="crateTrackRef" class="crate-track"
-                @pointerdown="onCrateDown" @pointermove="onCrateMove"
-                @pointerup="onCrateUp" @pointercancel="onCrateUp"
-                @scroll.passive="onCrateScroll">
-                <button v-for="(a, i) in shelfAlbums" :key="a.key" type="button" class="sleeve"
-                  :class="{ active: albumFilter === a.key }" :style="{ '--i': i }"
-                  :aria-label="`专辑 ${a.album}，${a.count} 首，点击筛选`"
-                  @mouseenter="hoverSleeve = a.key" @mouseleave="leaveSleeve(a.key)"
-                  @focus="hoverSleeve = a.key" @blur="leaveSleeve(a.key)"
-                  @click="onSleeveClick(a)">
-                  <span class="sleeve-art">
-                    <span class="sleeve-disc" aria-hidden="true"></span>
-                    <span class="sleeve-cover">
-                      <img v-if="a.cover" :src="a.cover" alt="" loading="lazy" draggable="false" />
-                      <span v-else class="sleeve-cover-empty">♪</span>
-                      <span v-if="a.count > 1" class="sleeve-count">{{ a.count }} 首</span>
-                      <span class="sleeve-sheen" aria-hidden="true"></span>
-                    </span>
-                  </span>
-                  <span class="sleeve-meta">
-                    <span class="sleeve-no">NO. {{ String(i + 1).padStart(2, '0') }}</span>
-                    <b>{{ a.album }}</b>
-                    <i>{{ a.artist }}</i>
-                  </span>
+            <div class="list-bar">
+              <label class="track-search">
+                <el-icon><Search /></el-icon>
+                <input v-model.trim="searchQuery" type="search" placeholder="搜歌名 / 歌手 / 专辑"
+                  aria-label="搜索听单" />
+                <button v-if="searchQuery" type="button" class="search-clear" aria-label="清空搜索"
+                  @click="searchQuery = ''">×</button>
+              </label>
+              <div class="artist-quick" role="group" aria-label="常听歌手快筛">
+                <button v-for="a in quickArtists" :key="a.name" type="button" class="quick-chip"
+                  :class="{ active: artistFilter === a.name }" @click="toggleArtist(a.name)">
+                  {{ a.name }}<i>{{ a.count }}</i>
                 </button>
               </div>
-              <button type="button" class="crate-nav next" :disabled="!crateNav.canNext"
-                aria-label="向后翻箱" @click="scrollCrate(1)">
-                <span aria-hidden="true">→</span>
-              </button>
             </div>
-            <div class="crate-lip" aria-hidden="true"></div>
-            <div class="crate-rail" aria-hidden="true"><span :style="{ left: `${crateNav.progress}%` }"></span></div>
-            <div class="crate-plate">
-              <span :key="shelfFocus ? shelfFocus.key : 'hint'" class="plate-body">
-                <template v-if="shelfFocus">
-                  <span class="plate-no">NO. {{ String(shelfFocusIndex + 1).padStart(2, '0') }}</span>
-                  <b>{{ shelfFocus.album }}</b>
-                  <i>{{ shelfFocus.artist }}</i>
-                  <span class="plate-count">{{ shelfFocus.count }} 首</span>
-                </template>
-                <span v-else class="plate-hint">拖动翻箱 · 悬停读封 · 点封面筛出整张专辑</span>
-              </span>
-              <span class="plate-meta">CRATE · {{ shelfAlbums.length }} 张</span>
-            </div>
-          </div>
-        </section>
-        </div>
 
-        <!-- 完整听单 -->
-        <section ref="listRef" class="panel list-panel" :class="{ in: seen.list, flash: listFlash }">
-          <span class="sec-ghost" aria-hidden="true">03</span>
-          <header class="sec-head list-head">
-            <div class="sec-titles">
-              <span class="sec-kicker">THE PLAYLIST</span>
-              <h2 class="sec-title">完整听单</h2>
-            </div>
-            <div class="list-tools">
-              <button v-if="filterLabel" type="button" class="filter-chip" @click="clearFilter">
-                {{ filterLabel }}<span class="chip-x">×</span>
-              </button>
-              <span class="list-count">{{ filteredSongs.length }} 首</span>
-            </div>
-          </header>
-
-          <ol class="track-list" :key="`track-${listToken}`">
-            <template v-for="(s, i) in visibleSongs" :key="s.songId">
-              <li class="track-row"
-                :class="{ playing: isCurrent(s), paused: isCurrent(s) && !playerState.playing }"
-                :style="{ '--d': i }" role="button" tabindex="0"
-                :aria-label="`播放 ${s.name} - ${s.artists}`" @click="toggleRow(s)"
-                @keydown.enter.prevent="toggleRow(s)">
-                <span class="track-no">{{ String(i + 1).padStart(2, '0') }}</span>
-                <span class="track-cover">
-                  <img v-if="s.coverUrl" :src="s.coverUrl" alt="" loading="lazy" />
-                  <span v-else class="track-cover-empty">♪</span>
-                </span>
-                <span class="track-main">
-                  <span class="track-title-line">
-                    <b class="track-name">{{ s.name }}</b>
-                    <span class="track-leader" aria-hidden="true"></span>
-                    <span class="track-dur">{{ fmtDuration(s.duration) }}</span>
+            <ol class="track-list" :key="`track-${listToken}`">
+              <template v-for="(s, i) in visibleSongs" :key="s.songId">
+                <li class="track-row"
+                  :class="{ playing: isCurrent(s), paused: isCurrent(s) && !playerState.playing }"
+                  :style="{ '--d': i }" role="button" tabindex="0"
+                  :aria-label="`播放 ${s.name} - ${s.artists}`" @click="toggleRow(s)"
+                  @keydown.enter.prevent="toggleRow(s)">
+                  <span class="track-no">{{ String(i + 1).padStart(2, '0') }}</span>
+                  <span class="track-cover">
+                    <img v-if="s.coverUrl" :src="s.coverUrl" alt="" loading="lazy" />
+                    <span v-else class="track-cover-empty">♪</span>
                   </span>
-                  <i class="track-sub">{{ s.artists || '未知歌手' }} · {{ s.album || '未知专辑' }}</i>
+                  <span class="track-main">
+                    <span class="track-title-line">
+                      <b class="track-name">{{ s.name }}</b>
+                      <span class="track-leader" aria-hidden="true"></span>
+                      <span class="track-dur">{{ fmtDuration(s.duration) }}</span>
+                    </span>
+                    <i class="track-sub">{{ s.artists || '未知歌手' }} · {{ s.album || '未知专辑' }}</i>
+                  </span>
+                  <span class="track-eq" :class="{ 'is-hidden': !isCurrent(s) }" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="track-act">{{ isCurrent(s) ? (playerState.playing ? '暂停' : '继续') : '播放' }}</span>
+                </li>
+                <li v-if="expanded && i === 11 && filteredSongs.length > 12" class="side-mark" aria-hidden="true">
+                  <span>SIDE B</span>
+                </li>
+              </template>
+            </ol>
+
+            <p v-if="!filteredSongs.length" class="list-empty">没有匹配的曲目，换个关键词或清掉筛选试试。</p>
+
+            <button v-if="filteredSongs.length > 12" type="button" class="list-more" @click="toggleExpand">
+              {{ expanded ? '收起听单' : `展开全部 ${filteredSongs.length} 首` }}
+              <span class="more-arrow" :class="{ up: expanded }">↓</span>
+            </button>
+
+            <p class="sound-coda">音乐是山脊上流动的风。</p>
+          </section>
+
+          <!-- 侧栏：正在播放 + 常听歌手 -->
+          <aside class="music-side">
+            <section class="panel now-panel">
+              <header class="now-head">
+                <span class="sec-kicker">NOW SPINNING</span>
+                <span class="now-live" :class="{ on: playerState.playing }" aria-hidden="true">
+                  <i></i>{{ playerState.playing ? 'LIVE' : playerState.song ? 'PAUSED' : 'IDLE' }}
                 </span>
-                <span class="track-eq" :class="{ 'is-hidden': !isCurrent(s) }" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="track-act">{{ isCurrent(s) ? (playerState.playing ? '暂停' : '继续') : '播放' }}</span>
-              </li>
-              <li v-if="expanded && i === 11 && filteredSongs.length > 12" class="side-mark" aria-hidden="true">
-                <span>SIDE B</span>
-              </li>
-            </template>
-          </ol>
+              </header>
 
-          <button v-if="filteredSongs.length > 12" type="button" class="list-more" @click="toggleExpand">
-            {{ expanded ? '收起听单' : `展开全部 ${filteredSongs.length} 首` }}
-            <span class="more-arrow" :class="{ up: expanded }">↓</span>
-          </button>
+              <div v-if="playerState.song" class="now-body">
+                <span class="now-cover">
+                  <img v-if="playerState.song.coverUrl" :src="playerState.song.coverUrl" alt="" />
+                  <span v-else class="now-cover-empty">♪</span>
+                </span>
+                <div class="now-info">
+                  <b class="now-name">{{ playerState.song.name }}</b>
+                  <i class="now-artists">{{ playerState.song.artists || '未知歌手' }}</i>
+                  <span class="now-meta">{{ playerState.song.album || '未知专辑' }}</span>
+                </div>
+              </div>
+              <p v-else class="now-empty">唱片还没放上唱盘。<br />从听单里点一首，把针落下去。</p>
 
-          <p class="sound-coda">音乐是山脊上流动的风。</p>
-        </section>
+              <div class="now-progress" aria-hidden="true"><span :style="{ width: nowPercent + '%' }"></span></div>
+              <div class="now-times">
+                <span>{{ fmtSeconds(playerState.currentTime) }}</span>
+                <span>{{ fmtSeconds(playerState.duration) }}</span>
+              </div>
+              <div class="now-controls">
+                <button type="button" class="now-btn" aria-label="上一首" :disabled="!playerState.song" @click="prevSong()">
+                  <el-icon><ArrowLeft /></el-icon>
+                </button>
+                <button type="button" class="now-btn now-btn-main" :aria-label="playerState.playing ? '暂停' : '播放'"
+                  :disabled="!playerState.song" @click="togglePlay()">
+                  <el-icon v-if="playerState.playing"><VideoPause /></el-icon>
+                  <el-icon v-else><VideoPlay /></el-icon>
+                </button>
+                <button type="button" class="now-btn" aria-label="下一首" :disabled="!playerState.song" @click="nextSong()">
+                  <el-icon><ArrowRight /></el-icon>
+                </button>
+              </div>
+            </section>
+
+            <section class="panel chart-panel">
+              <header class="chart-head">
+                <span class="sec-kicker">FREQUENT VOICES</span>
+                <h2 class="chart-title">常听歌手</h2>
+                <p class="chart-hint">点一个名字，筛出 TA 的全部曲目</p>
+              </header>
+              <ol class="chart-list">
+                <li v-for="(a, i) in chartArtists" :key="a.name">
+                  <button type="button" class="chart-row" :class="{ active: artistFilter === a.name }"
+                    @click="toggleArtist(a.name)">
+                    <span class="chart-rank">№ {{ String(i + 1).padStart(2, '0') }}</span>
+                    <span class="chart-name">{{ a.name }}</span>
+                    <span class="chart-count">{{ a.count }} 首</span>
+                    <span class="chart-bar" aria-hidden="true">
+                      <i :style="{ width: `${Math.round((a.count / chartMax) * 100)}%` }"></i>
+                    </span>
+                  </button>
+                </li>
+              </ol>
+              <div class="side-meta">
+                <span><b>{{ shown.total }}</b> 首收藏</span>
+                <span><b>{{ artistNames.size }}</b> 位音乐人</span>
+                <span><b>{{ albumGroups.length }}</b> 张专辑</span>
+              </div>
+            </section>
+          </aside>
+        </div>
       </template>
+
 
       <div v-else class="panel empty-panel">
         <svg class="empty-ridge" viewBox="0 0 120 34" aria-hidden="true">
@@ -347,9 +301,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import dayjs from 'dayjs'
-import { Headset, VideoPause, VideoPlay } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight, Headset, Search, VideoPause, VideoPlay } from '@element-plus/icons-vue'
 import { musicLikedSongsApi } from '../../api'
-import { playerState, playSong, togglePlay } from '../../stores/musicPlayer'
+import { nextSong, playerState, playSong, prevSong, togglePlay } from '../../stores/musicPlayer'
 
 const songs = ref([])
 const loading = ref(true)
@@ -357,8 +311,6 @@ const expanded = ref(false)
 const listToken = ref(0)
 const listFlash = ref(false)
 const artistFilter = ref('')
-const albumFilter = ref('')
-const hoverPeak = ref('')
 const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 const splitArtists = (text) => (text || '').split('/').map((x) => x.trim()).filter(Boolean)
@@ -424,7 +376,7 @@ const animateStats = () => {
   requestAnimationFrame(step)
 }
 
-const topArtists = computed(() => {
+const chartArtists = computed(() => {
   const map = new Map()
   for (const s of songs.value) {
     for (const name of splitArtists(s.artists)) {
@@ -433,134 +385,28 @@ const topArtists = computed(() => {
       map.set(name, cur)
     }
   }
-  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 10)
+  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 8)
 })
-
-const shelfAlbums = computed(() =>
-  albumGroups.value.slice().sort((a, b) => b.count - a.count).slice(0, 12)
-)
-const hoverSleeve = ref('')
-const shelfFocus = computed(() => {
-  const key = hoverSleeve.value || albumFilter.value
-  return shelfAlbums.value.find((a) => a.key === key) || null
-})
-const shelfFocusIndex = computed(() =>
-  shelfFocus.value ? shelfAlbums.value.findIndex((a) => a.key === shelfFocus.value.key) : -1
-)
-
-/* ---------- 山脊几何 ---------- */
-const peakGeom = computed(() => {
-  const list = topArtists.value
-  if (!list.length) return []
-  const max = Math.max(...list.map((a) => a.count), 1)
-  const W = 1000
-  const H = 220
-  const pad = 44
-  return list.map((a, i) => ({
-    ...a,
-    x: list.length === 1 ? W / 2 : pad + (i * (W - pad * 2)) / (list.length - 1),
-    y: 168 - (a.count / max) * 108
-  }))
-})
-const ridgeLine = computed(() => {
-  const pts = peakGeom.value
-  if (!pts.length) return ''
-  const head = `${Math.max(pts[0].x - 26, 10)},196`
-  const tail = `${Math.min(pts[pts.length - 1].x + 26, 990)},196`
-  return [head, ...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`), tail].join(' ')
-})
-const ridgeEcho = (dy) =>
-  ridgeLine.value
-    .split(' ')
-    .map((pair) => {
-      const [x, y] = pair.split(',')
-      return `${x},${(Number(y) + dy).toFixed(1)}`
-    })
-    .join(' ')
-const ridgeEchoA = computed(() => ridgeEcho(11))
-const ridgeEchoB = computed(() => ridgeEcho(22))
-const tipPeak = computed(() => peakGeom.value.find((p) => p.name === hoverPeak.value) || null)
-const tipStyle = computed(() => {
-  const p = tipPeak.value
-  if (!p) return {}
-  const pct = (p.x / 1000) * 100
-  const tipX = pct < 18 ? '-10%' : pct > 82 ? '-90%' : '-50%'
-  return { left: `${pct}%`, top: `${(p.y / 220) * 100}%`, '--tip-x': tipX }
-})
-const tipRank = computed(() => peakGeom.value.findIndex((p) => p.name === hoverPeak.value) + 1)
-const tipShare = computed(() => {
-  const p = tipPeak.value
-  if (!p || !songs.value.length) return 0
-  return Math.round((p.count / songs.value.length) * 100)
-})
-
-/* 星野：固定散布，各自以不同节奏明灭 */
-const ridgeStars = [
-  { x: 42, y: 30, r: 1.2, o: 0.42, d: 4.6, delay: 0.2 },
-  { x: 96, y: 62, r: 0.9, o: 0.3, d: 5.8, delay: 1.1 },
-  { x: 150, y: 24, r: 1.4, o: 0.5, d: 4.2, delay: 2.0 },
-  { x: 214, y: 48, r: 0.8, o: 0.32, d: 6.4, delay: 0.6 },
-  { x: 268, y: 18, r: 1.1, o: 0.38, d: 5.2, delay: 1.7 },
-  { x: 322, y: 66, r: 0.9, o: 0.28, d: 7.0, delay: 2.6 },
-  { x: 380, y: 34, r: 1.3, o: 0.44, d: 4.8, delay: 0.9 },
-  { x: 436, y: 14, r: 0.8, o: 0.3, d: 6.0, delay: 1.4 },
-  { x: 492, y: 54, r: 1.0, o: 0.34, d: 5.5, delay: 2.2 },
-  { x: 548, y: 26, r: 1.5, o: 0.5, d: 4.4, delay: 0.4 },
-  { x: 604, y: 70, r: 0.8, o: 0.26, d: 6.8, delay: 1.9 },
-  { x: 660, y: 40, r: 1.1, o: 0.4, d: 5.0, delay: 2.8 },
-  { x: 714, y: 16, r: 0.9, o: 0.3, d: 6.2, delay: 1.2 },
-  { x: 770, y: 58, r: 1.0, o: 0.34, d: 5.6, delay: 2.4 },
-  { x: 828, y: 30, r: 1.2, o: 0.42, d: 4.9, delay: 0.7 },
-  { x: 940, y: 74, r: 0.9, o: 0.28, d: 6.6, delay: 3.0 },
-  { x: 72, y: 88, r: 0.8, o: 0.22, d: 7.2, delay: 2.1 },
-  { x: 700, y: 92, r: 0.8, o: 0.24, d: 6.9, delay: 0.5 }
-]
-
-/* 登顶路线：悬停或选中的那座峰亮起光束，并沿山体画一条之字小径 */
-const routePeak = computed(() =>
-  peakGeom.value.find((p) => p.name === (hoverPeak.value || artistFilter.value)) || null
-)
-const routePoints = computed(() => {
-  const p = routePeak.value
-  if (!p) return ''
-  const baseY = 196
-  const steps = 7
-  const pts = []
-  for (let k = 0; k <= steps; k++) {
-    const t = k / steps
-    const y = baseY - (baseY - p.y) * t
-    const wiggle = k === 0 || k === steps ? 0 : (k % 2 ? 8 : -8) * (1 - t * 0.5)
-    pts.push(`${(p.x + wiggle).toFixed(1)},${y.toFixed(1)}`)
-  }
-  return pts.join(' ')
-})
-const beamPoints = computed(() => {
-  const p = routePeak.value
-  if (!p) return ''
-  const top = p.y + 6
-  return `${(p.x - 42).toFixed(1)},196 ${(p.x + 42).toFixed(1)},196 ${(p.x + 12).toFixed(1)},${top.toFixed(1)} ${(p.x - 12).toFixed(1)},${top.toFixed(1)}`
-})
+const chartMax = computed(() => chartArtists.value[0]?.count || 1)
+const quickArtists = computed(() => chartArtists.value.slice(0, 6))
 
 /* ---------- 听单筛选 ---------- */
+const searchQuery = ref('')
 const filteredSongs = computed(() => {
   let list = songs.value
   if (artistFilter.value) {
     list = list.filter((s) => splitArtists(s.artists).includes(artistFilter.value))
   }
-  if (albumFilter.value) {
-    list = list.filter((s) => albumKeyOf(s) === albumFilter.value)
+  const q = searchQuery.value.trim().toLowerCase()
+  if (q) {
+    list = list.filter((s) =>
+      [s.name, s.artists, s.album].some((v) => (v || '').toLowerCase().includes(q))
+    )
   }
   return list
 })
 const visibleSongs = computed(() => (expanded.value ? filteredSongs.value : filteredSongs.value.slice(0, 12)))
-const filterLabel = computed(() => {
-  if (artistFilter.value) return `歌手 · ${artistFilter.value}`
-  if (albumFilter.value) {
-    const album = albumGroups.value.find((a) => a.key === albumFilter.value)
-    return `专辑 · ${album ? album.album : '已选'}`
-  }
-  return ''
-})
+const filterLabel = computed(() => (artistFilter.value ? `歌手 · ${artistFilter.value}` : ''))
 
 const listRef = ref(null)
 const flashList = () => {
@@ -570,10 +416,9 @@ const flashList = () => {
 const scrollToList = () => {
   listRef.value?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
 }
-const filterArtist = (name) => {
+const toggleArtist = (name) => {
   const clearing = artistFilter.value === name
   artistFilter.value = clearing ? '' : name
-  albumFilter.value = ''
   expanded.value = true
   listToken.value++
   if (!clearing) {
@@ -581,20 +426,8 @@ const filterArtist = (name) => {
     scrollToList()
   }
 }
-const filterAlbum = (album) => {
-  const clearing = albumFilter.value === album.key
-  albumFilter.value = clearing ? '' : album.key
+const clearArtist = () => {
   artistFilter.value = ''
-  expanded.value = true
-  listToken.value++
-  if (!clearing) {
-    flashList()
-    scrollToList()
-  }
-}
-const clearFilter = () => {
-  artistFilter.value = ''
-  albumFilter.value = ''
   expanded.value = false
   listToken.value++
 }
@@ -602,68 +435,6 @@ const toggleExpand = () => {
   expanded.value = !expanded.value
   listToken.value++
 }
-
-/* ---------- 唱片箱：拖动翻箱 ---------- */
-const crateTrackRef = ref(null)
-const crateDrag = reactive({ active: false, dragging: false, startX: 0, startLeft: 0, suppressClick: false })
-const crateNav = reactive({ canPrev: false, canNext: false, progress: 0 })
-
-const updateCrateNav = () => {
-  const el = crateTrackRef.value
-  if (!el) return
-  const max = el.scrollWidth - el.clientWidth
-  crateNav.canPrev = el.scrollLeft > 4
-  crateNav.canNext = el.scrollLeft < max - 4
-  crateNav.progress = max > 0 ? Math.min(100, Math.max(0, (el.scrollLeft / max) * 100)) : 0
-}
-const onCrateScroll = () => updateCrateNav()
-const scrollCrate = (dir) => {
-  const el = crateTrackRef.value
-  if (!el) return
-  el.scrollBy({ left: dir * Math.round(el.clientWidth * 0.72), behavior: reduceMotion ? 'auto' : 'smooth' })
-}
-const onCrateDown = (event) => {
-  if (event.pointerType !== 'mouse' || event.button !== 0) return
-  const el = crateTrackRef.value
-  crateDrag.active = true
-  crateDrag.dragging = false
-  crateDrag.startX = event.clientX
-  crateDrag.startLeft = el.scrollLeft
-}
-const onCrateMove = (event) => {
-  if (!crateDrag.active) return
-  if (!event.buttons) {
-    crateDrag.active = false
-    crateDrag.dragging = false
-    return
-  }
-  const dx = event.clientX - crateDrag.startX
-  if (!crateDrag.dragging) {
-    if (Math.abs(dx) < 8) return
-    crateDrag.dragging = true
-    crateTrackRef.value?.setPointerCapture?.(event.pointerId)
-  }
-  crateTrackRef.value.scrollLeft = crateDrag.startLeft - dx
-}
-const onCrateUp = (event) => {
-  if (!crateDrag.active) return
-  if (crateDrag.dragging) {
-    crateDrag.suppressClick = true
-    window.setTimeout(() => { crateDrag.suppressClick = false }, 0)
-    try { crateTrackRef.value?.releasePointerCapture?.(event.pointerId) } catch { /* 已释放 */ }
-  }
-  crateDrag.active = false
-  crateDrag.dragging = false
-  updateCrateNav()
-}
-const onSleeveClick = (album) => {
-  if (crateDrag.suppressClick) return
-  filterAlbum(album)
-}
-const leaveSleeve = (key) => {
-  if (hoverSleeve.value === key) hoverSleeve.value = ''
-}
-const onPageResize = () => updateCrateNav()
 
 /* ---------- 播放 ---------- */
 const isCurrent = (song) => playerState.song?.songId === song.songId
@@ -682,6 +453,15 @@ const playRandom = () => {
   playSong(pick, pool)
 }
 const heroCover = computed(() => playerState.song?.coverUrl || songs.value[0]?.coverUrl || '')
+
+const nowPercent = computed(() => {
+  const d = playerState.duration || 0
+  return d ? Math.min(100, (playerState.currentTime / d) * 100) : 0
+})
+const fmtSeconds = (sec) => {
+  const total = Math.round(sec || 0)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
 
 /* ---------- 黑胶盘面：悬停倾斜 / 拖动打碟 / 惯性 ---------- */
 const discRef = ref(null)
@@ -910,21 +690,6 @@ const fmtDuration = (ms) => {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-/* ---------- 章节入场 ---------- */
-const seen = reactive({ artists: false, shelf: false, list: false })
-const artistRef = ref(null)
-const shelfRef = ref(null)
-let observer = null
-
-const bindSection = (el, key) => {
-  if (!el || !observer) {
-    seen[key] = true
-    return
-  }
-  el.dataset.section = key
-  observer.observe(el)
-}
-
 onMounted(async () => {
   arm.contact = playerState.playing
   if (playerState.playing) wakeSpin()
@@ -932,15 +697,6 @@ onMounted(async () => {
   window.addEventListener('pointercancel', onStageCancel)
   window.addEventListener('pointerup', onArmUp)
   window.addEventListener('pointercancel', onArmCancel)
-  window.addEventListener('resize', onPageResize)
-  observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      seen[entry.target.dataset.section] = true
-      observer.unobserve(entry.target)
-    }
-  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
-
   try {
     const data = await musicLikedSongsApi()
     songs.value = Array.isArray(data) ? data : []
@@ -950,19 +706,13 @@ onMounted(async () => {
     loading.value = false
     animateStats()
     await nextTick()
-    bindSection(artistRef.value, 'artists')
-    bindSection(shelfRef.value, 'shelf')
-    bindSection(listRef.value, 'list')
-    updateCrateNav()
   }
 })
 onBeforeUnmount(() => {
-  observer?.disconnect()
   window.removeEventListener('pointerup', onStageUp)
   window.removeEventListener('pointercancel', onStageCancel)
   window.removeEventListener('pointerup', onArmUp)
   window.removeEventListener('pointercancel', onArmCancel)
-  window.removeEventListener('resize', onPageResize)
   if (spinRaf != null) cancelAnimationFrame(spinRaf)
 })
 </script>
@@ -1552,64 +1302,20 @@ onBeforeUnmount(() => {
     linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 1px 12px no-repeat;
 }
 
-/* 山脊与唱片箱并排：左宽右窄，窄屏回落为上下叠放 */
-.duo {
+/* 听单主栏 + 右侧粘性栏 */
+.music-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 336px;
   gap: 24px;
-  align-items: stretch;
+  align-items: start;
 }
 
-.duo-solo {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.duo .ridge-chart {
-  margin-top: 14px;
-}
-
-.duo .crate-track {
-  gap: 20px;
-  padding-top: 30px;
-}
-
-.duo .crate-track .sleeve {
-  flex-basis: 148px;
-}
-
-.duo .plate-body b {
-  max-width: 190px;
-}
-
-.duo .crate-lip,
-.duo .crate-rail {
-  margin-left: 44px;
-  margin-right: 44px;
-}
-
-.duo .shelf-panel {
+.music-side {
   display: flex;
   flex-direction: column;
-}
-
-.duo .shelf-panel .crate {
-  margin-top: auto;
-}
-
-.sec-ghost {
-  position: absolute;
-  top: -14px;
-  right: 16px;
-  z-index: -1;
-  font-family: var(--xq-serif);
-  font-style: italic;
-  font-size: 148px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.05em;
-  color: color-mix(in srgb, var(--xq-ink) 6%, transparent);
-  pointer-events: none;
-  user-select: none;
+  gap: 24px;
+  position: sticky;
+  top: 84px;
 }
 
 .sec-head {
@@ -1657,765 +1363,215 @@ onBeforeUnmount(() => {
   color: var(--xq-ink-muted);
 }
 
-/* ---------- 声音的山脊 ---------- */
-.ridge-chart {
-  position: relative;
-  height: 260px;
-  margin-top: 18px;
-}
-
-.ridge-axis {
-  position: absolute;
-  right: 2px;
-  top: -2px;
-  z-index: 2;
-  font-family: var(--xq-mono);
-  font-size: 9px;
-  letter-spacing: 0.26em;
-  color: var(--xq-ink-faint);
-}
-
-.ridge-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-/* 星野、月与谷间雾 */
-.ridge-star {
-  fill: var(--xq-ink);
-  animation: ridge-twinkle var(--tw, 5s) ease-in-out var(--td, 0s) infinite alternate;
-}
-
-@keyframes ridge-twinkle {
-  from {
-    opacity: calc(var(--o, 0.35) * 0.15);
-  }
-
-  to {
-    opacity: var(--o, 0.35);
-  }
-}
-
-.ridge-moon,
-.ridge-moon-halo {
-  opacity: 0;
-  transition: opacity 1.4s ease 0.7s;
-}
-
-.ridge-moon {
-  fill: color-mix(in srgb, var(--xq-ink) 20%, transparent);
-  stroke: color-mix(in srgb, var(--xq-ink) 30%, transparent);
-  stroke-width: 0.8;
-  vector-effect: non-scaling-stroke;
-}
-
-.ridge-moon-halo {
-  fill: url(#xqMoonHalo);
-}
-
-.ridge-panel.in .ridge-moon,
-.ridge-panel.in .ridge-moon-halo {
-  opacity: 1;
-}
-
-.ridge-far {
-  opacity: 0;
-  transition: opacity 1.5s ease 0.35s;
-}
-
-.ridge-far.far-a {
-  fill: color-mix(in srgb, var(--xq-ink) 4%, transparent);
-}
-
-.ridge-far.far-b {
-  fill: color-mix(in srgb, var(--xq-primary) 7%, transparent);
-  transition-delay: 0.5s;
-}
-
-.ridge-panel.in .ridge-far {
-  opacity: 1;
-}
-
-.ridge-mist {
-  position: absolute;
-  z-index: 0;
-  bottom: 8px;
-  height: 34px;
-  pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--xq-ink) 7%, transparent), transparent 72%);
-  filter: blur(8px);
-  opacity: 0;
-  transition: opacity 1.6s ease 0.6s;
-}
-
-.ridge-mist.mist-a {
-  left: -6%;
-  width: 62%;
-  animation: mist-a 26s ease-in-out infinite alternate;
-}
-
-.ridge-mist.mist-b {
-  right: -5%;
-  bottom: 42px;
-  width: 48%;
-  animation: mist-b 34s ease-in-out infinite alternate;
-}
-
-.ridge-panel.in .ridge-mist {
-  opacity: 0.6;
-}
-
-@keyframes mist-a {
-  from {
-    transform: translateX(-4%);
-  }
-
-  to {
-    transform: translateX(9%);
-  }
-}
-
-@keyframes mist-b {
-  from {
-    transform: translateX(5%);
-  }
-
-  to {
-    transform: translateX(-8%);
-  }
-}
-
-/* 山体的淡彩与等高线回声 */
-.ridge-wash {
-  fill: color-mix(in srgb, var(--xq-amber) 8%, transparent);
-  opacity: 0;
-  transition: opacity 1.2s ease 0.25s;
-}
-
-.ridge-panel.in .ridge-wash {
-  opacity: 1;
-}
-
-.ridge-echo {
-  fill: none;
-  stroke: color-mix(in srgb, var(--xq-primary) 45%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 1 6;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  opacity: 0;
-  transition: opacity 1s ease 0.5s;
-}
-
-.ridge-echo-far {
-  stroke: color-mix(in srgb, var(--xq-ink-faint) 60%, transparent);
-  transition-delay: 0.7s;
-}
-
-.ridge-panel.in .ridge-echo {
-  opacity: 0.5;
-}
-
-.ridge-panel.in .ridge-echo-far {
-  opacity: 0.32;
-}
-
-.ridge-base {
-  stroke: var(--xq-line);
-  stroke-dasharray: 2 5;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-
-.ridge-line {
-  fill: none;
-  stroke: var(--xq-amber);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.85;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-}
-
-.ridge-panel.in .ridge-line {
-  animation: ridge-path-draw 1.3s 0.1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes ridge-path-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* 悬停光束与登顶小径 */
-.ridge-beam {
-  fill: url(#xqBeamGrad);
-  animation: beam-in 0.45s ease forwards;
-}
-
-@keyframes beam-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-.ridge-route {
-  fill: none;
-  stroke: color-mix(in srgb, var(--xq-amber) 80%, transparent);
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: route-draw 0.65s cubic-bezier(0.4, 0, 0.2, 1) 0.05s forwards;
-}
-
-@keyframes route-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.peak {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: var(--xq-ink-muted);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.peak-dot {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--xq-primary);
-  box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-line);
-  transform: translate(-50%, -50%);
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.25s, box-shadow 0.25s;
-}
-
-/* 峰顶小旗：悬停或选中时升起一支琥珀旗 */
-.peak-dot::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: -6px;
-  width: 0;
-  height: 0;
-  border-left: 7px solid var(--xq-amber);
-  border-top: 3.5px solid transparent;
-  border-bottom: 3.5px solid transparent;
-  opacity: 0;
-  transform: translateX(-2px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.peak:hover .peak-dot::before,
-.peak.active .peak-dot::before,
-.peak:focus-visible .peak-dot::before {
-  opacity: 0.95;
-  transform: none;
-}
-
-.peak:hover .peak-dot,
-.peak:focus-visible .peak-dot {
-  transform: translate(-50%, -50%) scale(1.5);
-  background: var(--xq-amber);
-  box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-amber), 0 6px 18px -4px rgba(169, 72, 10, 0.5);
-}
-
-.peak.active .peak-dot {
-  background: var(--xq-amber);
-  box-shadow: 0 0 0 3px var(--xq-sheet), 0 0 0 4px var(--xq-amber);
-}
-
-/* 峰名：竖排贴在峰点旁，窄栏里也不互相压字 */
-.peak-name-row {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 5px);
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 46px;
-  pointer-events: none;
-}
-
-.peak-rank {
-  font-family: var(--xq-mono);
-  font-size: 7.5px;
-  letter-spacing: 0.06em;
-  color: var(--xq-ink-faint);
-  opacity: 0.8;
-  transition: color 0.2s, opacity 0.2s;
-}
-
-.peak:hover .peak-rank,
-.peak.active .peak-rank {
-  color: var(--xq-amber);
-  opacity: 1;
-}
-
-.peak-label {
-  max-width: 46px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-family: var(--xq-serif);
-  font-size: 11px;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
-  transition: color 0.2s;
-}
-
-.peak:hover .peak-label,
-.peak.active .peak-label {
-  color: var(--xq-ink);
-  font-weight: 600;
-}
-
-.ridge-panel.in .peak {
-  animation: peak-pop 0.5s calc(0.18s + var(--i) * 0.06s) cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
-}
-
-@keyframes peak-pop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
-  }
-
-  to {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-.peak-tip {
-  position: absolute;
-  transform: translate(var(--tip-x, -50%), calc(-100% - 22px)) rotate(-0.7deg);
-  padding: 10px 13px;
-  border: 1px solid var(--xq-line-strong);
-  border-radius: 2px;
-  background: var(--xq-sheet);
-  box-shadow: 0 22px 44px -26px rgba(14, 22, 17, 0.55), 0 1px 0 rgba(255, 255, 255, 0.35) inset;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  pointer-events: none;
-  white-space: nowrap;
-  z-index: 3;
-}
-
-.peak-tip b {
-  font-family: var(--xq-serif);
-  font-size: 13.5px;
-  color: var(--xq-ink);
-}
-
-.peak-tip span {
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  color: var(--xq-ink-muted);
-}
-
-.peak-tip .tip-data {
-  font-family: var(--xq-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-}
-
-.peak-tip::before {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 2px;
-  margin-bottom: 2px;
-  background: var(--xq-amber);
-}
-
-.tip-enter-active,
-.tip-leave-active {
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
-
-.tip-enter-from,
-.tip-leave-to {
-  opacity: 0;
-  transform: translate(var(--tip-x, -50%), calc(-100% - 16px)) rotate(-0.7deg);
-}
-
-/* ---------- 唱片箱 ---------- */
-.crate {
-  position: relative;
-  margin-top: 2px;
-}
-
-.crate-frame {
+/* ---------- 听单工具条：搜索 + 歌手快筛 ---------- */
+.list-bar {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex-wrap: wrap;
+  margin: 2px 0 18px;
 }
 
-.crate-nav {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--xq-line-strong);
-  border-radius: 50%;
-  background: var(--xq-sheet);
+.track-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 0 1 300px;
+  min-width: 210px;
+  padding: 9px 12px;
+  border: 1px solid var(--xq-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--xq-paper) 42%, transparent);
   color: var(--xq-ink-muted);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.track-search:focus-within {
+  border-color: var(--xq-amber);
+  box-shadow: 0 0 0 3px rgba(169, 72, 10, 0.08);
+}
+
+.track-search .el-icon {
+  flex: none;
   font-size: 14px;
+}
+
+.track-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: var(--xq-ink);
+}
+
+.track-search input::placeholder {
+  color: var(--xq-ink-faint);
+}
+
+.search-clear {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--xq-ink) 8%, transparent);
+  color: var(--xq-ink-muted);
+  font-size: 12px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 8px 18px -14px rgba(14, 22, 17, 0.6);
-  transition: color 0.2s, border-color 0.2s, transform 0.2s, opacity 0.2s;
 }
 
-.crate-nav:hover:not(:disabled) {
-  color: var(--xq-amber);
-  border-color: var(--xq-amber);
-  transform: translateY(-1px);
-}
-
-.crate-nav:disabled {
-  opacity: 0.32;
-  cursor: default;
-}
-
-.crate-track {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: flex-end;
-  gap: 26px;
-  padding: 32px 10px 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.crate-track::-webkit-scrollbar {
-  display: none;
-}
-
-.crate.is-dragging .crate-track {
-  cursor: grabbing;
-}
-
-/* 箱沿：一道木条包住唱片底部，像真从箱里抽碟 */
-.crate-lip {
-  position: relative;
-  z-index: 3;
-  height: 16px;
-  margin: -20px 48px 0;
-  border-radius: 2px;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 26px, rgba(14, 22, 17, 0.05) 26px 27px),
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--xq-amber) 16%, var(--xq-sheet)),
-      color-mix(in srgb, var(--xq-amber) 24%, var(--xq-sheet)) 45%,
-      color-mix(in srgb, var(--xq-ink) 16%, var(--xq-sheet)));
-  box-shadow: 0 1px 0 rgba(255, 253, 247, 0.22) inset, 0 10px 20px -12px rgba(14, 22, 17, 0.55);
-  pointer-events: none;
-}
-
-.crate-rail {
-  position: relative;
-  height: 1px;
-  margin: 14px 48px 0;
-  background: var(--xq-line);
-}
-
-.crate-rail span {
-  position: absolute;
-  top: -2.5px;
-  width: 46px;
-  height: 6px;
-  border-radius: 999px;
+.search-clear:hover {
   background: var(--xq-amber);
-  transform: translateX(-50%);
-  transition: left 0.18s ease;
+  color: #fffdf7;
 }
 
-.crate-plate {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-top: 12px;
-  padding: 0 2px;
-  min-height: 24px;
-}
-
-.plate-body {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 12px;
-  min-width: 0;
-  animation: plate-in 0.26s ease;
-}
-
-@keyframes plate-in {
-  from {
-    transform: translateY(5px);
-  }
-
-  to {
-    transform: none;
-  }
-}
-
-.plate-no {
-  flex: none;
-  font-family: var(--xq-mono);
-  font-size: 9px;
-  letter-spacing: 0.26em;
-  color: var(--xq-amber);
-  white-space: nowrap;
-}
-
-.plate-body b {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  max-width: 320px;
-  font-family: var(--xq-serif);
-  font-size: 15.5px;
-  font-weight: 600;
-  color: var(--xq-ink);
-}
-
-.plate-body i {
-  font-style: normal;
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--xq-ink-muted);
-  white-space: nowrap;
-}
-
-.plate-count {
-  font-family: var(--xq-mono);
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  color: var(--xq-ink-faint);
-  white-space: nowrap;
-}
-
-.plate-hint {
-  font-family: var(--xq-serif);
-  font-style: italic;
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: var(--xq-ink-muted);
-  opacity: 0.85;
-}
-
-.plate-meta {
-  margin-left: auto;
-  font-family: var(--xq-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.22em;
-  color: var(--xq-ink-faint);
-  white-space: nowrap;
-}
-
-.sleeve {
-  --mat: 10px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.crate-track .sleeve {
-  flex: 0 0 172px;
-}
-
-.crate-track .sleeve-meta {
-  display: none;
-}
-
-.sleeve-art {
-  position: relative;
-  display: block;
-  aspect-ratio: 1;
-  padding: var(--mat);
-  background: linear-gradient(150deg,
-      color-mix(in srgb, var(--xq-paper) 64%, var(--xq-sheet)),
-      var(--xq-sheet) 58%);
-  border: 1px solid var(--xq-line);
-  box-shadow: 0 22px 40px -34px rgba(14, 22, 17, 0.8);
-  transform: rotate(var(--hang, 0deg));
-  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s ease, border-color 0.3s ease;
-}
-
-.sleeve:nth-child(3n + 1) .sleeve-art {
-  --hang: -0.55deg;
-}
-
-.sleeve:nth-child(3n + 2) .sleeve-art {
-  --hang: 0.4deg;
-}
-
-.sleeve-art::before {
-  content: '';
-  position: absolute;
-  inset: -30px -24px -26px;
-  z-index: 0;
-  background: radial-gradient(closest-side at 50% 48%, rgba(200, 139, 74, 0.22), transparent 72%);
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  pointer-events: none;
-}
-
-.sleeve-disc {
-  position: absolute;
-  inset: var(--mat);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 36% 30%, rgba(255, 253, 247, 0.12), transparent 30%),
-    radial-gradient(circle at 50% 50%, #b9812f 0 13%, #1a140f 13.5% 16%, transparent 16.5%),
-    repeating-radial-gradient(circle at 50% 50%, #0e0b09 0 1.5px, #1a1511 1.5px 3px);
-  box-shadow: 0 12px 26px -16px rgba(0, 0, 0, 0.7);
-  transform: translateX(13%) rotate(22deg);
-  transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.sleeve-cover {
-  position: absolute;
-  inset: var(--mat);
-  z-index: 1;
-  border-radius: 3px;
-  overflow: hidden;
+.artist-quick {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: linear-gradient(160deg, #223229, #101a13);
-  box-shadow: 0 16px 30px -22px rgba(14, 22, 17, 0.7), 0 0 0 1px var(--xq-line-strong);
-  transform: rotate(0deg);
-  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s;
+  gap: 8px;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
 }
 
-.sleeve-cover img {
+.quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--xq-line);
+  border-radius: 999px;
+  background: none;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--xq-ink-muted);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+
+.quick-chip i {
+  font-style: normal;
+  font-family: var(--xq-mono);
+  font-size: 9px;
+  color: var(--xq-ink-faint);
+}
+
+.quick-chip:hover {
+  border-color: var(--xq-amber);
+  color: var(--xq-amber);
+}
+
+.quick-chip.active {
+  border-color: var(--xq-amber);
+  background: rgba(169, 72, 10, 0.08);
+  color: var(--xq-amber);
+}
+
+.quick-chip.active i {
+  color: var(--xq-amber);
+}
+
+.list-empty {
+  padding: 40px 10px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: var(--xq-ink-muted);
+}
+
+/* ---------- 侧栏：正在播放 ---------- */
+.now-panel {
+  padding: 20px 22px 18px;
+}
+
+.now-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.now-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--xq-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  color: var(--xq-ink-faint);
+}
+
+.now-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.now-live.on {
+  color: var(--xq-amber);
+}
+
+.now-live.on i {
+  animation: now-blink 1.6s ease-in-out infinite;
+}
+
+@keyframes now-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.now-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.now-cover {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--xq-paper);
+  box-shadow: 0 0 0 2px var(--xq-sheet), 0 0 0 3px var(--xq-line), 0 12px 26px -18px rgba(14, 22, 17, 0.65);
+}
+
+.now-cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.sleeve-cover-empty {
-  color: rgba(245, 241, 230, 0.35);
-  font-size: 28px;
+.now-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--xq-ink-faint);
 }
 
-.sleeve-sheen {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 253, 247, 0.24) 46%, transparent 60%);
-  transform: translateX(-130%);
-  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
-  pointer-events: none;
-}
-
-.sleeve-count {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  padding: 2px 7px;
-  border-radius: 2px;
-  background: rgba(11, 20, 16, 0.66);
-  border: 1px solid rgba(255, 253, 247, 0.32);
-  backdrop-filter: blur(4px);
-  font-family: var(--xq-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  color: #f5f1e6;
-  transform: rotate(3deg);
-  box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.6);
-}
-
-.sleeve:hover .sleeve-art,
-.sleeve.active .sleeve-art {
-  transform: rotate(-1deg) translateY(-14px);
-  border-color: color-mix(in srgb, var(--xq-amber) 55%, var(--xq-line));
-  box-shadow: 0 40px 60px -40px rgba(14, 22, 17, 0.92);
-}
-
-.sleeve:hover .sleeve-art::before,
-.sleeve.active .sleeve-art::before {
-  opacity: 1;
-}
-
-.sleeve:hover .sleeve-disc,
-.sleeve.active .sleeve-disc {
-  transform: translateX(46%) rotate(172deg);
-}
-
-.sleeve:hover .sleeve-cover,
-.sleeve.active .sleeve-cover {
-  transform: translateX(-8%) rotate(-3.2deg);
-  box-shadow: 0 26px 44px -24px rgba(14, 22, 17, 0.72), 0 0 0 1px var(--xq-amber);
-}
-
-.sleeve:hover .sleeve-sheen,
-.sleeve.active .sleeve-sheen {
-  transform: translateX(130%);
-}
-
-.sleeve:hover,
-.sleeve.active {
-  z-index: 4;
-}
-
-.sleeve-meta {
+.now-info {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 11px 2px 0;
-  border-top: 1px solid var(--xq-line);
-  transition: border-color 0.3s ease;
+  gap: 4px;
+  min-width: 0;
 }
 
-.sleeve-no {
-  font-family: var(--xq-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.3em;
-  color: var(--xq-ink-faint);
-  transition: color 0.3s ease;
-}
-
-.sleeve-meta b {
+.now-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2426,44 +1582,229 @@ onBeforeUnmount(() => {
   color: var(--xq-ink);
 }
 
-.sleeve-meta i {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.now-artists {
   font-style: normal;
-  font-size: 10px;
-  letter-spacing: 0.1em;
+  font-size: 11.5px;
   color: var(--xq-ink-muted);
 }
 
-.sleeve:hover .sleeve-meta,
-.sleeve.active .sleeve-meta {
-  border-top-color: color-mix(in srgb, var(--xq-amber) 60%, var(--xq-line));
+.now-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--xq-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--xq-ink-faint);
 }
 
-.sleeve:hover .sleeve-no,
-.sleeve.active .sleeve-no {
+.now-empty {
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--xq-ink-muted);
+}
+
+.now-progress {
+  height: 3px;
+  margin-top: 16px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--xq-line);
+}
+
+.now-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--xq-primary), var(--xq-amber));
+  transition: width 0.3s linear;
+}
+
+.now-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-family: var(--xq-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: var(--xq-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.now-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.now-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--xq-line);
+  border-radius: 50%;
+  background: none;
+  color: var(--xq-ink-muted);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.now-btn:hover:not(:disabled) {
+  border-color: var(--xq-amber);
   color: var(--xq-amber);
 }
 
-.sleeve.active .sleeve-meta b {
+.now-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.now-btn-main {
+  width: 44px;
+  height: 44px;
+  border-color: var(--xq-primary);
+  background: var(--xq-primary);
+  color: var(--xq-sheet);
+}
+
+.now-btn-main:hover:not(:disabled) {
+  transform: scale(1.05);
+  border-color: var(--xq-primary);
+  color: var(--xq-sheet);
+}
+
+/* ---------- 侧栏：常听歌手榜 ---------- */
+.chart-panel {
+  padding: 22px 22px 18px;
+}
+
+.chart-head {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--xq-line);
+}
+
+.chart-title {
+  margin-top: 7px;
+  font-family: var(--xq-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--xq-ink);
+}
+
+.chart-hint {
+  margin-top: 5px;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--xq-ink-faint);
+}
+
+.chart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 4px;
+  width: calc(100% + 16px);
+  padding: 6px 8px 7px;
+  margin: 0 -8px;
+  border: none;
+  border-radius: 2px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.18s;
+}
+
+.chart-row:hover {
+  background: color-mix(in srgb, var(--xq-paper) 55%, transparent);
+}
+
+.chart-row.active {
+  background: rgba(169, 72, 10, 0.07);
+}
+
+.chart-rank {
+  font-family: var(--xq-serif);
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--xq-ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-row.active .chart-rank {
   color: var(--xq-amber);
 }
 
-.shelf-panel.in .sleeve {
-  animation: sleeve-in 0.55s calc(var(--i) * 0.045s) cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
+.chart-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: var(--xq-ink);
 }
 
-@keyframes sleeve-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px) rotate(-1.4deg);
-  }
+.chart-row.active .chart-name {
+  color: var(--xq-amber);
+}
 
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.chart-count {
+  font-family: var(--xq-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--xq-ink-faint);
+  white-space: nowrap;
+}
+
+.chart-bar {
+  grid-column: 1 / -1;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--xq-line);
+}
+
+.chart-bar i {
+  display: block;
+  height: 100%;
+  background: color-mix(in srgb, var(--xq-primary) 55%, transparent);
+  transition: width 0.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.chart-row.active .chart-bar i {
+  background: var(--xq-amber);
+}
+
+.side-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--xq-line);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--xq-ink-faint);
+}
+
+.side-meta b {
+  font-family: var(--xq-mono);
+  font-weight: 600;
+  color: var(--xq-ink-muted);
 }
 
 /* ---------- 完整听单 ---------- */
@@ -2936,9 +2277,15 @@ onBeforeUnmount(() => {
     gap: 10px;
   }
 
-  .duo {
+  .music-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 46px;
+    gap: 40px;
+  }
+
+  .music-side {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .vinyl-stage {
@@ -2971,18 +2318,6 @@ onBeforeUnmount(() => {
     transform-origin: top right;
   }
 
-  .crate-track {
-    gap: 22px;
-    padding-top: 28px;
-  }
-
-  .crate-track .sleeve {
-    flex-basis: 150px;
-  }
-
-  .plate-body b {
-    max-width: 220px;
-  }
 }
 
 @media (max-width: 760px) {
@@ -3042,19 +2377,8 @@ onBeforeUnmount(() => {
     max-width: 260px;
   }
 
-  .ridge-chart {
-    height: 210px;
-    margin-top: 18px;
-  }
-
-  .peak-label,
-  .peak-rank {
-    display: none;
-  }
-
-  .peak {
-    width: 36px;
-    height: 36px;
+  .music-side {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -3064,18 +2388,12 @@ onBeforeUnmount(() => {
     padding-top: 28px;
   }
 
-  .duo {
-    gap: 28px;
-  }
 
   .panel {
     padding: 20px 16px 18px;
     border-radius: 3px;
   }
 
-  .sec-ghost {
-    display: none;
-  }
 
   .sec-head {
     margin-bottom: 16px;
@@ -3111,62 +2429,6 @@ onBeforeUnmount(() => {
 
   .bar-sub {
     font-size: 13px;
-  }
-
-  .crate-frame {
-    display: block;
-  }
-
-  .crate-nav,
-  .crate-lip,
-  .crate-rail,
-  .crate-plate {
-    display: none;
-  }
-
-  .crate-track {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 16px;
-    padding: 8px 2px 0;
-    overflow: visible;
-    cursor: default;
-  }
-
-  .crate-track .sleeve {
-    flex: none;
-    width: auto;
-  }
-
-  .crate-track .sleeve-meta {
-    display: flex;
-  }
-
-  .sleeve {
-    --mat: 8px;
-  }
-
-  .sleeve-art {
-    margin-right: 8px;
-  }
-
-  .sleeve-meta {
-    margin-right: 8px;
-    padding-top: 9px;
-  }
-
-  .sleeve-meta b {
-    font-size: 13.5px;
-  }
-
-  .sleeve-meta i {
-    font-size: 9px;
-    letter-spacing: 0.06em;
-  }
-
-  .sleeve-no {
-    font-size: 8px;
-    letter-spacing: 0.24em;
   }
 
   .sec-title {
@@ -3232,14 +2494,6 @@ onBeforeUnmount(() => {
   .bar-stats,
   .bar-actions,
   .vinyl-stage.is-playing .vinyl-halo,
-  .ridge-panel.in .ridge-line,
-  .ridge-panel.in .peak,
-  .ridge-star,
-  .ridge-mist,
-  .ridge-beam,
-  .ridge-route,
-  .plate-body,
-  .shelf-panel.in .sleeve,
   .track-list > .track-row,
   .track-eq i {
     animation: none !important;
@@ -3247,11 +2501,6 @@ onBeforeUnmount(() => {
 
   .bar-ridge path,
   .bar-stroke path,
-  .ridge-line,
-  .ridge-route {
-    stroke-dashoffset: 0;
-  }
-
   .arm-bar,
   .arm-head,
   .arm-swing,
@@ -3259,20 +2508,6 @@ onBeforeUnmount(() => {
   .vinyl-tilt,
   .vinyl,
   .vinyl-cue,
-  .ridge-wash,
-  .ridge-echo,
-  .ridge-moon,
-  .ridge-moon-halo,
-  .ridge-far,
-  .crate-nav,
-  .crate-rail span,
-  .sleeve-art,
-  .sleeve-art::before,
-  .sleeve-disc,
-  .sleeve-cover,
-  .sleeve-sheen,
-  .sleeve-meta,
-  .sleeve-no,
   .track-row,
   .track-cover,
   .track-cover img,
