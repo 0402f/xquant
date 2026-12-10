@@ -15,7 +15,7 @@ const routes = [
       { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue'), meta: { hideScrollbar: true } },
       { path: 'friends', name: 'friends', component: () => import('../views/front/Friends.vue'), meta: { hideFooter: true, hideScrollbar: true } },
       { path: 'gallery', name: 'gallery', component: () => import('../views/front/Gallery.vue'), meta: { hideFooter: true, hideScrollbar: true } },
-      { path: 'music', name: 'music', component: () => import('../views/front/Music.vue') }
+      { path: 'music', name: 'music', component: () => import('../views/front/Music.vue'), meta: { hideScrollbar: true } }
     ]
   },
   {
