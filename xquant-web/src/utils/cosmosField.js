@@ -82,15 +82,21 @@ void planetForm(out vec3 p, out vec3 col, out float br, out float vis) {
   vec3 L = normalize(vec3(-0.8, 0.35, 0.45));
   vis = 1.0;
   if (kind < 0.5) {
-    vec3 n = rotY(uTime * 0.18) * normalize(aP.xyz);
+    vec3 n = rotY(uTime * 0.16) * normalize(aP.xyz);
     p = axis * n;
-    vis = smoothstep(-0.05, 0.18, p.z);
-    float day = smoothstep(-0.15, 0.4, dot(n, L));
-    col = mix(vec3(0.30, 0.55, 0.78), vec3(0.55, 0.85, 0.72), seed);
-    br = seed * (0.08 + 0.9 * day);
-    if (seed > 0.88) {
-      br += (1.0 - day) * 0.25;
-      col = mix(col, vec3(1.0, 0.75, 0.40), 0.5);
+    vis = smoothstep(-0.02, 0.15, p.z);
+    float lit = dot(n, L);
+    float day = smoothstep(-0.22, 0.45, lit);
+    float band = 0.5 + 0.5 * sin(n.y * 9.0 + seed * 6.28);
+    vec3 sea = vec3(0.34, 0.66, 0.84);
+    vec3 land = vec3(0.66, 0.94, 0.74);
+    col = mix(sea, land, clamp(band * 0.65 + seed * 0.35, 0.0, 1.0));
+    br = (0.30 + 0.70 * seed) * (0.20 + 1.25 * day);
+    br *= 0.5 + 0.5 * smoothstep(-0.1, 0.8, p.z);
+    br *= 1.45;
+    if (seed > 0.84) {
+      br += (1.0 - day) * 0.55;
+      col = mix(col, vec3(1.0, 0.78, 0.42), 0.7);
     }
   } else if (kind < 1.5) {
     float r = aP.x;
@@ -98,14 +104,14 @@ void planetForm(out vec3 p, out vec3 col, out float br, out float vis) {
     p = axis * vec3(r * cos(a), aP.z, r * sin(a));
     float s = dot(p, L);
     float shadow = step(s, 0.0) * (1.0 - smoothstep(0.92, 1.06, length(p - s * L)));
-    col = mix(vec3(0.92, 0.82, 0.66), vec3(0.55, 0.86, 0.78), smoothstep(1.6, 2.4, r));
-    br = seed * 0.7 * (1.0 - 0.85 * shadow);
+    col = mix(vec3(0.97, 0.88, 0.72), vec3(0.62, 0.92, 0.84), smoothstep(1.65, 2.45, r));
+    br = (0.35 + 0.55 * seed) * (1.0 - 0.85 * shadow);
   } else if (kind < 2.5) {
-    p = axis * normalize(aP.xyz) * 1.03;
+    p = axis * normalize(aP.xyz) * 1.045;
     float limb = 1.0 - abs(p.z);
-    col = vec3(0.55, 0.85, 0.95);
-    br = seed * 0.45 * pow(limb, 3.0);
-    vis = smoothstep(-0.25, 0.05, p.z);
+    col = vec3(0.58, 0.88, 0.98);
+    br = (0.3 + 0.5 * seed) * pow(limb, 2.5) * 1.4;
+    vis = smoothstep(-0.3, 0.1, p.z);
   } else {
     float r = aP.x;
     float a = aP.y + uTime * 0.35 * pow(r, -1.4);
@@ -113,7 +119,7 @@ void planetForm(out vec3 p, out vec3 col, out float br, out float vis) {
     col = vec3(0.98, 0.88, 0.62);
     br = 0.9 * seed;
   }
-  p *= 1.15;
+  p *= 1.45;
 }
 
 void main() {
@@ -348,19 +354,19 @@ function generateParticles(count) {
     data[o + 7] = 0.35 + Math.random() * 0.65
 
     const pr = Math.random()
-    if (pr < 0.6) {
+    if (pr < 0.68) {
       const [x, y, z] = randomDirection()
-      const r = 0.98 + Math.random() * 0.02
+      const r = 0.995 + Math.random() * 0.005
       data[o + 8] = x * r
       data[o + 9] = y * r
       data[o + 10] = z * r
       data[o + 11] = Math.random() * 0.999
-    } else if (pr < 0.86) {
+    } else if (pr < 0.84) {
       data[o + 8] = 1.55 + Math.pow(Math.random(), 0.75) * 0.95
       data[o + 9] = Math.random() * Math.PI * 2
       data[o + 10] = gauss() * 0.018
       data[o + 11] = 1 + Math.random() * 0.999
-    } else if (pr < 0.95) {
+    } else if (pr < 0.93) {
       const [x, y, z] = randomDirection()
       const r = 1.03 + Math.random() * 0.02
       data[o + 8] = x * r
@@ -606,7 +612,7 @@ export function createCosmosField(canvas, { onReady } = {}) {
     const g2 = smoothstep01(prog - 1)
     const offG = aspect < 0.9 ? [0.1, 0.3] : [0.34, 0.16]
     const offR = [0, aspect < 0.9 ? -0.02 : 0.08]
-    const offP = aspect < 0.9 ? [0.14, 0.06] : [0.32, 0.1]
+    const offP = aspect < 0.9 ? [0.12, 0.1] : [0.48, -0.06]
     const offX = (offG[0] * (1 - g1) + offR[0] * g1) * (1 - g2) + offP[0] * g2
     const offY = (offG[1] * (1 - g1) + offR[1] * g1) * (1 - g2) + offP[1] * g2
     const tintG = [0.55, 0.32, 0.12]
