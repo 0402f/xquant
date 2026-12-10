@@ -10,6 +10,7 @@ const routes = [
     children: [
       { path: '', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue'), meta: { hideScrollbar: true } },
+      { path: 'works', name: 'works', component: () => import('../views/front/Works.vue'), meta: { hideFooter: true, hideScrollbar: true } },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue'), meta: { hideScrollbar: true } },
       { path: 'moments', name: 'moments', component: () => import('../views/front/Moments.vue'), meta: { hideScrollbar: true } },
       { path: 'friends', name: 'friends', component: () => import('../views/front/Friends.vue'), meta: { hideFooter: true, hideScrollbar: true } },
@@ -33,6 +34,7 @@ const routes = [
       { path: 'files', name: 'adminFiles', component: () => import('../views/admin/Files.vue') },
       { path: 'music', name: 'adminMusic', component: () => import('../views/admin/Music.vue') },
       { path: 'gallery', name: 'adminGallery', component: () => import('../views/admin/Gallery.vue') },
+      { path: 'projects', name: 'adminProjects', component: () => import('../views/admin/Projects.vue') },
       { path: 'friends', name: 'adminFriends', component: () => import('../views/admin/Friends.vue') },
       {
         path: 'settings',

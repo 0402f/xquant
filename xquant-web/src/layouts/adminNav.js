@@ -16,12 +16,13 @@ export const adminNav = [
     en: 'CONTENT',
     icon: Document,
     path: '/admin/articles',
-    names: ['adminArticles', 'adminArticleEdit', 'adminCategories', 'adminTags', 'adminGallery', 'adminFriends', 'adminFiles'],
+    names: ['adminArticles', 'adminArticleEdit', 'adminCategories', 'adminTags', 'adminGallery', 'adminProjects', 'adminFriends', 'adminFiles'],
     tabs: [
       { label: '文章管理', path: '/admin/articles', names: ['adminArticles', 'adminArticleEdit'] },
       { label: '分类管理', path: '/admin/categories', names: ['adminCategories'] },
       { label: '标签管理', path: '/admin/tags', names: ['adminTags'] },
       { label: '相册管理', path: '/admin/gallery', names: ['adminGallery'] },
+      { label: '作品管理', path: '/admin/projects', names: ['adminProjects'] },
       { label: '友链管理', path: '/admin/friends', names: ['adminFriends'], badge: 'applies' },
       { label: '文件管理', path: '/admin/files', names: ['adminFiles'] }
     ]

@@ -32,7 +32,7 @@ public class FileServiceImpl implements FileService {
     private static final Set<String> VIDEO_EXT = Set.of("mp4", "webm");
 
     /** 允许的业务模块目录（OSS key 前缀），防止路径注入 */
-    private static final Set<String> ALLOWED_MODULE = Set.of("article", "avatar", "hero", "place", "file", "common", "carousel", "moment", "gallery", "friend");
+    private static final Set<String> ALLOWED_MODULE = Set.of("article", "avatar", "hero", "place", "file", "common", "carousel", "moment", "gallery", "friend", "project");
 
     /** 允许上传视频的模块（首页 Hero 背景视频、相册 Live Photo 动态部分） */
     private static final Set<String> VIDEO_MODULE = Set.of("hero", "gallery");

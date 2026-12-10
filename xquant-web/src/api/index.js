@@ -85,6 +85,13 @@ export const adminCreateGalleryPhotoApi = (data) => request.post('/admin/gallery
 export const adminUpdateGalleryPhotoApi = (id, data) => request.put(`/admin/gallery/photos/${id}`, data)
 export const adminDeleteGalleryPhotoApi = (id) => request.delete(`/admin/gallery/photos/${id}`)
 
+// ---------- 作品 ----------
+export const getProjectsApi = () => request.get('/projects')
+export const adminGetProjectsApi = () => request.get('/admin/projects')
+export const adminCreateProjectApi = (data) => request.post('/admin/projects', data)
+export const adminUpdateProjectApi = (id, data) => request.put(`/admin/projects/${id}`, data)
+export const adminDeleteProjectApi = (id) => request.delete(`/admin/projects/${id}`)
+
 // ---------- 友链 ----------
 export const getFriendLinksApi = () => request.get('/friends')
 export const applyFriendLinkApi = (data) => request.post('/friends/apply', data)

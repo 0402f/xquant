@@ -112,6 +112,7 @@ const titles = {
   adminUsers: '用户管理',
   adminFiles: '文件管理',
   adminGallery: '相册管理',
+  adminProjects: '作品管理',
   adminMusic: '我喜欢的音乐',
   adminFriends: '友链管理',
   adminSettings: '站点设置',
