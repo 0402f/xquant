@@ -62,6 +62,24 @@ float ridgeProfile(float x) {
   return h;
 }
 
+float hash3(vec3 p) {
+  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise3(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash3(i), hash3(i + vec3(1., 0., 0.)), f.x),
+        mix(hash3(i + vec3(0., 1., 0.)), hash3(i + vec3(1., 1., 0.)), f.x), f.y),
+    mix(mix(hash3(i + vec3(0., 0., 1.)), hash3(i + vec3(1., 0., 1.)), f.x),
+        mix(hash3(i + vec3(0., 1., 1.)), hash3(i + vec3(1., 1., 1.)), f.x), f.y),
+    f.z);
+}
+
 void ridgeForm(out vec3 p, out vec3 col, out float br) {
   float x = aR.x;
   float depth = aR.y;
@@ -75,51 +93,63 @@ void ridgeForm(out vec3 p, out vec3 col, out float br) {
   br = aR.w * (0.22 + 1.5 * crest);
 }
 
+float occludedByPlanet(vec3 p) {
+  return step(0.0, p.z) * (1.0 - smoothstep(0.97, 1.03, length(p.xy)));
+}
+
 void planetForm(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aP.w);
   float seed = fract(aP.w);
-  mat3 axis = rotZ(0.42) * rotX(0.48);
-  vec3 L = normalize(vec3(-0.8, 0.35, 0.45));
+  mat3 axis = rotZ(0.5) * rotX(0.5);
+  vec3 L = normalize(vec3(-0.8, 0.38, -0.48));
   vis = 1.0;
   if (kind < 0.5) {
-    vec3 n = rotY(uTime * 0.16) * normalize(aP.xyz);
-    p = axis * n;
-    vis = smoothstep(-0.02, 0.15, p.z);
+    float rad = length(aP.xyz);
+    vec3 n = axis * (rotY(uTime * 0.18) * (aP.xyz / rad));
+    p = n * rad;
+    float facing = -n.z;
     float lit = dot(n, L);
-    float day = smoothstep(-0.22, 0.45, lit);
-    float band = 0.5 + 0.5 * sin(n.y * 9.0 + seed * 6.28);
-    vec3 sea = vec3(0.34, 0.66, 0.84);
-    vec3 land = vec3(0.66, 0.94, 0.74);
-    col = mix(sea, land, clamp(band * 0.65 + seed * 0.35, 0.0, 1.0));
-    br = (0.30 + 0.70 * seed) * (0.20 + 1.25 * day);
-    br *= 0.5 + 0.5 * smoothstep(-0.1, 0.8, p.z);
-    br *= 1.45;
-    if (seed > 0.84) {
-      br += (1.0 - day) * 0.55;
-      col = mix(col, vec3(1.0, 0.78, 0.42), 0.7);
+    float day = smoothstep(-0.12, 0.4, lit);
+    vis = smoothstep(-0.02, 0.2, facing);
+    float continent = noise3(n * 3.4 + vec3(seed * 7.0));
+    continent += 0.5 * noise3(n * 7.1 - vec3(seed * 3.0));
+    float land = smoothstep(0.72, 0.98, continent);
+    vec3 seaCol = vec3(0.18, 0.45, 0.92);
+    vec3 landCol = vec3(0.88, 0.94, 0.98);
+    col = mix(seaCol, landCol, land);
+    br = seed * (0.10 + 0.95 * day);
+    br *= (0.55 + 0.45 * land);
+    if (lit < -0.05 && seed > 0.93) {
+      col = vec3(1.0, 0.68, 0.34);
+      br = 0.55 + 0.45 * seed;
     }
   } else if (kind < 1.5) {
     float r = aP.x;
-    float a = aP.y - uTime * 0.25 * pow(r, -1.6);
+    float a = aP.y - uTime * 0.22 * pow(r, -1.5);
     p = axis * vec3(r * cos(a), aP.z, r * sin(a));
     float s = dot(p, L);
-    float shadow = step(s, 0.0) * (1.0 - smoothstep(0.92, 1.06, length(p - s * L)));
-    col = mix(vec3(0.97, 0.88, 0.72), vec3(0.62, 0.92, 0.84), smoothstep(1.65, 2.45, r));
-    br = (0.35 + 0.55 * seed) * (1.0 - 0.85 * shadow);
+    float shadow = step(s, 0.0) * (1.0 - smoothstep(0.94, 1.06, length(p - s * L)));
+    float bands = 0.6 + 0.4 * sin(r * 43.0 + seed * 12.0);
+    vec3 inner = vec3(0.94, 0.85, 0.70);
+    vec3 outer = vec3(0.42, 0.78, 1.0);
+    col = mix(inner, outer, smoothstep(1.45, 2.3, r)) * bands;
+    float occ = occludedByPlanet(p);
+    br = (0.3 + 0.5 * seed) * bands * (1.0 - 0.85 * shadow) * (1.0 - occ);
   } else if (kind < 2.5) {
-    p = axis * normalize(aP.xyz) * 1.045;
-    float limb = 1.0 - abs(p.z);
-    col = vec3(0.58, 0.88, 0.98);
-    br = (0.3 + 0.5 * seed) * pow(limb, 2.5) * 1.4;
-    vis = smoothstep(-0.3, 0.1, p.z);
+    p = axis * normalize(aP.xyz) * 1.018;
+    float rim = 1.0 - abs(p.z);
+    col = vec3(0.5, 0.86, 1.0);
+    br = (0.3 + 0.5 * seed) * pow(rim, 3.2) * 2.0;
+    vis = smoothstep(-0.35, 0.05, p.z);
   } else {
     float r = aP.x;
     float a = aP.y + uTime * 0.35 * pow(r, -1.4);
     p = vec3(r * cos(a), aP.z, r * sin(a));
+    float occ = occludedByPlanet(p);
     col = vec3(0.98, 0.88, 0.62);
-    br = 0.9 * seed;
+    br = 0.8 * seed * (1.0 - occ);
   }
-  p *= 1.45;
+  p *= 1.38;
 }
 
 void main() {
@@ -354,29 +384,36 @@ function generateParticles(count) {
     data[o + 7] = 0.35 + Math.random() * 0.65
 
     const pr = Math.random()
-    if (pr < 0.68) {
+    if (pr < 0.7) {
       const [x, y, z] = randomDirection()
       const r = 0.995 + Math.random() * 0.005
       data[o + 8] = x * r
       data[o + 9] = y * r
       data[o + 10] = z * r
       data[o + 11] = Math.random() * 0.999
-    } else if (pr < 0.84) {
-      data[o + 8] = 1.55 + Math.pow(Math.random(), 0.75) * 0.95
+    } else if (pr < 0.85) {
+      const band = Math.random()
+      let rr
+      if (band < 0.16) rr = 1.23 + Math.random() * 0.2
+      else if (band < 0.72) rr = 1.5 + Math.random() * 0.45
+      else if (band < 0.9) rr = 2.02 + Math.random() * 0.13
+      else rr = 2.35 + Math.random() * 0.38
+      const gap = rr > 1.98 && rr < 2.1 && Math.random() < 0.55
+      data[o + 8] = rr
       data[o + 9] = Math.random() * Math.PI * 2
-      data[o + 10] = gauss() * 0.018
-      data[o + 11] = 1 + Math.random() * 0.999
-    } else if (pr < 0.93) {
+      data[o + 10] = gauss() * (band < 0.16 ? 0.004 : 0.012)
+      data[o + 11] = (gap ? 0 : 1) + Math.random() * 0.999
+    } else if (pr < 0.94) {
       const [x, y, z] = randomDirection()
-      const r = 1.03 + Math.random() * 0.02
+      const r = 1.025 + Math.random() * 0.025
       data[o + 8] = x * r
       data[o + 9] = y * r
       data[o + 10] = z * r
       data[o + 11] = 2 + Math.random() * 0.999
     } else {
-      data[o + 8] = 2.7 + Math.random() * 0.7
+      data[o + 8] = 2.75 + Math.random() * 0.65
       data[o + 9] = Math.random() * Math.PI * 2
-      data[o + 10] = (Math.random() - 0.5) * 0.12
+      data[o + 10] = (Math.random() - 0.5) * 0.1
       data[o + 11] = 3 + Math.random() * 0.999
     }
 
