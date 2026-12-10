@@ -1,3 +1,5 @@
+import { generateParticles } from './cosmosGen'
+
 const STRIDE = 16
 
 const VERT = `
@@ -16,7 +18,7 @@ uniform float uCam;
 uniform float uScale;
 uniform vec2  uTilt;
 uniform vec3  uMouse;
-uniform vec3  uRipple[8];
+uniform vec3  uRipple[16];
 uniform vec2  uOffG;
 uniform vec2  uOffR;
 uniform vec2  uOffP;
@@ -27,31 +29,30 @@ varying float vAlpha;
 
 const float PI = 3.14159265;
 const float FOCAL = 1.6;
+const float PLANET = 1.15;
 
 mat3 rotX(float a) { float c = cos(a), s = sin(a); return mat3(1., 0., 0., 0., c, s, 0., -s, c); }
 mat3 rotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0., -s, 0., 1., 0., s, 0., c); }
 mat3 rotZ(float a) { float c = cos(a), s = sin(a); return mat3(c, s, 0., -s, c, 0., 0., 0., 1.); }
 
-vec3 coreCol() { return vec3(1.0, 0.70, 0.36); }
-vec3 armCol()  { return vec3(0.50, 0.86, 0.60); }
-vec3 coolCol() { return vec3(0.52, 0.76, 1.0); }
+vec3 coreCol() { return vec3(1.0, 0.62, 0.29); }
+vec3 armCol()  { return vec3(0.27, 0.56, 1.0); }
+vec3 coolCol() { return vec3(0.56, 0.91, 1.0); }
 
 void galaxyForm(out vec3 p, out vec3 col, out float br) {
   float kind = floor(aG.w);
   float bright = fract(aG.w);
   float r = aG.x;
-  float a = aG.y - uTime * (0.07 + 0.05 / (r + 0.35));
+  float a = aG.y - uTime * (0.085 + 0.06 / (r + 0.35));
   p = vec3(r * cos(a), aG.z, r * sin(a));
-  p = rotZ(0.44) * rotX(0.52) * p * 1.35;
-  vec3 arm = mix(armCol(), coolCol(), 0.5 + 0.5 * sin(2.3 * a + r * 1.4));
-  col = mix(coreCol(), arm, smoothstep(0.15, 1.5, r));
+  p = rotZ(0.48) * rotX(0.57) * p * 1.32;
+  vec3 arm = mix(armCol(), coolCol(), 0.5 + 0.5 * sin(2.0 * a + r));
+  col = mix(coreCol(), arm, smoothstep(0.0, 1.3, r));
   br = bright;
   if (kind > 2.5) {
-    col = vec3(0.95, 0.55, 0.30);
-    br *= 0.5;
+    col = vec3(0.42, 0.9, 1.0);
   } else if (kind > 1.5) {
-    col = mix(col, vec3(0.40, 0.60, 0.50), 0.45);
-    br *= 0.75;
+    col = mix(col, vec3(0.32, 0.42, 0.78), 0.55);
   }
 }
 
@@ -60,24 +61,6 @@ float ridgeProfile(float x) {
   h += pow(abs(sin(x * 2.1 + 2.6)), 0.9) * 0.32;
   h += 0.12 * sin(x * 4.3 + 1.2);
   return h;
-}
-
-float hash3(vec3 p) {
-  p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float noise3(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(mix(hash3(i), hash3(i + vec3(1., 0., 0.)), f.x),
-        mix(hash3(i + vec3(0., 1., 0.)), hash3(i + vec3(1., 1., 0.)), f.x), f.y),
-    mix(mix(hash3(i + vec3(0., 0., 1.)), hash3(i + vec3(1., 0., 1.)), f.x),
-        mix(hash3(i + vec3(0., 1., 1.)), hash3(i + vec3(1., 1., 1.)), f.x), f.y),
-    f.z);
 }
 
 void ridgeForm(out vec3 p, out vec3 col, out float br) {
@@ -99,57 +82,50 @@ float occludedByPlanet(vec3 p) {
 
 void planetForm(out vec3 p, out vec3 col, out float br, out float vis) {
   float kind = floor(aP.w);
-  float seed = fract(aP.w);
-  mat3 axis = rotZ(0.5) * rotX(0.5);
+  float b = fract(aP.w);
+  mat3 axis = rotZ(0.52) * rotX(0.52);
   vec3 L = normalize(vec3(-0.8, 0.38, -0.48));
   vis = 1.0;
-  if (kind < 0.5) {
+  if (kind < 3.5) {
     float rad = length(aP.xyz);
-    vec3 n = axis * (rotY(uTime * 0.18) * (aP.xyz / rad));
+    vec3 n = axis * (rotY(uTime * 0.22) * (aP.xyz / rad));
     p = n * rad;
     float facing = -n.z;
     float lit = dot(n, L);
     float day = smoothstep(-0.12, 0.4, lit);
     vis = smoothstep(-0.02, 0.2, facing);
-    float continent = noise3(n * 3.4 + vec3(seed * 7.0));
-    continent += 0.5 * noise3(n * 7.1 - vec3(seed * 3.0));
-    float land = smoothstep(0.72, 0.98, continent);
-    vec3 seaCol = vec3(0.18, 0.45, 0.92);
-    vec3 landCol = vec3(0.88, 0.94, 0.98);
-    col = mix(seaCol, landCol, land);
-    br = seed * (0.10 + 0.95 * day);
-    br *= (0.55 + 0.45 * land);
-    if (lit < -0.05 && seed > 0.93) {
+    if (kind < 0.5) {
+      col = vec3(0.2, 0.42, 0.95);
+      br = b * (0.05 + 0.45 * day);
+    } else if (kind < 1.5) {
+      col = mix(vec3(0.5, 0.78, 1.0), vec3(0.93, 0.97, 1.0), b);
+      br = b * (0.04 + 0.96 * day);
+    } else if (kind < 2.5) {
       col = vec3(1.0, 0.68, 0.34);
-      br = 0.55 + 0.45 * seed;
+      br = b * (1.0 - smoothstep(-0.2, 0.1, lit)) + 0.02;
+    } else {
+      float rim = 1.0 - abs(facing);
+      col = vec3(0.45, 0.85, 1.0);
+      br = b * pow(rim, 2.4) * (0.2 + 0.8 * smoothstep(-0.35, 0.5, lit));
+      vis = smoothstep(-0.4, -0.12, facing);
     }
-  } else if (kind < 1.5) {
+  } else if (kind < 4.5) {
     float r = aP.x;
-    float a = aP.y - uTime * 0.22 * pow(r, -1.5);
+    float a = aP.y - uTime * 0.2 * pow(r, -1.5);
     p = axis * vec3(r * cos(a), aP.z, r * sin(a));
+    vis = 1.0 - occludedByPlanet(p);
     float s = dot(p, L);
     float shadow = step(s, 0.0) * (1.0 - smoothstep(0.94, 1.06, length(p - s * L)));
-    float bands = 0.6 + 0.4 * sin(r * 43.0 + seed * 12.0);
-    vec3 inner = vec3(0.94, 0.85, 0.70);
-    vec3 outer = vec3(0.42, 0.78, 1.0);
-    col = mix(inner, outer, smoothstep(1.45, 2.3, r)) * bands;
-    float occ = occludedByPlanet(p);
-    br = (0.3 + 0.5 * seed) * bands * (1.0 - 0.85 * shadow) * (1.0 - occ);
-  } else if (kind < 2.5) {
-    p = axis * normalize(aP.xyz) * 1.018;
-    float rim = 1.0 - abs(p.z);
-    col = vec3(0.5, 0.86, 1.0);
-    br = (0.3 + 0.5 * seed) * pow(rim, 3.2) * 2.0;
-    vis = smoothstep(-0.35, 0.05, p.z);
+    col = mix(vec3(0.93, 0.83, 0.68), vec3(0.36, 0.75, 1.0), smoothstep(1.48, 2.16, r));
+    br = b * (1.0 - 0.88 * shadow) * (0.9 + 0.26 * cos(a));
   } else {
-    float r = aP.x;
-    float a = aP.y + uTime * 0.35 * pow(r, -1.4);
-    p = vec3(r * cos(a), aP.z, r * sin(a));
-    float occ = occludedByPlanet(p);
-    col = vec3(0.98, 0.88, 0.62);
-    br = 0.8 * seed * (1.0 - occ);
+    float a = aP.z + uTime * 0.6;
+    p = axis * rotX(aP.y) * vec3(aP.x * cos(a), 0.0, aP.x * sin(a));
+    vis = 1.0 - occludedByPlanet(p);
+    col = vec3(0.45, 0.92, 1.0);
+    br = 1.6;
   }
-  p *= 1.38;
+  p *= PLANET;
 }
 
 void main() {
@@ -161,9 +137,9 @@ void main() {
 
   if (star > 0.5) {
     pos = aG.xyz;
-    col = mix(vec3(0.72, 0.80, 1.0), vec3(1.0, 0.90, 0.78), aS.y);
-    br = aS.z * (0.5 + 0.5 * sin(uTime * 1.5 + aS.x * 57.0));
-    br *= smoothstep(0.3, 2.5, uIntro);
+    col = mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.9, 0.8), aS.x);
+    br = aG.w * (0.6 + 0.4 * sin(uTime * 1.7 + aS.x * 60.0));
+    br *= smoothstep(0.4, 3.4, uIntro);
   } else {
     vec3 pG; vec3 cG; float bG;
     galaxyForm(pG, cG, bG);
@@ -172,10 +148,10 @@ void main() {
     vec3 pP; vec3 cP; float bP; float vP;
     planetForm(pP, cP, bP, vP);
 
-    float d1 = clamp(aG.x / 3.2, 0.0, 1.0) * 0.30 + aS.x * 0.16;
-    float k1 = smoothstep(0.0, 1.0, clamp((uProg - d1) / 0.52, 0.0, 1.0));
-    float d2 = aS.y * 0.26;
-    float k2 = smoothstep(0.0, 1.0, clamp((uProg - 1.0 - d2) / 0.60, 0.0, 1.0));
+    float d1 = clamp(aG.x / 3.0, 0.0, 1.0) * 0.35 + aS.x * 0.15;
+    float k1 = smoothstep(0.0, 1.0, clamp((uProg - d1) / 0.5, 0.0, 1.0));
+    float d2 = aS.y * 0.28;
+    float k2 = smoothstep(0.0, 1.0, clamp((uProg - 1.0 - d2) / 0.66, 0.0, 1.0));
 
     pos = mix(mix(pG, pR, k1), pP, k2);
     col = mix(mix(cG, cR, k1), cP, k2);
@@ -185,42 +161,52 @@ void main() {
     float g2 = smoothstep(0.0, 1.0, clamp(uProg - 1.0, 0.0, 1.0));
     off = mix(mix(uOffG, uOffR, g1), uOffP, g2);
 
-    float t1 = sin(PI * k1);
-    float t2 = sin(PI * k2);
-    float tw = t1 + t2;
+    float a1 = sin(PI * k1);
+    float a2 = sin(PI * k2);
+    float tw = a1 + a2;
     if (tw > 0.001) {
       float rl = length(pos.xz);
-      float spin = t1 * (1.3 + 1.9 / (rl + 0.4) + aS.y * 0.5) - t2 * (0.8 + 1.2 / (rl + 0.4));
-      pos = rotY(spin) * rotX(tw * 0.4) * pos;
+      float diff = 1.8 + 2.4 / (rl + 0.35) + aS.y * 0.6;
+      float spin = (a1 - a2 * 0.9) * diff;
+      pos = rotX(tw * 0.55) * rotY(spin) * pos;
       vec3 dir = normalize(pos + vec3(0.0001, 0.0002, 0.0));
-      pos += dir * (t1 * (0.5 + aS.x * 1.1) + t2 * (0.15 + aS.x * 0.5));
-      float nz = sin(aS.x * 91.0 + uTime) * sin(aS.y * 77.0 + uTime * 0.9);
-      pos += dir * nz * tw * 0.08;
-      br *= 1.0 + tw * 0.6;
+      float swell = a1 * (0.55 + aS.x * 1.24) + a2 * (0.18 + aS.x * 0.65);
+      pos += dir * swell;
+      pos.y += a1 * (aS.y - 0.5) * 0.7;
+      vec3 nz = vec3(
+        sin(aS.x * 91.0 + uTime * 1.1),
+        sin(aS.y * 77.0 + uTime * 0.9),
+        sin((aS.x + aS.y) * 53.0 + uTime * 0.8)
+      );
+      pos += nz * (a1 * 0.26 + a2 * 0.12);
+      br *= 1.0 + tw * 1.1;
+      vec3 storm = mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.72, 0.42), aS.x * a1 + (1.0 - aS.x) * a2 * 0.3);
+      col = mix(col, storm, min(1.0, tw) * 0.55);
     }
 
     if (uIntro < 6.0) {
       float rT = length(pos.xy);
       float aT = atan(pos.y, pos.x);
-      float delay = aS.y * 0.8 + clamp(aG.x / 3.2, 0.0, 1.0) * 0.7;
-      float t = clamp((uIntro - 0.15 - delay) / 2.4, 0.0, 1.0);
+      float delay = aS.y * 0.85 + clamp(aG.x / 3.0, 0.0, 1.0) * 0.75;
+      float t = clamp((uIntro - 0.15 - delay) / 2.6, 0.0, 1.0);
       float e = 1.0 - pow(1.0 - t, 3.0);
       float r0 = rT + 2.6 + aS.x * 3.0;
       float rr = mix(r0, rT, e);
-      float aa = aT - (2.0 + aS.x * 1.4) * (1.0 - e);
+      float aa = aT - (2.2 + aS.x * 1.4) * (1.0 - e);
       pos.xy = vec2(cos(aa), sin(aa)) * rr;
-      pos.z += (aS.y - 0.5) * 1.1 * (1.0 - e);
-      br *= smoothstep(0.0, 0.28, t) * (0.3 + 0.7 * e) * (1.0 + 0.4 * sin(PI * e));
-      col = mix(vec3(0.6, 0.8, 1.0), col, e * e);
+      pos.z += (aS.y - 0.5) * 1.2 * (1.0 - e);
+      br *= smoothstep(0.0, 0.3, t) * (0.35 + 0.65 * e) * (1.0 + 0.45 * sin(PI * e));
+      col = mix(vec3(0.62, 0.78, 1.0), col, e * e);
     }
+
+    pos *= uScale;
   }
 
-  pos *= uScale;
-  float par = star > 0.5 ? 0.3 : 1.0;
-  pos = rotY(uTilt.x * 0.22 * par) * rotX(uTilt.y * 0.14 * par) * pos;
+  float par = star > 0.5 ? 0.25 : 1.0;
+  pos = rotY(uTilt.x * 0.2 * par) * rotX(uTilt.y * 0.13 * par) * pos;
 
   float z = pos.z + uCam;
-  if (z < 0.07) {
+  if (z < 0.06) {
     gl_Position = vec4(2.0, 2.0, 0.0, 1.0);
     gl_PointSize = 0.0;
     vColor = vec3(0.0);
@@ -235,28 +221,28 @@ void main() {
   vec2 sp = vec2(ndc.x * uAspect, ndc.y);
   vec2 dm = sp - uMouse.xy;
   float dd = dot(dm, dm);
-  float mf = exp(-dd / 0.02) * uMouse.z * (1.0 - star);
-  sp += dm * inversesqrt(dd + 0.0001) * mf * 0.05;
-  br *= 1.0 + mf * 1.3;
+  float mf = exp(-dd / 0.022) * uMouse.z * (1.0 - star);
+  sp += dm * inversesqrt(dd + 0.00001) * mf * 0.05;
+  br *= 1.0 + mf * 1.4;
 
   vec2 push = vec2(0.0);
   float glow = 0.0;
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 16; i++) {
     vec3 rp = uRipple[i];
-    if (rp.z < 1.6) {
+    if (rp.z < 1.8) {
       vec2 dr = sp - rp.xy;
       float lr = length(dr);
-      float q = (lr - rp.z * 1.2) / 0.08;
-      float rf = exp(-q * q) * (1.0 - rp.z / 1.6) * (1.0 - star);
-      push += dr / (lr + 0.0001) * rf * 0.055;
+      float q = (lr - rp.z * 1.15) / 0.07;
+      float rf = exp(-q * q) * (1.0 - rp.z / 1.8) * (1.0 - star);
+      push += dr / (lr + 0.0001) * rf * 0.06;
       glow += rf;
     }
   }
   sp += push;
-  br *= 1.0 + min(glow, 1.4) * 1.8;
+  br *= 1.0 + min(glow, 1.5) * 2.2;
   ndc = vec2(sp.x / uAspect, sp.y);
 
-  float size = aS.x * uViewH * 0.5 * FOCAL / z;
+  float size = aS.z * uViewH * 0.5 * FOCAL / z * (star > 0.5 ? 1.0 : uScale);
   float a = br;
   if (size < 1.5) {
     a *= size * size / 2.25;
@@ -264,7 +250,7 @@ void main() {
   } else if (size > 3.0) {
     a *= pow(3.0 / size, 1.5);
   }
-  size = min(size, 90.0);
+  size = min(size, 96.0);
 
   gl_Position = vec4(ndc, 0.0, 1.0);
   gl_PointSize = size;
@@ -299,131 +285,35 @@ void main() {
 const BG_FRAG = `
 precision mediump float;
 varying vec2 vUv;
+uniform float uPass;
 uniform float uAspect;
-uniform vec3 uTint;
 uniform vec2 uCenter;
+uniform float uFlash;
+uniform float uShock;
+uniform float uShockA;
+uniform float uCore;
+uniform float uStreak;
+uniform vec3 uTint;
 void main() {
   vec2 p = vec2((vUv.x - uCenter.x) * uAspect, vUv.y - uCenter.y);
   float d = length(p);
-  vec3 base = vec3(0.010, 0.018, 0.013);
-  vec3 glow = uTint * 0.30 * exp(-d * d * 1.2);
-  vec3 c = base + glow;
-  c *= 1.0 - smoothstep(0.55, 1.45, d) * 0.4;
+  if (uPass < 0.5) {
+    vec3 base = vec3(0.005, 0.008, 0.018);
+    vec3 glow = uTint * exp(-d * d * 1.1);
+    gl_FragColor = vec4(base + glow, 1.0);
+    return;
+  }
+  vec3 c = vec3(0.0);
+  c += vec3(0.85, 0.93, 1.0) * uFlash * (0.3 + 0.7 * exp(-d * d * 1.4));
+  float w = 0.012 + uShock * 0.06;
+  float q = (d - uShock) / w;
+  float ring = exp(-q * q);
+  c += vec3(0.5, 0.86, 1.0) * ring * uShockA;
+  c += vec3(1.0, 0.96, 0.9) * uCore * (exp(-d * d * 1400.0) + 0.3 * exp(-d * d * 70.0));
+  c += vec3(0.55, 0.82, 1.0) * uStreak * exp(-abs(p.y) * 160.0) * exp(-abs(p.x) * 1.4);
   gl_FragColor = vec4(c, 1.0);
 }
 `
-
-function gauss() {
-  let u = 0
-  let v = 0
-  while (u === 0) u = Math.random()
-  while (v === 0) v = Math.random()
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)
-}
-
-function randomDirection() {
-  const z = 2 * Math.random() - 1
-  const a = Math.random() * Math.PI * 2
-  const r = Math.sqrt(1 - z * z)
-  return [r * Math.cos(a), z, r * Math.sin(a)]
-}
-
-function generateParticles(count) {
-  const data = new Float32Array(count * STRIDE)
-  for (let i = 0; i < count; i++) {
-    const o = i * STRIDE
-    if (Math.random() < 0.1) {
-      const [x, y, z] = randomDirection()
-      const r = 7 + Math.random() * 8
-      data[o] = x * r
-      data[o + 1] = y * r
-      data[o + 2] = z * r
-      data[o + 3] = 0
-      data[o + 12] = 0.006 + Math.random() * 0.012
-      data[o + 13] = Math.random()
-      data[o + 14] = 0.55 + Math.random() * 0.45
-      data[o + 15] = 1
-      continue
-    }
-
-    const roll = Math.random()
-    let gr
-    let ga
-    let gz
-    let kind
-    if (roll < 0.1) {
-      gr = Math.min(0.85, Math.abs(gauss()) * 0.22)
-      ga = Math.random() * Math.PI * 2
-      gz = gauss() * 0.05 * (0.3 + gr)
-      kind = 0
-    } else if (roll < 0.68) {
-      gr = 0.3 + Math.pow(Math.random(), 0.85) * 2.9
-      const arm = Math.floor(Math.random() * 4)
-      ga = arm * (Math.PI / 2) + 2.5 * Math.log1p(1.4 * gr) + gauss() * (0.1 + 0.05 * gr)
-      gz = gauss() * (0.03 + 0.045 * (gr / 3))
-      kind = 1
-    } else if (roll < 0.88) {
-      gr = Math.min(3.2, -Math.log(1 - Math.random() * 0.965) * 0.85)
-      ga = Math.random() * Math.PI * 2
-      gz = gauss() * (0.05 + 0.09 * (gr / 3.2))
-      kind = 2
-    } else {
-      gr = 0.4 + Math.pow(Math.random(), 0.7) * 2.6
-      ga = Math.random() * Math.PI * 2
-      gz = gauss() * 0.12
-      kind = 3
-    }
-    data[o] = gr
-    data[o + 1] = ga
-    data[o + 2] = gz
-    data[o + 3] = kind + 0.3 + Math.random() * 0.7
-
-    data[o + 4] = (Math.random() * 2 - 1) * 3.3
-    data[o + 5] = Math.random()
-    data[o + 6] = gauss() * 0.035 + (Math.random() < 0.05 ? Math.random() * 0.35 : 0)
-    data[o + 7] = 0.35 + Math.random() * 0.65
-
-    const pr = Math.random()
-    if (pr < 0.7) {
-      const [x, y, z] = randomDirection()
-      const r = 0.995 + Math.random() * 0.005
-      data[o + 8] = x * r
-      data[o + 9] = y * r
-      data[o + 10] = z * r
-      data[o + 11] = Math.random() * 0.999
-    } else if (pr < 0.85) {
-      const band = Math.random()
-      let rr
-      if (band < 0.16) rr = 1.23 + Math.random() * 0.2
-      else if (band < 0.72) rr = 1.5 + Math.random() * 0.45
-      else if (band < 0.9) rr = 2.02 + Math.random() * 0.13
-      else rr = 2.35 + Math.random() * 0.38
-      const gap = rr > 1.98 && rr < 2.1 && Math.random() < 0.55
-      data[o + 8] = rr
-      data[o + 9] = Math.random() * Math.PI * 2
-      data[o + 10] = gauss() * (band < 0.16 ? 0.004 : 0.012)
-      data[o + 11] = (gap ? 0 : 1) + Math.random() * 0.999
-    } else if (pr < 0.94) {
-      const [x, y, z] = randomDirection()
-      const r = 1.025 + Math.random() * 0.025
-      data[o + 8] = x * r
-      data[o + 9] = y * r
-      data[o + 10] = z * r
-      data[o + 11] = 2 + Math.random() * 0.999
-    } else {
-      data[o + 8] = 2.75 + Math.random() * 0.65
-      data[o + 9] = Math.random() * Math.PI * 2
-      data[o + 10] = (Math.random() - 0.5) * 0.1
-      data[o + 11] = 3 + Math.random() * 0.999
-    }
-
-    data[o + 12] = 0.0055 + 0.006 * Math.random() + (Math.random() < 0.01 ? 0.02 : 0)
-    data[o + 13] = Math.random()
-    data[o + 14] = Math.random()
-    data[o + 15] = 0
-  }
-  return data
-}
 
 function smoothstep01(v) {
   const t = Math.min(1, Math.max(0, v))
@@ -465,18 +355,42 @@ export function createCosmosField(canvas, { onReady } = {}) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const coarse = window.matchMedia('(max-width: 768px), (pointer: coarse)').matches
   const cores = navigator.hardwareConcurrency || 4
-  let total = coarse ? (cores >= 6 ? 110000 : 70000) : cores >= 8 ? 240000 : 150000
+  let total = coarse ? (cores >= 6 ? 112000 : 72000) : cores >= 8 ? 320000 : 190000
   if (reduced) total = Math.round(total * 0.5)
-  let drawLimit = total
-  let drawCount = 0
+  let drawCount = Math.min(total, coarse ? 24000 : 64000)
 
   const program = link(gl, VERT, FRAG)
   const bgProgram = link(gl, BG_VERT, BG_FRAG)
 
   const particleBuffer = gl.createBuffer()
-  const raw = generateParticles(total)
   gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer)
-  gl.bufferData(gl.ARRAY_BUFFER, raw, gl.STATIC_DRAW)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(4), gl.STATIC_DRAW)
+
+  let dataReady = false
+  let dataTime = performance.now()
+  let worker = null
+  const uploadParticles = (data) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+    dataReady = true
+    dataTime = performance.now()
+  }
+  try {
+    worker = new Worker(new URL('./cosmosGenWorker.js', import.meta.url), { type: 'module' })
+    worker.onmessage = (e) => {
+      if (worker) worker.terminate()
+      worker = null
+      uploadParticles(e.data)
+    }
+    worker.onerror = () => {
+      if (worker) worker.terminate()
+      worker = null
+      uploadParticles(generateParticles(total))
+    }
+    worker.postMessage(total)
+  } catch {
+    uploadParticles(generateParticles(total))
+  }
 
   const quadBuffer = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer)
@@ -490,7 +404,7 @@ export function createCosmosField(canvas, { onReady } = {}) {
     uniforms[name] = gl.getUniformLocation(program, name)
   }
   const bgUniforms = {}
-  for (const name of ['uAspect', 'uTint', 'uCenter']) {
+  for (const name of ['uPass', 'uAspect', 'uTint', 'uCenter', 'uFlash', 'uShock', 'uShockA', 'uCore', 'uStreak']) {
     bgUniforms[name] = gl.getUniformLocation(bgProgram, name)
   }
 
@@ -500,10 +414,11 @@ export function createCosmosField(canvas, { onReady } = {}) {
   let scale = 1
   let anchors = [0, 1, 2]
 
-  const mouse = { x: 0, y: 0, s: 0, tx: 0, ty: 0, ts: 0 }
-  const tilt = { x: 0, y: 0 }
-  const ripples = new Float32Array(24)
-  for (let i = 0; i < 8; i++) ripples[i * 3 + 2] = 9
+  const mouse = { x: 0, y: 0, s: 0, ts: 0 }
+  const tilt = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, spring: false }
+  const touch = { active: false, x0: 0, y0: 0, axis: 0 }
+  const ripples = new Float32Array(48)
+  for (let i = 0; i < 16; i++) ripples[i * 3 + 2] = 9
 
   const measure = () => {
     const vw = window.innerWidth
@@ -530,26 +445,25 @@ export function createCosmosField(canvas, { onReady } = {}) {
     anchors = nextAnchors
   }
 
-  let touch = null
   const onPointerMove = (e) => {
     if (e.pointerType !== 'mouse') return
-    const x = (e.clientX / width) * 2 - 1
-    const y = -(e.clientY / height * 2 - 1)
-    mouse.tx = x * aspect
-    mouse.ty = y
+    const t = (e.clientX / width) * 2 - 1
+    const r = -(e.clientY / height * 2 - 1)
+    mouse.x = t * aspect
+    mouse.y = r
     mouse.ts = 1
-    tilt.x += (x * 0.6 - tilt.x) * 0.2
-    tilt.y += (y * 0.6 - tilt.y) * 0.2
+    tilt.tx = t
+    tilt.ty = r
   }
   const onPointerLeave = () => {
     mouse.ts = 0
-    tilt.x = 0
-    tilt.y = 0
+    tilt.tx = 0
+    tilt.ty = 0
   }
   const spawnRipple = (clientX, clientY) => {
     let slot = -1
-    for (let i = 0; i < 8; i++) {
-      if (ripples[i * 3 + 2] >= 1.6) {
+    for (let i = 0; i < 16; i++) {
+      if (ripples[i * 3 + 2] >= 1.8) {
         slot = i
         break
       }
@@ -560,24 +474,36 @@ export function createCosmosField(canvas, { onReady } = {}) {
     ripples[slot * 3 + 2] = 0
   }
   const onPointerDown = (e) => {
-    if (e.pointerType === 'mouse') spawnRipple(e.clientX, e.clientY)
+    if (reduced || e.pointerType !== 'mouse') return
+    spawnRipple(e.clientX, e.clientY)
   }
   const onTouchStart = (e) => {
     const t = e.touches[0]
     if (!t || e.touches.length > 1) return
-    touch = { x0: t.clientX, y0: t.clientY, tx: tilt.x, ty: tilt.y }
-    spawnRipple(t.clientX, t.clientY)
+    touch.active = true
+    touch.x0 = t.clientX
+    touch.y0 = t.clientY
+    touch.axis = 0
+    tilt.spring = false
   }
   const onTouchMove = (e) => {
     const t = e.touches[0]
-    if (!touch || !t) return
-    tilt.x = Math.max(-1.2, Math.min(1.2, touch.tx + (t.clientX - touch.x0) / width * 2.2))
-    tilt.y = Math.max(-0.5, Math.min(0.5, touch.ty - (t.clientY - touch.y0) / height * 1.0))
+    if (!touch.active || !t || reduced) return
+    const dx = t.clientX - touch.x0
+    const dy = t.clientY - touch.y0
+    if (touch.axis === 0 && Math.hypot(dx, dy) > 10) {
+      touch.axis = Math.abs(dx) > 1.2 * Math.abs(dy) ? 1 : 2
+    }
+    if (touch.axis !== 1) return
+    tilt.tx = Math.max(-1.4, Math.min(1.4, dx / width * 2.6))
+    tilt.ty = Math.max(-0.5, Math.min(0.5, -dy / height * 1.2))
   }
   const onTouchEnd = () => {
-    touch = null
-    tilt.x = 0
-    tilt.y = 0
+    if (!touch.active) return
+    touch.active = false
+    tilt.tx = 0
+    tilt.ty = 0
+    tilt.spring = true
   }
   const onContextLost = (e) => {
     e.preventDefault()
@@ -600,7 +526,7 @@ export function createCosmosField(canvas, { onReady } = {}) {
   const start = performance.now()
   let last = start
   let time = 0
-  let prog = 0
+  let prog = -1
   let ready = false
   let running = true
   let raf = 0
@@ -612,50 +538,64 @@ export function createCosmosField(canvas, { onReady } = {}) {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
-    emaMs = emaMs * 0.95 + (now - (frame.prev || now)) * 0.05
-    frame.prev = now
     time += dt * (reduced ? 0.35 : 1)
-    const elapsed = (now - start) / 1000
+    const elapsed = dataReady ? (now - dataTime) / 1000 : 0
 
     const sy = window.scrollY
     const [a0, a1, a2] = anchors
     let target
     if (sy <= a1) target = (sy - a0) / Math.max(1, a1 - a0)
     else target = 1 + Math.min(1, (sy - a1) / Math.max(1, a2 - a1))
-    prog += (target - prog) * Math.min(1, dt * 3.2)
+    prog = prog < 0 ? target : prog + (target - prog) * Math.min(1, dt * (reduced ? 10 : 3.2))
 
     mouse.s += (mouse.ts - mouse.s) * Math.min(1, dt * 3)
-    mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 2.4)
-    mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 2.4)
-    if (!touch) {
-      tilt.x += (0 - tilt.x) * Math.min(1, dt * 1.6)
-      tilt.y += (0 - tilt.y) * Math.min(1, dt * 1.6)
-    }
-    for (let i = 0; i < 8; i++) ripples[i * 3 + 2] += dt
-
-    if (elapsed < 5.2) {
-      const ratio = Math.min(1, 0.25 + elapsed * 0.17)
-      drawCount = Math.floor(total * ratio)
+    if (tilt.spring) {
+      tilt.vx += ((tilt.tx - tilt.x) * 38 - 4.2 * tilt.vx) * dt
+      tilt.vy += ((tilt.ty - tilt.y) * 38 - 4.2 * tilt.vy) * dt
+      tilt.x += tilt.vx * dt
+      tilt.y += tilt.vy * dt
     } else {
-      drawCount = Math.min(drawLimit, total)
+      const rate = touch.active ? 7 : 1.8
+      tilt.x += (tilt.tx - tilt.x) * Math.min(1, dt * rate)
+      tilt.y += (tilt.ty - tilt.y) * Math.min(1, dt * rate)
     }
-    frames++
-    if (frames >= 90 && elapsed > 3) {
-      frames = 0
-      if (emaMs > 27 && drawLimit > total * 0.35) drawLimit = Math.floor(drawLimit * 0.82)
+    for (let i = 0; i < 16; i++) ripples[i * 3 + 2] += dt
+
+    if (dataReady) {
+      if (elapsed < 5) {
+        emaMs += (dt * 1000 - emaMs) * 0.1
+        if (elapsed > 0.75 && emaMs < 21) {
+          drawCount = Math.min(total, drawCount + Math.ceil(total * dt * 0.35))
+        }
+      } else {
+        emaMs += (dt * 1000 - emaMs) * 0.05
+        frames++
+        if (frames >= 90) {
+          frames = 0
+          if (emaMs > 26 && drawCount > 40000) drawCount = Math.round(drawCount * 0.78)
+        }
+      }
     }
 
-    const g1 = smoothstep01(prog)
-    const g2 = smoothstep01(prog - 1)
-    const offG = aspect < 0.9 ? [0.1, 0.3] : [0.34, 0.16]
+    let cam = 3.4
+    let core = 0
+    if (!reduced && elapsed < 4.6) {
+      core = 0.26 * smoothstep01((elapsed - 1.4) / 2.2) * (1 - smoothstep01((elapsed - 3.6) / 1))
+      cam = 4.1 + (3.4 - 4.1) * smoothstep01(elapsed / 4.6)
+    }
+
+    const c1 = Math.min(1, Math.max(0, prog))
+    const c2 = Math.min(1, Math.max(0, prog - 1))
+    const offG = aspect < 0.9 ? [0.12, 0.24] : [0.36, 0.18]
     const offR = [0, aspect < 0.9 ? -0.02 : 0.08]
-    const offP = aspect < 0.9 ? [0.12, 0.1] : [0.48, -0.06]
-    const offX = (offG[0] * (1 - g1) + offR[0] * g1) * (1 - g2) + offP[0] * g2
-    const offY = (offG[1] * (1 - g1) + offR[1] * g1) * (1 - g2) + offP[1] * g2
-    const tintG = [0.55, 0.32, 0.12]
-    const tintR = [0.12, 0.30, 0.18]
-    const tintP = [0.14, 0.32, 0.44]
-    const tint = [0, 1, 2].map((i) => (tintG[i] * (1 - g1) + tintR[i] * g1) * (1 - g2) + tintP[i] * g2)
+    const offP = aspect < 0.9 ? [0.16, 0.32] : [0.59, 0]
+    const offX = (offG[0] * (1 - c1) + offR[0] * c1) * (1 - c2) + offP[0] * c2
+    const offY = (offG[1] * (1 - c1) + offR[1] * c1) * (1 - c2) + offP[1] * c2
+    const tint = [
+      0.018 + 0.03 * c1 * (1 - c2),
+      0.03 + 0.008 * c1 * (1 - c2),
+      0.07 - 0.045 * c1 * (1 - c2)
+    ]
 
     gl.disable(gl.DEPTH_TEST)
     gl.disable(gl.BLEND)
@@ -664,40 +604,58 @@ export function createCosmosField(canvas, { onReady } = {}) {
     for (const a of attrs) if (a >= 0) gl.disableVertexAttribArray(a)
     gl.enableVertexAttribArray(bgAttr)
     gl.vertexAttribPointer(bgAttr, 2, gl.FLOAT, false, 0, 0)
+    gl.uniform1f(bgUniforms.uPass, 0)
     gl.uniform1f(bgUniforms.uAspect, aspect)
     gl.uniform3f(bgUniforms.uTint, tint[0], tint[1], tint[2])
-    gl.uniform2f(bgUniforms.uCenter, offX + 0.5, offY + 0.5)
+    gl.uniform2f(bgUniforms.uCenter, offX, offY)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE)
     gl.disableVertexAttribArray(bgAttr)
-    gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer)
-    attrs.forEach((a, i) => {
-      if (a < 0) return
-      gl.enableVertexAttribArray(a)
-      gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, 16 * i)
-    })
-    gl.uniform1f(uniforms.uTime, time)
-    gl.uniform1f(uniforms.uProg, prog)
-    gl.uniform1f(uniforms.uIntro, reduced ? 99 : elapsed)
-    gl.uniform1f(uniforms.uAspect, aspect)
-    gl.uniform1f(uniforms.uViewH, canvas.height)
-    gl.uniform1f(uniforms.uCam, 3.6)
-    gl.uniform1f(uniforms.uScale, scale)
-    gl.uniform2f(uniforms.uTilt, tilt.x, tilt.y)
-    gl.uniform3f(uniforms.uMouse, mouse.x, mouse.y, mouse.s)
-    gl.uniform3fv(uniforms.uRipple, ripples)
-    gl.uniform2f(uniforms.uOffG, offG[0], offG[1])
-    gl.uniform2f(uniforms.uOffR, offR[0], offR[1])
-    gl.uniform2f(uniforms.uOffP, offP[0], offP[1])
-    gl.uniform1f(uniforms.uGain, 0.78 * Math.sqrt(200000 / total) * (coarse ? 1.15 : 1))
-    gl.drawArrays(gl.POINTS, 0, Math.max(0, Math.min(drawCount, total)))
+    if (dataReady) {
+      gl.useProgram(program)
+      gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer)
+      attrs.forEach((a, i) => {
+        if (a < 0) return
+        gl.enableVertexAttribArray(a)
+        gl.vertexAttribPointer(a, 4, gl.FLOAT, false, STRIDE * 4, 16 * i)
+      })
+      gl.uniform1f(uniforms.uTime, time)
+      gl.uniform1f(uniforms.uProg, prog)
+      gl.uniform1f(uniforms.uIntro, reduced ? 99 : elapsed)
+      gl.uniform1f(uniforms.uAspect, aspect)
+      gl.uniform1f(uniforms.uViewH, canvas.height)
+      gl.uniform1f(uniforms.uCam, cam)
+      gl.uniform1f(uniforms.uScale, scale)
+      gl.uniform2f(uniforms.uTilt, tilt.x, tilt.y)
+      gl.uniform3f(uniforms.uMouse, mouse.x, mouse.y, mouse.s)
+      gl.uniform3fv(uniforms.uRipple, ripples)
+      gl.uniform2f(uniforms.uOffG, offG[0], offG[1])
+      gl.uniform2f(uniforms.uOffR, offR[0], offR[1])
+      gl.uniform2f(uniforms.uOffP, offP[0], offP[1])
+      gl.uniform1f(uniforms.uGain, 0.78 * Math.sqrt(220000 / Math.max(1, drawCount)) * (coarse ? 1.15 : 1))
+      gl.drawArrays(gl.POINTS, 0, Math.max(0, Math.min(drawCount, total)))
+      if (!ready) {
+        ready = true
+        if (onReady) onReady()
+      }
+    }
 
-    if (!ready && elapsed > 1.2) {
-      ready = true
-      if (onReady) onReady()
+    if (core > 0.002) {
+      for (const a of attrs) if (a >= 0) gl.disableVertexAttribArray(a)
+      gl.useProgram(bgProgram)
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer)
+      gl.enableVertexAttribArray(bgAttr)
+      gl.vertexAttribPointer(bgAttr, 2, gl.FLOAT, false, 0, 0)
+      gl.uniform1f(bgUniforms.uPass, 1)
+      gl.uniform1f(bgUniforms.uFlash, 0)
+      gl.uniform1f(bgUniforms.uShock, 0)
+      gl.uniform1f(bgUniforms.uShockA, 0)
+      gl.uniform1f(bgUniforms.uCore, core)
+      gl.uniform1f(bgUniforms.uStreak, 0)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.disableVertexAttribArray(bgAttr)
     }
   }
   raf = requestAnimationFrame(frame)
@@ -706,6 +664,8 @@ export function createCosmosField(canvas, { onReady } = {}) {
     destroy() {
       running = false
       cancelAnimationFrame(raf)
+      if (worker) worker.terminate()
+      worker = null
       window.removeEventListener('resize', measure)
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerdown', onPointerDown)

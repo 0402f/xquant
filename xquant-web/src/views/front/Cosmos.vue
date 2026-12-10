@@ -68,6 +68,7 @@ const canvasRef = ref(null)
 const loading = ref(true)
 let field = null
 let loaderTimer = 0
+let mountTimer = 0
 
 const entries = [
   { no: '01', name: '博客', to: '/blog' },
@@ -86,12 +87,15 @@ const onReady = () => {
 }
 
 onMounted(() => {
-  field = createCosmosField(canvasRef.value, { onReady })
-  if (!field) loading.value = false
-  else loaderTimer = window.setTimeout(() => { loading.value = false }, 5200)
+  mountTimer = window.setTimeout(() => {
+    field = createCosmosField(canvasRef.value, { onReady })
+    if (!field) loading.value = false
+    else loaderTimer = window.setTimeout(() => { loading.value = false }, 5200)
+  }, 40)
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(mountTimer)
   clearTimeout(loaderTimer)
   if (field) field.destroy()
   field = null
@@ -102,7 +106,7 @@ onBeforeUnmount(() => {
 .cosmos-page {
   position: relative;
   margin-top: -65px;
-  background: #030705;
+  background: #03050b;
   color: #e8e4d6;
   overflow: clip;
 }
@@ -148,7 +152,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: #030705;
+  background: #03050b;
 }
 
 .particle-track {
