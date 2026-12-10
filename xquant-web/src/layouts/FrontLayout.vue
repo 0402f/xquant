@@ -13,6 +13,7 @@
           <router-link to="/music" class="nav-link">音乐</router-link>
           <router-link to="/moments" class="nav-link">说说</router-link>
           <router-link to="/friends" class="nav-link">友链</router-link>
+          <router-link to="/cosmos" class="nav-link">星野</router-link>
         </nav>
         <div class="user-area">
           <el-tooltip :content="isDark ? '切换到浅色主题' : '切换到深色主题'" placement="bottom" :show-after="360" :disabled="!canHover">
@@ -93,7 +94,7 @@ const route = useRoute()
 const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
 // 深色报头元素：博客页取 .band，画廊页取 .memoir-bar，友链页取 .friends-bar，作品页取 .works-bar，音乐页取 .sound-bar
-const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar', works: '.works-bar', music: '.sound-bar' }[route.name] || null))
+const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar', works: '.works-bar', music: '.sound-bar', cosmos: '.cosmos-bar' }[route.name] || null))
 
 const bandBottom = ref(-1)
 const landingCovered = ref(false)
