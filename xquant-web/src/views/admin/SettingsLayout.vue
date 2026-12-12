@@ -66,7 +66,7 @@ const go = (tab) => {
   if (route.name !== tab.name) router.push(tab.path)
 }
 
-const previewHome = () => router.push('/')
+const previewHome = () => router.push('/home')
 </script>
 
 <style scoped>

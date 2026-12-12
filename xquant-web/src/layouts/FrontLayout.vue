@@ -6,14 +6,14 @@
           <BrandLogo />
         </router-link>
         <nav class="nav">
-          <router-link to="/" class="nav-link">首页</router-link>
+          <router-link to="/cosmos" class="nav-link" :class="{ 'is-active': route.name === 'cosmos' }">星野</router-link>
+          <router-link to="/home" class="nav-link" :class="{ 'is-active': isLanding }">首页</router-link>
           <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
           <router-link to="/works" class="nav-link">作品</router-link>
           <router-link to="/gallery" class="nav-link">画廊</router-link>
           <router-link to="/music" class="nav-link">音乐</router-link>
           <router-link to="/moments" class="nav-link">说说</router-link>
           <router-link to="/friends" class="nav-link">友链</router-link>
-          <router-link to="/cosmos" class="nav-link">星野</router-link>
         </nav>
         <div class="user-area">
           <el-tooltip :content="isDark ? '切换到浅色主题' : '切换到深色主题'" placement="bottom" :show-after="360" :disabled="!canHover">
