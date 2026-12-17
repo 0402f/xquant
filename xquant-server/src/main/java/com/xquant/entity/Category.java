@@ -19,6 +19,9 @@ public class Category {
 
     private String name;
 
+    /** 分类图标地址（可空） */
+    private String iconUrl;
+
     private Integer sort;
 
     @TableLogic

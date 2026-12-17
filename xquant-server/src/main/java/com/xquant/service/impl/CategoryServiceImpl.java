@@ -32,6 +32,7 @@ public class CategoryServiceImpl implements CategoryService {
         checkNameUnique(dto.name(), null);
         Category category = new Category();
         category.setName(dto.name());
+        category.setIconUrl(checkIconUrl(dto.iconUrl()));
         category.setSort(dto.sort() == null ? 0 : dto.sort());
         categoryMapper.insert(category);
     }
@@ -44,6 +45,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
         checkNameUnique(dto.name(), id);
         category.setName(dto.name());
+        category.setIconUrl(checkIconUrl(dto.iconUrl()));
         category.setSort(dto.sort() == null ? 0 : dto.sort());
         categoryMapper.updateById(category);
     }
@@ -68,5 +70,13 @@ public class CategoryServiceImpl implements CategoryService {
         if (count != null && count > 0) {
             throw new BizException(400, "分类名称已存在");
         }
+    }
+
+    private String checkIconUrl(String value) {
+        String url = value == null ? "" : value.trim();
+        if (!url.isEmpty() && !(url.startsWith("http://") || url.startsWith("https://"))) {
+            throw new BizException(400, "图标地址必须以 http(s):// 开头");
+        }
+        return url;
     }
 }

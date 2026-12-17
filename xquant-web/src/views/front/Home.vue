@@ -121,6 +121,9 @@
             <li v-for="cat in categories" :key="cat.id" tabindex="0" role="button"
               :class="{ active: query.categoryId === cat.id }" @click="selectCategory(cat.id)"
               @keydown.enter="selectCategory(cat.id)">
+              <span v-if="cat.iconUrl && !cat._iconErr" class="cat-icon">
+                <img :src="cat.iconUrl" :alt="cat.name" loading="lazy" @error="cat._iconErr = true" />
+              </span>
               {{ cat.name }}
             </li>
           </ul>
@@ -1678,11 +1681,39 @@ button.cal-day:hover {
 
 .cat-list li {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
   padding: 9px 0 9px 16px;
   font-size: 14px;
   color: var(--xq-ink-muted);
   cursor: pointer;
   transition: color 0.15s;
+}
+
+.cat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--xq-line);
+  background: var(--xq-paper);
+  overflow: hidden;
+  flex-shrink: 0;
+  transition: border-color 0.15s;
+}
+
+.cat-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cat-list li:hover .cat-icon,
+.cat-list li.active .cat-icon {
+  border-color: var(--xq-primary);
 }
 
 .cat-list li:hover {
@@ -1798,6 +1829,16 @@ button.cal-day:hover {
     padding: 4px 12px;
     border: 1px solid var(--xq-line-strong);
     border-radius: 999px;
+    gap: 6px;
+  }
+
+  .cat-list li:has(.cat-icon) {
+    padding-left: 5px;
+  }
+
+  .cat-icon {
+    width: 20px;
+    height: 20px;
   }
 
   .cat-list li.active {
