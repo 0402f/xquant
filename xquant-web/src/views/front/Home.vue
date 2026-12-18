@@ -497,6 +497,21 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* ---------- 页面底：环境光晕，给玻璃材质提供可折射的色彩 ---------- */
+.home {
+  position: relative;
+  isolation: isolate;
+}
+
+.home::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--xq-ambient);
+  pointer-events: none;
+}
+
 /* ---------- 报头：深色期刊封面（博客专属，与首页 Hero 区分） ---------- */
 .band {
   position: relative;
@@ -551,10 +566,13 @@ onBeforeUnmount(() => {
 /* 左：轮播 */
 .blog-carousel {
   min-width: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--xq-cover-line);
-  background: var(--xq-cover-card);
+  border: 1px solid var(--xq-glass-border);
+  background: var(--xq-glass-bg);
+  box-shadow: var(--xq-glass-shadow);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
 }
 
 .blog-carousel :deep(.el-carousel__container) {
@@ -729,14 +747,31 @@ a.slide:hover .slide-cta {
 
 /* 右：山脊笔耕历（台历） */
 .band-calendar {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 18px 18px 12px;
-  border: 1px solid var(--xq-cover-line);
-  border-radius: 12px;
-  background: var(--xq-cover-card);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 14px;
+  background: var(--xq-glass-bg-strong);
+  box-shadow: var(--xq-glass-shadow);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
   perspective: 760px;
+}
+
+/* 左上斜向高光，模拟玻璃边缘反光 */
+.band-calendar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--xq-glass-sheen), transparent 42%);
+  opacity: 0.55;
+  pointer-events: none;
 }
 
 .cal-head {
@@ -1142,15 +1177,18 @@ button.cal-day:hover {
 .search-input :deep(.el-input__wrapper) {
   height: 36px;
   padding: 2px 12px;
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-line-strong);
-  border-radius: 6px;
-  box-shadow: none;
+  background: var(--xq-glass-bg);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(14, 22, 17, 0.06);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .search-input :deep(.el-input__wrapper.is-focus) {
   border-color: var(--xq-primary);
-  box-shadow: 0 0 0 1px rgba(20, 83, 45, 0.18);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--xq-primary) 16%, transparent);
 }
 
 .search-input :deep(.el-input__inner) {
@@ -1166,6 +1204,8 @@ button.cal-day:hover {
   height: 36px;
   padding: 0 18px;
   letter-spacing: 0.12em;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--xq-primary) 70%, transparent);
 }
 
 /* ---------- 正文区 ---------- */
@@ -1182,7 +1222,7 @@ button.cal-day:hover {
   min-width: 0;
 }
 
-/* 目次栏：滚动时吸顶；轻微负边距让背景与索引行的悬停卡片同宽 */
+/* 目次栏：滚动时吸顶，玻璃条带 */
 .column-head {
   position: sticky;
   top: 65px;
@@ -1192,17 +1232,19 @@ button.cal-day:hover {
   justify-content: space-between;
   gap: 14px 20px;
   flex-wrap: wrap;
-  margin: 0 -14px 4px;
+  margin: 0 -14px 14px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--xq-line-strong);
-  transition: background 0.25s, box-shadow 0.25s, border-color 0.25s;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: background 0.25s, box-shadow 0.25s, border-color 0.25s, backdrop-filter 0.25s;
 }
 
 .column-head.is-stuck {
-  background: color-mix(in srgb, var(--xq-paper) 90%, transparent);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 16px 28px -24px rgba(14, 22, 17, 0.55);
-  border-bottom-color: var(--xq-line);
+  background: var(--xq-glass-bg-strong);
+  border-color: var(--xq-glass-border);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
+  box-shadow: var(--xq-glass-shadow);
 }
 
 /* 筛选/翻页请求中的细扫线 */
@@ -1293,9 +1335,20 @@ button.cal-day:hover {
   border-radius: 12px;
   overflow: hidden;
   background: #2c333e;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   cursor: pointer;
-  transition: box-shadow 0.3s ease, transform 0.3s ease, opacity 0.22s ease;
+  box-shadow: 0 14px 34px -24px rgba(0, 0, 0, 0.6);
+  transition: box-shadow 0.3s ease, transform 0.3s ease, opacity 0.22s ease, border-color 0.3s ease;
+}
+
+/* 玻璃斜向高光：与侧栏、笔耕历共用同一套反光 */
+.index-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 34%);
+  pointer-events: none;
 }
 
 .index-list:hover .index-row:not(:hover) {
@@ -1303,7 +1356,8 @@ button.cal-day:hover {
 }
 
 .index-row:hover {
-  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.65);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 22px 48px -22px rgba(0, 0, 0, 0.72);
   transform: translateY(-1px);
 }
 
@@ -1468,10 +1522,21 @@ button.cal-day:hover {
   padding: 26px 0 0;
 }
 
+.pagination-wrap :deep(.el-pagination.is-background) {
+  padding: 8px 14px;
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 999px;
+  background: var(--xq-glass-bg);
+  box-shadow: var(--xq-glass-shadow);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
+}
+
 .pagination-wrap :deep(.el-pagination.is-background .el-pager li) {
   background: transparent;
   color: var(--xq-ink-muted);
   font-weight: 500;
+  border-radius: 8px;
 }
 
 .pagination-wrap :deep(.el-pagination.is-background .el-pager li:hover) {
@@ -1481,12 +1546,14 @@ button.cal-day:hover {
 .pagination-wrap :deep(.el-pagination.is-background .el-pager li.is-active) {
   background: var(--xq-primary);
   color: #fffdf7;
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--xq-primary) 80%, transparent);
 }
 
 .pagination-wrap :deep(.el-pagination.is-background .btn-prev),
 .pagination-wrap :deep(.el-pagination.is-background .btn-next) {
   background: transparent;
   color: var(--xq-ink-muted);
+  border-radius: 8px;
 }
 
 .loading-wrap,
@@ -1495,12 +1562,18 @@ button.cal-day:hover {
 }
 
 .empty-state {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   padding: 56px 0 48px;
   text-align: center;
+  border: 1px dashed var(--xq-line-strong);
+  border-radius: 14px;
+  background: var(--xq-glass-bg);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
 }
 
 .empty-ridge {
@@ -1550,7 +1623,7 @@ button.cal-day:hover {
   animation: xq-rise 0.5s 0.34s ease-out both;
 }
 
-/* 回顶 */
+/* 回顶：玻璃圆钮 */
 .to-top {
   position: fixed;
   right: 28px;
@@ -1562,13 +1635,15 @@ button.cal-day:hover {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--xq-line-strong);
+  border: 1px solid var(--xq-glass-border);
   border-radius: 50%;
-  background: var(--xq-sheet);
+  background: var(--xq-glass-bg-strong);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
   color: var(--xq-primary);
   cursor: pointer;
-  box-shadow: 0 16px 32px -20px rgba(14, 22, 17, 0.55);
-  transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s;
+  box-shadow: var(--xq-glass-shadow);
+  transition: background 0.2s, color 0.2s, transform 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 .to-top svg {
@@ -1641,13 +1716,36 @@ button.cal-day:hover {
 }
 
 .rail-block {
-  padding: 4px 0;
+  position: relative;
+  isolation: isolate;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 14px;
+  background: var(--xq-glass-bg);
+  box-shadow: var(--xq-glass-shadow);
+  backdrop-filter: var(--xq-glass-blur);
+  -webkit-backdrop-filter: var(--xq-glass-blur);
+  transition: box-shadow 0.3s ease;
+}
+
+.rail-block:hover {
+  box-shadow: var(--xq-glass-shadow-hover);
 }
 
 .rail-block + .rail-block {
-  margin-top: 28px;
-  padding-top: 26px;
-  border-top: 1px solid var(--xq-line);
+  margin-top: 14px;
+}
+
+/* 侧栏块顶部反光 */
+.rail-block::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(160deg, var(--xq-glass-sheen), transparent 38%);
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .rail-ridge {
@@ -1813,6 +1911,18 @@ button.cal-day:hover {
     display: contents;
   }
 
+  .rail-block + .rail-block {
+    margin-top: 0;
+  }
+
+  .rail-block {
+    padding: 14px 14px 12px;
+  }
+
+  .rail-block::before {
+    opacity: 0.3;
+  }
+
   .rail-block:nth-child(1) {
     order: 0;
   }
@@ -1870,9 +1980,10 @@ button.cal-day:hover {
 
   .column-head.is-stuck {
     background: transparent;
+    border-color: transparent;
     backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     box-shadow: none;
-    border-bottom-color: var(--xq-line-strong);
   }
 
   .to-top {
