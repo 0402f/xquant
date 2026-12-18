@@ -16,4 +16,8 @@ public class ArticleDetailVO {
     private Article article;
 
     private List<Tag> tags;
+
+    private Article prev;
+
+    private Article next;
 }

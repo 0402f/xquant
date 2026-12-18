@@ -60,7 +60,23 @@ public class ArticleServiceImpl implements ArticleService {
                 .eq(Article::getId, id)
                 .setSql("view_count = view_count + 1"));
         article.setViewCount(article.getViewCount() == null ? 1 : article.getViewCount() + 1);
-        return new ArticleDetailVO(article, listTags(id));
+        LocalDateTime anchor = article.getPublishedAt() != null ? article.getPublishedAt() : article.getCreatedAt();
+        Article prev = neighbor(id, anchor, true);
+        Article next = neighbor(id, anchor, false);
+        return new ArticleDetailVO(article, listTags(id), prev, next);
+    }
+
+    private Article neighbor(Long id, LocalDateTime anchor, boolean newer) {
+        LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<>();
+        wrapper.select(Article.class, field -> !"content".equals(field.getProperty()));
+        wrapper.eq(Article::getStatus, 1);
+        wrapper.apply(newer
+                ? "(COALESCE(published_at, created_at), id) > ({0}, {1})"
+                : "(COALESCE(published_at, created_at), id) < ({0}, {1})", anchor, id);
+        wrapper.last(newer
+                ? "ORDER BY COALESCE(published_at, created_at) ASC, id ASC LIMIT 1"
+                : "ORDER BY COALESCE(published_at, created_at) DESC, id DESC LIMIT 1");
+        return articleMapper.selectOne(wrapper);
     }
 
     @Override
