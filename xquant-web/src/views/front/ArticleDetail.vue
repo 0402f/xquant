@@ -1,50 +1,59 @@
 <template>
   <div class="detail-page">
-    <header class="hero" :class="{ 'hero-plain': !article?.coverUrl }">
-      <img v-if="article?.coverUrl" class="hero-img" :src="article.coverUrl" alt="" />
-      <span class="hero-shade" aria-hidden="true"></span>
-      <div class="hero-inner">
-        <div class="hero-top">
+    <section class="cover-band">
+      <svg class="band-ridge" viewBox="0 0 560 150" aria-hidden="true">
+        <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" pathLength="100"
+          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div class="cover-inner xq-container">
+        <div class="cover-top">
           <button type="button" class="back-btn" @click="$router.push('/blog')">← 返回博客</button>
+          <span v-if="article" class="cover-kicker">RIDGE · 文章 · {{ formatDate(article.publishedAt || article.createdAt) }}</span>
         </div>
-        <div v-if="loading" class="hero-loading">
-          <span class="hero-skel-line w-40"></span>
-          <span class="hero-skel-line w-80"></span>
-          <span class="hero-skel-line w-60"></span>
-        </div>
-        <div v-else-if="article" class="hero-content">
-          <div class="hero-cats">
-            <span v-if="categoryName" class="hero-cat">
-              <img v-if="categoryIcon && !iconBroken" class="hero-cat-icon" :src="categoryIcon" alt=""
-                @error="iconBroken = true" />
-              {{ categoryName }}
-            </span>
-            <span v-if="article.isTop === 1" class="pin">置顶</span>
+
+        <div v-if="loading" class="cover-frame is-plain">
+          <div class="cover-skel">
+            <span class="skel-line w-30"></span>
+            <span class="skel-line w-70 tall"></span>
+            <span class="skel-line w-50"></span>
           </div>
-          <h1 class="hero-title">{{ article.title }}</h1>
-          <div class="hero-meta">
-            <span class="hero-stat"><i class="stat-ico ico-view"><el-icon><View /></el-icon></i>{{ article.viewCount }}</span>
-            <span class="hero-stat">
-              <i class="stat-ico ico-clock"><el-icon><Clock /></el-icon></i>约 {{ readMinutes }} 分钟 · {{ wordCount }} 字
-            </span>
-            <span class="hero-stat">
-              <i class="stat-ico ico-chat"><el-icon><ChatDotRound /></el-icon></i>{{ commentCount }}
-            </span>
-            <span class="hero-stat">
-              <i class="stat-ico ico-date"><el-icon><Calendar /></el-icon></i>{{ formatDate(article.publishedAt || article.createdAt) }}
-            </span>
+        </div>
+        <div v-else-if="article" class="cover-frame" :class="{ 'is-plain': !article.coverUrl }">
+          <img v-if="article.coverUrl" class="cover-img" :src="article.coverUrl" alt="" />
+          <span class="cover-shade" aria-hidden="true"></span>
+          <div class="cover-caption">
+            <div class="cover-cats">
+              <span v-if="categoryName" class="cat-pill">
+                <img v-if="categoryIcon && !iconBroken" class="cat-pill-icon" :src="categoryIcon" alt=""
+                  @error="iconBroken = true" />
+                {{ categoryName }}
+              </span>
+              <span v-if="article.isTop === 1" class="pin">置顶</span>
+            </div>
+            <h1 class="cover-title">{{ article.title }}</h1>
+            <div class="cover-meta">
+              <span class="meta-pill">
+                <i class="stat-ico ico-view"><el-icon><View /></el-icon></i>{{ article.viewCount }} 阅读
+              </span>
+              <span class="meta-pill">
+                <i class="stat-ico ico-clock"><el-icon><Clock /></el-icon></i>约 {{ readMinutes }} 分钟 · {{ wordCount }} 字
+              </span>
+              <span class="meta-pill">
+                <i class="stat-ico ico-chat"><el-icon><ChatDotRound /></el-icon></i>{{ commentCount }} 评论
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </header>
+    </section>
 
     <div class="detail-wrap" :class="{ 'has-toc': toc.length }">
       <div class="article-col">
-        <div v-if="loading" class="sheet">
+        <div v-if="loading" class="glass-panel">
           <el-skeleton :rows="8" animated />
         </div>
         <template v-else-if="article">
-          <article class="sheet article-paper">
+          <article class="glass-panel article-paper">
             <blockquote v-if="article.summary" class="article-summary">
               <span class="summary-label">文章摘要</span>
               <p>{{ article.summary }}</p>
@@ -91,7 +100,7 @@
             <span v-else class="nav-card is-empty"></span>
           </nav>
 
-          <section class="comments-section">
+          <section class="glass-panel comments-section">
             <div class="comments-head">
               <h3 class="comments-title">评论</h3>
               <span class="comments-count">{{ commentCount }}</span>
@@ -127,7 +136,7 @@
             </div>
           </section>
 
-          <section class="author-card">
+          <section class="glass-panel author-card">
             <img v-if="author.avatarUrl && !avatarBroken" class="author-avatar" :src="author.avatarUrl"
               :alt="author.name" @error="avatarBroken = true" />
             <span v-else class="author-avatar author-avatar-fallback">{{ author.name?.[0] || 'R' }}</span>
@@ -140,7 +149,7 @@
             </div>
           </section>
         </template>
-        <div v-else class="sheet not-found">
+        <div v-else class="glass-panel not-found">
           <svg class="nf-ridge" viewBox="0 0 120 34" aria-hidden="true">
             <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
               stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
@@ -151,8 +160,8 @@
       </div>
 
       <aside v-if="!loading && article && toc.length" class="toc-aside">
-        <div class="toc-card">
-          <div class="toc-head">目录</div>
+        <div class="rail-card toc-card">
+          <div class="rail-head">目录</div>
           <nav class="toc-nav">
             <button v-for="h in toc" :key="h.id" type="button" class="toc-link"
               :class="{ active: activeTocId === h.id }"
@@ -216,7 +225,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Calendar, ChatDotRound, Clock, View } from '@element-plus/icons-vue'
+import { ChatDotRound, Clock, View } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import {
   addCommentApi,
@@ -393,7 +402,7 @@ onBeforeUnmount(() => {
 .detail-page {
   position: relative;
   isolation: isolate;
-  padding-bottom: 64px;
+  padding-bottom: 72px;
 }
 
 /* 环境光晕：与博客首页共用一套玻璃折射底 */
@@ -406,95 +415,123 @@ onBeforeUnmount(() => {
   pointer-events: none;
 }
 
-/* ---------- 头图：整幅封面 + 标题与元信息叠印 ---------- */
-.hero {
+/* ---------- 报头：与博客 .band 同源的纸面/墨面底纹 ---------- */
+.cover-band {
   position: relative;
   overflow: hidden;
-  min-height: clamp(340px, 40vw, 480px);
-  display: flex;
-  align-items: flex-end;
-  background: #0b1410;
-  color: #fffdf7;
-}
-
-.hero-plain {
-  background: var(--xq-cover-scene);
-  color: var(--xq-cover-ink);
-}
-
-.hero-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.02);
-}
-
-.hero-shade {
-  position: absolute;
-  inset: 0;
+  /* 上提 65px 让报头底延伸到粘性导航下方，配合透明导航融合 */
+  margin-top: -65px;
+  padding-top: 65px;
+  color: var(--xq-cover-ink-soft);
   background:
-    linear-gradient(180deg, rgba(8, 14, 10, 0.42) 0%, rgba(8, 14, 10, 0.18) 34%, rgba(8, 14, 10, 0.72) 100%),
-    radial-gradient(900px 360px at 50% 110%, rgba(8, 14, 10, 0.55), transparent 70%);
+    radial-gradient(1100px 520px at 84% -12%, var(--xq-cover-glow-green), transparent 62%),
+    radial-gradient(900px 420px at -10% 110%, var(--xq-cover-glow-amber), transparent 60%),
+    var(--xq-cover-bg);
+  border-bottom: 1px solid var(--xq-cover-line);
 }
 
-.hero-inner {
-  position: relative;
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 22px 24px 44px;
-}
-
-.hero-top {
+.band-ridge {
   position: absolute;
-  top: 22px;
-  left: 24px;
-  right: 24px;
+  right: -40px;
+  bottom: -12px;
+  width: 560px;
+  color: var(--xq-cover-ridge);
+  pointer-events: none;
+}
+
+.band-ridge path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ridge-draw 1.8s 0.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes ridge-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.cover-inner {
+  position: relative;
+  z-index: 1;
+  padding-top: 22px;
+  padding-bottom: 34px;
+}
+
+.cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
 }
 
 .back-btn {
   padding: 6px 14px 6px 10px;
-  border: 1px solid rgba(255, 253, 247, 0.28);
+  border: 1px solid var(--xq-cover-line-strong);
   border-radius: 999px;
-  background: rgba(10, 18, 13, 0.32);
-  color: rgba(255, 253, 247, 0.9);
+  background: var(--xq-cover-card);
+  color: var(--xq-cover-ink-soft);
   font: inherit;
   font-size: 13px;
   letter-spacing: 0.06em;
   cursor: pointer;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
 }
 
 .back-btn:hover {
-  border-color: rgba(255, 253, 247, 0.6);
-  background: rgba(10, 18, 13, 0.48);
-  color: #fffdf7;
-}
-
-.hero-plain .back-btn {
-  border-color: var(--xq-cover-line-strong);
-  background: var(--xq-cover-card);
-  color: var(--xq-cover-ink-soft);
-}
-
-.hero-plain .back-btn:hover {
   color: var(--xq-cover-ink);
+  border-color: var(--xq-cover-accent-soft);
+}
+
+.cover-kicker {
+  font-family: var(--xq-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--xq-cover-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 封面画框：玻璃描边包裹大图，底部压字 */
+.cover-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(300px, 34vw, 430px);
+  display: flex;
+  align-items: flex-end;
+  border-radius: 18px;
+  border: 1px solid var(--xq-glass-border);
+  background: #0d1611;
+  box-shadow: 0 30px 60px -34px rgba(14, 22, 17, 0.6), 0 4px 14px -6px rgba(14, 22, 17, 0.18);
+  animation: cover-rise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.cover-frame.is-plain {
+  background: var(--xq-cover-card);
   border-color: var(--xq-cover-line-strong);
+  box-shadow: var(--xq-glass-shadow);
 }
 
-.hero-content {
-  max-width: 860px;
-  margin: 0 auto;
-  text-align: center;
-  padding-top: 46px;
-  animation: hero-rise 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+/* 玻璃斜向高光 */
+.cover-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 30%);
+  pointer-events: none;
 }
 
-@keyframes hero-rise {
+.cover-frame:hover .cover-img {
+  transform: scale(1.03);
+}
+
+@keyframes cover-rise {
   from {
     opacity: 0;
     transform: translateY(14px);
@@ -506,132 +543,176 @@ onBeforeUnmount(() => {
   }
 }
 
-.hero-cats {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 14px;
+.cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-.hero-cat {
+.cover-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(8, 14, 10, 0.08) 30%, rgba(8, 14, 10, 0.78) 100%),
+    radial-gradient(720px 320px at 50% 112%, rgba(8, 14, 10, 0.55), transparent 72%);
+}
+
+.is-plain .cover-shade {
+  display: none;
+}
+
+.cover-caption {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  padding: 40px 44px 34px;
+  color: #fffdf7;
+}
+
+.is-plain .cover-caption {
+  color: var(--xq-cover-ink);
+  padding: 46px 44px;
+}
+
+.cover-cats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cat-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px 4px 6px;
-  border: 1px solid rgba(255, 253, 247, 0.26);
+  padding: 4px 12px 4px 5px;
+  border: 1px solid rgba(255, 253, 247, 0.28);
   border-radius: 999px;
-  background: rgba(10, 18, 13, 0.3);
+  background: rgba(10, 18, 13, 0.36);
   font-size: 12.5px;
   letter-spacing: 0.06em;
   color: rgba(255, 253, 247, 0.94);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-.hero-cat-icon {
+.cat-pill-icon {
   width: 20px;
   height: 20px;
   border-radius: 50%;
   object-fit: cover;
-  background: rgba(255, 253, 247, 0.9);
+  background: rgba(255, 253, 247, 0.92);
 }
 
-.hero-plain .hero-cat {
+.is-plain .cat-pill {
   border-color: var(--xq-cover-line-strong);
   background: var(--xq-cover-card);
   color: var(--xq-cover-ink-soft);
 }
 
 .pin {
-  padding: 3px 9px;
-  border: 1px solid var(--xq-cover-accent, #d9a05b);
+  padding: 4px 10px;
+  border: 1px solid var(--xq-cover-accent-soft);
   border-radius: 999px;
+  background: rgba(169, 72, 10, 0.24);
   font-size: 11.5px;
   letter-spacing: 0.12em;
-  color: #f0c48a;
-  background: rgba(169, 72, 10, 0.28);
+  color: #f3cc98;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-.hero-title {
-  margin: 0 0 20px;
+.is-plain .pin {
+  color: var(--xq-cover-accent);
+  background: var(--xq-cover-card);
+}
+
+.cover-title {
+  margin: 0 0 18px;
   font-family: var(--xq-serif);
-  font-size: clamp(28px, 4vw, 44px);
+  font-size: clamp(26px, 3.4vw, 40px);
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.26;
   letter-spacing: 0.02em;
   color: inherit;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
-.hero-plain .hero-title {
+.is-plain .cover-title {
   text-shadow: none;
 }
 
-.hero-meta {
+.cover-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 8px 22px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 12.5px;
   letter-spacing: 0.03em;
-  color: rgba(255, 253, 247, 0.84);
   font-variant-numeric: tabular-nums;
 }
 
-.hero-plain .hero-meta {
-  color: var(--xq-cover-ink-muted);
-}
-
-.hero-stat {
+.meta-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid rgba(255, 253, 247, 0.18);
+  border-radius: 999px;
+  background: rgba(10, 18, 13, 0.34);
+  color: rgba(255, 253, 247, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   white-space: nowrap;
+}
+
+.is-plain .meta-pill {
+  border-color: var(--xq-cover-line);
+  background: var(--xq-cover-card);
+  color: var(--xq-cover-ink-soft);
 }
 
 .stat-ico {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 11px;
   color: #fffdf7;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
 .ico-view { background: #c0503f; }
 .ico-clock { background: #6b4fb3; }
 .ico-chat { background: #3f7f5a; }
-.ico-date { background: #3f6ea8; }
 
-.hero-plain .stat-ico {
-  color: #fffdf7;
-}
-
-/* 加载态骨架 */
-.hero-loading {
+/* 加载骨架 */
+.cover-skel {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  justify-content: center;
   gap: 14px;
-  padding: 70px 0 30px;
+  padding: 0 44px;
 }
 
-.hero-skel-line {
-  height: 18px;
+.skel-line {
+  height: 16px;
   border-radius: 6px;
-  background: rgba(255, 253, 247, 0.18);
+  background: var(--xq-line);
   animation: skel-pulse 1.4s ease-in-out infinite;
 }
 
-.hero-skel-line.w-40 { width: 40%; }
-.hero-skel-line.w-60 { width: 60%; height: 14px; }
-.hero-skel-line.w-80 { width: 78%; height: 34px; }
+.skel-line.w-30 { width: 26%; }
+.skel-line.w-50 { width: 46%; height: 13px; }
+.skel-line.w-70 { width: 62%; height: 34px; }
 
 @keyframes skel-pulse {
   50% { opacity: 0.45; }
@@ -645,10 +726,8 @@ onBeforeUnmount(() => {
   gap: 0 24px;
   align-items: start;
   max-width: 1240px;
-  margin: -30px auto 0;
+  margin: 26px auto 0;
   padding: 0 20px;
-  position: relative;
-  z-index: 1;
 }
 
 .detail-wrap.has-toc {
@@ -660,9 +739,13 @@ onBeforeUnmount(() => {
 .article-col {
   grid-area: article;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.sheet {
+/* 玻璃面板：正文、评论、作者卡、空状态共用 */
+.glass-panel {
   position: relative;
   isolation: isolate;
   background: var(--xq-glass-bg-strong);
@@ -674,21 +757,20 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: var(--xq-glass-blur);
 }
 
-/* 顶部斜向高光，与博客卡片同源的玻璃反光 */
-.sheet::before {
+.glass-panel::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(160deg, var(--xq-glass-sheen), transparent 36%);
+  background: linear-gradient(160deg, var(--xq-glass-sheen), transparent 38%);
   opacity: 0.45;
   pointer-events: none;
 }
 
 .article-paper {
-  padding: 40px 52px 40px;
-  animation: xq-rise 0.45s ease-out both;
+  padding: 40px 52px;
+  animation: xq-rise 0.45s 0.08s ease-out both;
 }
 
 @keyframes xq-rise {
@@ -704,9 +786,10 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cover-frame,
   .article-paper,
-  .hero-content,
-  .hero-skel-line {
+  .skel-line,
+  .band-ridge path {
     animation: none;
   }
 }
@@ -811,7 +894,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  margin-top: 20px;
 }
 
 .nav-card {
@@ -891,16 +973,7 @@ onBeforeUnmount(() => {
 
 /* ---------- 评论 ---------- */
 .comments-section {
-  position: relative;
-  isolation: isolate;
-  margin-top: 20px;
-  padding: 24px 44px 28px;
-  border: 1px solid var(--xq-glass-border);
-  border-radius: 16px;
-  background: var(--xq-glass-bg);
-  box-shadow: var(--xq-glass-shadow);
-  backdrop-filter: var(--xq-glass-blur);
-  -webkit-backdrop-filter: var(--xq-glass-blur);
+  padding: 26px 44px 28px;
 }
 
 .comments-head {
@@ -939,7 +1012,7 @@ onBeforeUnmount(() => {
 }
 
 .comment-form :deep(.el-textarea__inner) {
-  background: var(--xq-glass-bg);
+  background: var(--xq-sheet);
   border: 1px solid var(--xq-glass-border);
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(14, 22, 17, 0.06);
@@ -998,31 +1071,11 @@ onBeforeUnmount(() => {
 
 /* ---------- 底部作者卡 ---------- */
 .author-card {
-  position: relative;
-  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 22px;
-  margin-top: 20px;
   padding: 26px 36px;
-  border: 1px solid var(--xq-glass-border);
-  border-radius: 16px;
-  background: var(--xq-glass-bg);
-  box-shadow: var(--xq-glass-shadow);
-  backdrop-filter: var(--xq-glass-blur);
-  -webkit-backdrop-filter: var(--xq-glass-blur);
   overflow: hidden;
-}
-
-.author-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(160deg, var(--xq-glass-sheen), transparent 40%);
-  opacity: 0.36;
-  pointer-events: none;
 }
 
 .author-avatar {
@@ -1244,29 +1297,10 @@ onBeforeUnmount(() => {
 }
 
 .toc-card {
-  position: relative;
-  isolation: isolate;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 120px);
   padding: 14px 10px 10px;
-  background: var(--xq-glass-bg);
-  border: 1px solid var(--xq-glass-border);
-  border-radius: 14px;
-  box-shadow: var(--xq-glass-shadow);
-  backdrop-filter: var(--xq-glass-blur);
-  -webkit-backdrop-filter: var(--xq-glass-blur);
-}
-
-.toc-head {
-  flex: none;
-  padding: 0 8px 10px;
-  margin-bottom: 6px;
-  border-bottom: 1px dashed var(--xq-line);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--xq-ink-muted);
 }
 
 .toc-nav {
@@ -1400,37 +1434,34 @@ html.xq-dark .toc-link.active {
     padding-bottom: 48px;
   }
 
-  .hero {
-    min-height: 300px;
+  .cover-inner {
+    padding-top: 16px;
+    padding-bottom: 26px;
   }
 
-  .hero-inner {
-    padding: 18px 16px 38px;
+  .cover-frame {
+    min-height: 240px;
+    border-radius: 14px;
   }
 
-  .hero-top {
-    top: 18px;
-    left: 16px;
-    right: 16px;
+  .cover-caption,
+  .is-plain .cover-caption {
+    padding: 28px 22px 24px;
   }
 
-  .hero-content {
-    padding-top: 40px;
-  }
-
-  .hero-meta {
-    gap: 8px 14px;
-    font-size: 12px;
+  .cover-skel {
+    padding: 0 22px;
   }
 
   .detail-wrap {
+    margin-top: 18px;
     padding: 0 16px;
-    margin-top: -24px;
     gap: 0;
   }
 
-  .article-paper {
-    padding: 26px 22px 26px;
+  .glass-panel {
+    padding: 26px 22px;
+    border-radius: 14px;
   }
 
   .comments-section {
@@ -1445,10 +1476,6 @@ html.xq-dark .toc-link.active {
   .author-avatar {
     width: 58px;
     height: 58px;
-  }
-
-  .sheet {
-    padding: 24px 20px;
   }
 
   .article-nav {
