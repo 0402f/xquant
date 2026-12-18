@@ -196,26 +196,37 @@
             </div>
           </div>
           <div v-else class="index-list" :key="`list-${listToken}`">
-            <article v-for="(item, idx) in articles" :key="item.id" class="index-row" tabindex="0" role="link"
+            <article v-for="(item, idx) in articles" :key="item.id" class="index-row"
+              :class="idx % 2 ? 'is-flip' : ''" tabindex="0" role="link"
               :style="{ '--d': idx }" @click="goDetail(item)" @keydown.enter="goDetail(item)">
-              <span class="index-no">{{ rowNo(idx) }}</span>
+              <span v-if="item.isTop === 1" class="card-pin">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="currentColor" />
+                </svg>置顶
+              </span>
+              <template v-if="item.coverUrl">
+                <div class="card-backdrop" aria-hidden="true">
+                  <img :src="item.coverUrl" alt="" loading="lazy" />
+                </div>
+                <div class="card-cover">
+                  <img :src="item.coverUrl" alt="" loading="lazy" />
+                </div>
+              </template>
               <div class="index-body">
-                <h2 class="index-title">
-                  <span v-if="item.isTop === 1" class="pin">置顶</span>{{ item.title }}
-                </h2>
+                <h2 class="index-title">{{ item.title }}</h2>
                 <p class="index-summary">{{ item.summary || '暂无摘要' }}</p>
                 <div class="index-meta">
-                  <span>{{ categoryName(item.categoryId) }}</span>
-                  <span class="dot">·</span>
-                  <span>{{ formatDate(item.publishedAt || item.createdAt) }}</span>
-                  <span class="dot">·</span>
-                  <span class="views"><el-icon><View /></el-icon>{{ item.viewCount }}</span>
+                  <span class="meta-item"><el-icon><Calendar /></el-icon>{{ formatDate(item.publishedAt || item.createdAt) }}</span>
+                  <span class="meta-sep" aria-hidden="true"></span>
+                  <span class="meta-item"><el-icon><View /></el-icon>{{ item.viewCount }} 阅读</span>
+                  <span class="meta-sep" aria-hidden="true"></span>
+                  <span class="meta-item">
+                    <img v-if="categoryIcon(item.categoryId)" class="meta-cat-icon" :src="categoryIcon(item.categoryId)"
+                      alt="" loading="lazy" />
+                    {{ categoryName(item.categoryId) }}
+                  </span>
                 </div>
               </div>
-              <div v-if="item.coverUrl" class="index-thumb">
-                <img :src="item.coverUrl" alt="" loading="lazy" />
-              </div>
-              <span class="row-arrow" aria-hidden="true">→</span>
             </article>
           </div>
 
@@ -242,7 +253,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { Search, View } from '@element-plus/icons-vue'
+import { Calendar, Search, View } from '@element-plus/icons-vue'
 import { getArticlesApi, getCarouselSettingApi, getCategoriesApi, getTagsApi } from '../../api'
 
 const loading = ref(true)
@@ -361,9 +372,9 @@ const emptyState = computed(() => {
   return { text: '站点还没有发布文章', action: '', handler: null }
 })
 
-const rowNo = (idx) => String((query.page - 1) * query.size + idx + 1).padStart(2, '0')
 const formatDate = (date) => (date ? dayjs(date).format('YYYY-MM-DD') : '')
 const categoryName = (id) => categories.value.find((c) => c.id === id)?.name || '未分类'
+const categoryIcon = (id) => categories.value.find((c) => c.id === id)?.iconUrl || ''
 
 const router = useRouter()
 const goDetail = (item) => router.push(`/article/${item.id}`)
@@ -1266,118 +1277,141 @@ button.cal-day:hover {
   }
 }
 
-/* 目次式索引行 */
+/* 文章卡片：深色横向卡（参考 liuyuyang.net 卡片风格） */
+.index-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .index-row {
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--xq-line);
+  align-items: stretch;
+  height: 240px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #2c333e;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
-  transition: opacity 0.22s ease;
+  transition: box-shadow 0.3s ease, transform 0.3s ease, opacity 0.22s ease;
 }
 
-/* 悬停：其余行让焦，当前行浮起成纸卡 */
 .index-list:hover .index-row:not(:hover) {
-  opacity: 0.56;
+  opacity: 0.74;
 }
 
-.index-row::before {
-  content: '';
-  position: absolute;
-  inset: 4px -14px;
-  z-index: -1;
-  border: 1px solid var(--xq-line);
-  border-radius: 8px;
-  background: linear-gradient(180deg, var(--xq-sheet), color-mix(in srgb, var(--xq-sheet) 90%, var(--xq-paper-deep)));
-  box-shadow: 0 18px 36px -26px rgba(14, 22, 17, 0.45);
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.22s ease, transform 0.22s ease;
-  pointer-events: none;
-}
-
-.index-row:hover::before {
-  opacity: 1;
-  transform: none;
-}
-
-/* 底缘墨绿→琥珀扫线 */
-.index-row::after {
-  content: '';
-  position: absolute;
-  left: -14px;
-  right: -14px;
-  bottom: -1px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--xq-primary), var(--xq-amber) 72%, transparent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
-  pointer-events: none;
-}
-
-.index-row:hover::after {
-  transform: scaleX(1);
-}
-
-.index-no {
-  flex-shrink: 0;
-  width: 34px;
-  padding-top: 4px;
-  font-family: var(--xq-serif);
-  font-size: 15px;
-  color: var(--xq-amber);
-  opacity: 0.85;
-  font-variant-numeric: tabular-nums;
-  transition: opacity 0.18s, transform 0.18s;
-}
-
-.index-row:hover .index-no {
-  opacity: 1;
+.index-row:hover {
+  box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.65);
   transform: translateY(-1px);
 }
 
+/* 顶左置顶角标 */
+.card-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 13px;
+  border-radius: 0 0 12px 0;
+  background: #539dfd;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.card-pin svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 封面虚化底图（以封面作背景压暗） */
+.card-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  filter: blur(2.5rem) brightness(0.6);
+  pointer-events: none;
+}
+
+.card-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 封面：45% 宽，斜切与文字区轻微叠压；偶数行在左、奇数行在右 */
+.card-cover {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  width: 45%;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
+  transition: transform 0.35s ease-out;
+}
+
+.index-row.is-flip {
+  flex-direction: row-reverse;
+}
+
+.index-row.is-flip .card-cover {
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.index-row:hover .card-cover {
+  transform: scale(1.14);
+}
+
+.card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .index-body {
+  position: relative;
+  z-index: 20;
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 40px 18px;
 }
 
 .index-title {
-  margin: 0 0 8px;
-  font-family: var(--xq-serif);
-  font-size: 21px;
+  margin: 6px 0 0;
+  font-family: var(--xq-art);
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.4;
-  color: var(--xq-ink);
-  transition: color 0.18s;
+  line-height: 1.35;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s;
 }
 
 .index-row:hover .index-title {
-  color: var(--xq-primary);
-}
-
-.pin {
-  display: inline-block;
-  margin-right: 8px;
-  padding: 1px 6px;
-  border: 1px solid var(--xq-amber);
-  border-radius: 3px;
-  font-family: var(--xq-sans);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  color: var(--xq-amber);
-  vertical-align: 3px;
+  color: #7cb8ff;
 }
 
 .index-summary {
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.7;
-  color: var(--xq-ink-muted);
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 28px;
+  color: #cecece;
+  text-indent: 2em;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1387,62 +1421,39 @@ button.cal-day:hover {
 .index-meta {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  color: var(--xq-ink-muted);
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-top: 14px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
   font-variant-numeric: tabular-nums;
 }
 
-.index-meta .el-icon {
-  vertical-align: -2px;
-  margin-right: 3px;
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  white-space: nowrap;
 }
 
-.dot {
-  opacity: 0.5;
+.meta-item .el-icon {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.55);
 }
 
-.index-thumb {
-  flex-shrink: 0;
-  width: 136px;
-  height: 86px;
-  border: 1px solid var(--xq-line);
-  border-radius: 4px;
-  overflow: hidden;
-  transition: border-color 0.25s;
+.meta-sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.25);
 }
 
-.index-thumb img {
-  width: 100%;
-  height: 100%;
+.meta-cat-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   object-fit: cover;
-  display: block;
-  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
-}
-
-.index-row:hover .index-thumb {
-  border-color: var(--xq-amber);
-}
-
-.index-row:hover .index-thumb img {
-  transform: scale(1.06);
-}
-
-.row-arrow {
-  position: absolute;
-  right: 0;
-  bottom: 22px;
-  font-size: 15px;
-  color: var(--xq-primary);
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: opacity 0.18s, transform 0.18s, color 0.18s;
-}
-
-.index-row:hover .row-arrow {
-  opacity: 1;
-  color: var(--xq-amber);
-  transform: translateX(2px);
+  flex-shrink: 0;
 }
 
 .index-row:focus-visible,
@@ -1902,17 +1913,34 @@ button.cal-day:hover {
     width: 100%;
   }
 
-  .index-no {
-    width: 24px;
-    font-size: 13px;
+  .index-row {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .card-cover {
+    display: none;
+  }
+
+  .card-backdrop {
+    filter: blur(1.6rem) brightness(0.52);
+  }
+
+  .index-body {
+    padding: 18px 18px 16px;
   }
 
   .index-title {
     font-size: 18px;
   }
 
-  .index-thumb {
-    display: none;
+  .index-summary {
+    -webkit-line-clamp: 2;
+    font-size: 13.5px;
+  }
+
+  .index-meta {
+    padding-top: 12px;
   }
 }
 </style>
