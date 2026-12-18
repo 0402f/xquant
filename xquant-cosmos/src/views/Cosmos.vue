@@ -1,6 +1,5 @@
 <template>
   <div class="cosmos-page">
-    <div class="cosmos-bar" aria-hidden="true"></div>
     <canvas ref="canvasRef" class="cosmos-canvas" aria-hidden="true"></canvas>
     <div class="cosmos-vignette" aria-hidden="true"></div>
     <div class="cosmos-noise" aria-hidden="true"></div>
@@ -48,11 +47,11 @@
         <p class="cosmos-kicker"><span class="kicker-line"></span>终章 · 归港</p>
         <h2 class="cosmos-last-title">沿着山脊，回到文字里</h2>
         <div class="cosmos-entries">
-          <router-link v-for="e in entries" :key="e.to" :to="e.to" class="cosmos-entry">
+          <a v-for="e in entries" :key="e.to" :href="`${blogBase}${e.to}`" class="cosmos-entry">
             <span class="entry-no">{{ e.no }}</span>
             <span class="entry-name">{{ e.name }}</span>
             <span class="entry-arrow" aria-hidden="true">↗</span>
-          </router-link>
+          </a>
         </div>
         <p class="cosmos-footnote">粒子随鼠标轻推而散，点按任意处泛起涟漪。</p>
       </div>
@@ -62,7 +61,10 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { createCosmosField } from '../../utils/cosmosField'
+import { createCosmosField } from '../utils/cosmosField'
+
+// 博客站地址，独立部署在不同域名时通过 VITE_BLOG_URL 指定，同域部署留空即可
+const blogBase = (import.meta.env.VITE_BLOG_URL || '').replace(/\/$/, '')
 
 const canvasRef = ref(null)
 const loading = ref(true)
@@ -105,19 +107,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .cosmos-page {
   position: relative;
-  margin-top: -65px;
   background: #03050b;
   color: #e8e4d6;
   overflow: clip;
-}
-
-.cosmos-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 200vh;
-  pointer-events: none;
 }
 
 .cosmos-canvas {

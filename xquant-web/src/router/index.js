@@ -8,8 +8,7 @@ const routes = [
     path: '/',
     component: () => import('../layouts/FrontLayout.vue'),
     children: [
-      { path: '', name: 'cosmos', alias: '/cosmos', component: () => import('../views/front/Cosmos.vue'), meta: { hideFooter: true, hideScrollbar: true } },
-      { path: 'home', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
+      { path: '', name: 'landing', component: () => import('../views/front/Landing.vue'), meta: { landing: true } },
       { path: 'blog', name: 'blog', component: () => import('../views/front/Home.vue'), meta: { hideScrollbar: true } },
       { path: 'works', name: 'works', component: () => import('../views/front/Works.vue'), meta: { hideFooter: true, hideScrollbar: true } },
       { path: 'article/:id', name: 'article', component: () => import('../views/front/ArticleDetail.vue'), meta: { hideScrollbar: true } },

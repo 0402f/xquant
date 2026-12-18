@@ -1,0 +1,39 @@
+:root {
+  --xq-serif: Georgia, 'Times New Roman', 'Source Han Serif SC', 'Noto Serif SC',
+    'Songti SC', SimSun, serif;
+  --xq-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #03050b;
+  color: #e8e4d6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 沉浸式页面：隐藏滚动条但保留滚动 */
+html {
+  scrollbar-width: none;
+  scrollbar-color: transparent transparent;
+}
+
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+::selection {
+  background: rgba(232, 228, 214, 0.24);
+  color: #fffdf0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

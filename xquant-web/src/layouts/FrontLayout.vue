@@ -6,8 +6,7 @@
           <BrandLogo />
         </router-link>
         <nav class="nav">
-          <router-link to="/cosmos" class="nav-link" :class="{ 'is-active': route.name === 'cosmos' }">星野</router-link>
-          <router-link to="/home" class="nav-link" :class="{ 'is-active': isLanding }">首页</router-link>
+          <router-link to="/" class="nav-link" :class="{ 'is-active': isLanding }">首页</router-link>
           <router-link to="/blog" class="nav-link" :class="{ 'is-active': isBlogRoute }">博客</router-link>
           <router-link to="/works" class="nav-link">作品</router-link>
           <router-link to="/gallery" class="nav-link">画廊</router-link>
@@ -94,7 +93,7 @@ const route = useRoute()
 const canHover = !(window.matchMedia?.('(hover: none)').matches ?? false)
 const isBlogRoute = computed(() => ['blog', 'article'].includes(route.name))
 // 深色报头元素：博客页取 .band，画廊页取 .memoir-bar，友链页取 .friends-bar，作品页取 .works-bar，音乐页取 .sound-bar
-const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar', works: '.works-bar', music: '.sound-bar', cosmos: '.cosmos-bar' }[route.name] || null))
+const bandSelector = computed(() => ({ blog: '.band', gallery: '.memoir-bar', friends: '.friends-bar', works: '.works-bar', music: '.sound-bar' }[route.name] || null))
 
 const bandBottom = ref(-1)
 const landingCovered = ref(false)
