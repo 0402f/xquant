@@ -1,24 +1,8 @@
 <template>
   <div class="works-page">
-    <header class="works-bar">
-      <div class="bar-title">
-        <span class="w-kicker">RIDGE · WORKS &amp; EXPERIMENTS</span>
-        <h1 class="w-title">山脊造物</h1>
-        <p class="w-sub">代码、像素与想法淬成的物件。有的在线上运转，有的停在实验田里；它们记录着把念头做成东西的每一段路。</p>
-      </div>
-      <div class="bar-meta">
-        <span v-if="!loading && projects.length" class="w-count">
-          {{ projects.length }} 件造物<template v-if="categories.length"> · {{ categories.length }} 个分类</template>
-        </span>
-      </div>
-      <svg class="bar-mark" viewBox="0 0 140 140" aria-hidden="true">
-        <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-width="1.2"
-          stroke-dasharray="4 4.6" />
-        <circle cx="70" cy="70" r="48" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.75" />
-        <text class="mark-cn" x="70" y="66" text-anchor="middle">造物</text>
-        <text class="mark-en" x="70" y="86" text-anchor="middle">RIDGE WORKS</text>
-      </svg>
-    </header>
+    <CollectionHeading kind="works" title="作品集" description="写过的项目、做过的工具和还在尝试的实验。">
+      <span v-if="projects.length">{{ projects.length }} 个项目</span>
+    </CollectionHeading>
 
     <div v-if="loading" class="works-state xq-container">
       <el-skeleton :rows="8" animated />
@@ -34,8 +18,8 @@
         <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
-      <p class="state-text">展墙还是空的</p>
-      <p class="state-hint">登录后台「作品管理」添上第一件造物，这里就会陈列你的作品与项目</p>
+      <p class="state-text">暂时还没有作品</p>
+      <p class="state-hint">新项目发布后会出现在这里。</p>
     </div>
 
     <template v-else>
@@ -50,7 +34,6 @@
           </button>
         </div>
         <span class="wall-line" aria-hidden="true"></span>
-        <span class="wall-hint">点击造物 · 翻阅档案</span>
       </div>
 
       <div class="works-wall xq-container">
@@ -68,7 +51,7 @@
               </svg>
             </span>
             <span class="cover-tag">{{ p.category || '造物' }}</span>
-            <span v-if="p.featured === 1" class="cover-featured">主推</span>
+            <span v-if="p.featured === 1" class="cover-featured">精选</span>
             <span v-if="p.year" class="cover-year">{{ p.year }}</span>
           </span>
           <span class="card-body">
@@ -82,7 +65,7 @@
                 <span v-for="t in techList(p.techStack).slice(0, 3)" :key="t" class="tech-chip">{{ t }}</span>
                 <span v-if="techList(p.techStack).length > 3" class="tech-more">+{{ techList(p.techStack).length - 3 }}</span>
               </span>
-              <span class="card-go">翻阅档案 <i>→</i></span>
+              <span class="card-go">查看项目 <i>→</i></span>
             </span>
           </span>
         </button>
@@ -169,6 +152,7 @@
 </template>
 
 <script setup>
+import CollectionHeading from '../../components/CollectionHeading.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { getProjectsApi } from '../../api'
 
@@ -258,10 +242,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .works-page {
-  /* 上提 65px 让封面底延伸到粘性导航下方，配合玻璃导航透明融合 */
-  margin-top: -65px;
-  padding-top: 65px;
-  background: var(--xq-cover-scene);
+
   min-height: calc(100vh - 64px);
   color: var(--xq-cover-ink-soft);
   padding-bottom: 24px;
@@ -269,80 +250,6 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 头部 ---------- */
-.works-bar {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 28px;
-  flex-wrap: wrap;
-  padding: 30px 24px 10px;
-}
-
-.w-kicker {
-  display: block;
-  margin: 0 0 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.3em;
-  color: var(--xq-amber);
-}
-
-.w-title {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  color: var(--xq-cover-ink);
-}
-
-.w-sub {
-  margin: 12px 0 0;
-  max-width: 560px;
-  font-size: 12.5px;
-  line-height: 1.9;
-  letter-spacing: 0.03em;
-  color: var(--xq-cover-ink-muted);
-}
-
-.bar-meta {
-  padding-bottom: 4px;
-}
-
-.w-count {
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--xq-cover-ink-faint);
-}
-
-.bar-mark {
-  position: absolute;
-  right: 36px;
-  top: 18px;
-  width: 112px;
-  height: 112px;
-  color: var(--xq-cover-ink);
-  opacity: 0.15;
-  pointer-events: none;
-}
-
-.bar-mark text {
-  fill: currentColor;
-  font-family: var(--xq-serif);
-}
-
-.mark-cn {
-  font-size: 17px;
-  letter-spacing: 0.3em;
-}
-
-.mark-en {
-  font-size: 8.5px;
-  letter-spacing: 0.22em;
-  font-family: var(--xq-mono);
-}
-
-/* ---------- 状态 ---------- */
 .works-state {
   padding: 60px 20px 90px;
   text-align: center;
@@ -411,8 +318,8 @@ onBeforeUnmount(() => {
 }
 
 .chip.active {
-  background: var(--xq-primary);
-  border-color: var(--xq-primary);
+  background: var(--el-color-primary);
+  border-color: var(--el-color-primary);
   color: #fffdf7;
 }
 
@@ -449,7 +356,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding: 13px 13px 0;
   border: 1px solid var(--xq-cover-line-strong);
-  border-radius: 4px;
+  border-radius: 20px;
   background: var(--xq-cover-card);
   box-shadow: 0 12px 26px rgba(20, 42, 30, 0.08);
   text-align: left;
@@ -474,12 +381,12 @@ onBeforeUnmount(() => {
   outline-offset: 3px;
 }
 
-:global(html.xq-dark) .work-card {
+html.xq-dark .work-card {
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.38);
 }
 
-:global(html.xq-dark) .work-card:hover,
-:global(html.xq-dark) .work-card:focus-visible {
+html.xq-dark .work-card:hover,
+html.xq-dark .work-card:focus-visible {
   box-shadow: 0 26px 54px rgba(0, 0, 0, 0.52);
 }
 
@@ -599,7 +506,7 @@ onBeforeUnmount(() => {
 }
 
 .card-title {
-  font-family: var(--xq-art);
+  font-family: var(--xq-sans);
   font-size: 19px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -733,8 +640,8 @@ onBeforeUnmount(() => {
   z-index: 3000;
   display: flex;
   flex-direction: column;
-  background: rgba(5, 10, 7, 0.9);
-  backdrop-filter: blur(7px);
+  background: rgba(7, 18, 42, 0.72);
+  backdrop-filter: blur(20px);
 }
 
 .archive-topbar {
@@ -789,6 +696,8 @@ onBeforeUnmount(() => {
 
 .archive-frame {
   max-width: 1060px;
+  border-radius: 26px;
+  overflow: hidden;
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
@@ -819,6 +728,8 @@ onBeforeUnmount(() => {
 }
 
 .plate-mat {
+  border-radius: 14px;
+  overflow: hidden;
   position: relative;
   flex: 1;
   min-height: 320px;
@@ -956,8 +867,8 @@ onBeforeUnmount(() => {
 }
 
 .sheet-link.is-primary {
-  background: var(--xq-primary);
-  border-color: var(--xq-primary);
+  background: var(--el-color-primary);
+  border-color: var(--el-color-primary);
   color: #fffdf7;
 }
 
@@ -1020,16 +931,6 @@ onBeforeUnmount(() => {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 860px) {
-  .works-bar {
-    padding: 24px 18px 8px;
-  }
-
-  .bar-mark {
-    width: 84px;
-    height: 84px;
-    right: 18px;
-    top: 12px;
-  }
 
   .wall-head {
     padding-left: 18px;

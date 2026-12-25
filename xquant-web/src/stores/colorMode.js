@@ -16,7 +16,7 @@ export const colorMode = ref(
 const syncMetaThemeColor = (dark) => {
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', dark ? '#0e1611' : '#f5f1e6')
+    ?.setAttribute('content', dark ? '#0d1424' : '#eff4fc')
 }
 
 export const applyColorMode = (path) => {

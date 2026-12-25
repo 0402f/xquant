@@ -33,7 +33,7 @@ request.interceptors.response.use(
     return Promise.reject(new Error(r.message))
   },
   (error) => {
-    ElMessage.error(error.response?.data?.message || '网络异常，请稍后重试')
+    ElMessage.error({ message: error.response?.data?.message || '网络异常，请稍后重试', grouping: true })
     return Promise.reject(error)
   }
 )

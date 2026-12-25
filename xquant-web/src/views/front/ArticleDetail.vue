@@ -1,14 +1,17 @@
 <template>
   <div class="detail-page">
     <section class="cover-band">
-      <svg class="band-ridge" viewBox="0 0 560 150" aria-hidden="true">
-        <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" pathLength="100"
-          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      <div class="cover-inner xq-container">
+      <div class="cover-inner xq-container" :class="{ wide: toc.length }">
         <div class="cover-top">
           <button type="button" class="back-btn" @click="$router.push('/blog')">← 返回博客</button>
-          <span v-if="article" class="cover-kicker">RIDGE · 文章 · {{ formatDate(article.publishedAt || article.createdAt) }}</span>
+          <div v-if="article" class="reader-tools">
+            <time class="cover-kicker">{{ formatDate(article.publishedAt || article.createdAt) }}</time>
+            <div class="font-controls glass" role="group" aria-label="正文字号">
+              <button type="button" aria-label="缩小字号" :disabled="fontSize <= 15" @click="resizeText(-1)">A−</button>
+              <button type="button" aria-label="恢复默认字号" @click="resizeText(0)">{{ fontSize }}</button>
+              <button type="button" aria-label="放大字号" :disabled="fontSize >= 22" @click="resizeText(1)">A+</button>
+            </div>
+          </div>
         </div>
 
         <div v-if="loading" class="cover-frame is-plain">
@@ -47,7 +50,7 @@
       </div>
     </section>
 
-    <div class="detail-wrap" :class="{ 'has-toc': toc.length }">
+    <div class="detail-wrap" :class="{ 'has-toc': toc.length, single: !article }">
       <div class="article-col">
         <div v-if="loading" class="glass-panel">
           <el-skeleton :rows="8" animated />
@@ -70,7 +73,7 @@
               </nav>
             </details>
 
-            <div class="markdown-body" v-html="renderedContent"></div>
+            <div class="markdown-body" :style="{ fontSize: fontSize + 'px' }" v-html="renderedContent"></div>
 
             <footer class="article-foot">
               <div v-if="tags.length" class="foot-tags">
@@ -244,6 +247,12 @@ const store = useUserStore()
 
 const loading = ref(true)
 const article = ref(null)
+const savedSize = Number(localStorage.getItem('ridge-reading-size'))
+const fontSize = ref(savedSize >= 15 && savedSize <= 22 ? savedSize : 17)
+function resizeText(step) {
+  fontSize.value = step ? fontSize.value + step : 17
+  localStorage.setItem('ridge-reading-size', String(fontSize.value))
+}
 const tags = ref([])
 const prev = ref(null)
 const next = ref(null)
@@ -405,57 +414,24 @@ onBeforeUnmount(() => {
   padding-bottom: 72px;
 }
 
-/* 环境光晕：与博客首页共用一套玻璃折射底 */
-.detail-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--xq-ambient);
-  pointer-events: none;
+.reader-tools, .font-controls { display: flex; gap: 18px; align-items: center; }
+.font-controls { gap: 2px; padding: 3px; }
+.font-controls button {
+  border: none; background: none; color: var(--xq-ink-soft);
+  width: 36px; height: 34px; border-radius: 22px; font: 600 14px var(--xq-sans); cursor: pointer;
 }
-
-/* ---------- 报头：与博客 .band 同源的纸面/墨面底纹 ---------- */
-.cover-band {
-  position: relative;
-  overflow: hidden;
-  /* 上提 65px 让报头底延伸到粘性导航下方，配合透明导航融合 */
-  margin-top: -65px;
-  padding-top: 65px;
-  color: var(--xq-cover-ink-soft);
-  background:
-    radial-gradient(1100px 520px at 84% -12%, var(--xq-cover-glow-green), transparent 62%),
-    radial-gradient(900px 420px at -10% 110%, var(--xq-cover-glow-amber), transparent 60%),
-    var(--xq-cover-bg);
-  border-bottom: 1px solid var(--xq-cover-line);
+.font-controls button:hover { background: var(--xq-sheet); color: var(--xq-primary); }
+.font-controls button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 600px) { .reader-tools time { display: none; } }
+@media (min-width: 1241px) {
+  .cover-inner { max-width: 1240px; }
+  .cover-inner.wide { max-width: 1460px; }
 }
-
-.band-ridge {
-  position: absolute;
-  right: -40px;
-  bottom: -12px;
-  width: 560px;
-  color: var(--xq-cover-ridge);
-  pointer-events: none;
-}
-
-.band-ridge path {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: ridge-draw 1.8s 0.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes ridge-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .cover-inner {
   position: relative;
   z-index: 1;
   padding-top: 22px;
-  padding-bottom: 34px;
+  padding-bottom: 0;
 }
 
 .cover-top {
@@ -500,7 +476,7 @@ onBeforeUnmount(() => {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: clamp(300px, 34vw, 430px);
+  min-height: clamp(300px, 30vw, 404px);
   display: flex;
   align-items: flex-end;
   border-radius: 18px;
@@ -557,7 +533,7 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 1;
   background:
-    linear-gradient(180deg, rgba(8, 14, 10, 0.08) 30%, rgba(8, 14, 10, 0.78) 100%),
+    linear-gradient(180deg, rgba(5, 14, 35, 0.12) 12%, rgba(5, 14, 35, 0.82) 100%),
     radial-gradient(720px 320px at 50% 112%, rgba(8, 14, 10, 0.55), transparent 72%);
 }
 
@@ -730,6 +706,8 @@ onBeforeUnmount(() => {
   padding: 0 20px;
 }
 
+.detail-wrap.single { grid-template-columns: 1fr; grid-template-areas: "article"; max-width: 880px; }
+
 .detail-wrap.has-toc {
   grid-template-columns: 236px minmax(0, 1fr) 268px;
   grid-template-areas: 'toc article side';
@@ -788,8 +766,7 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .cover-frame,
   .article-paper,
-  .skel-line,
-  .band-ridge path {
+  .skel-line {
     animation: none;
   }
 }
@@ -800,8 +777,8 @@ onBeforeUnmount(() => {
   margin: 0 0 30px;
   padding: 16px 20px 16px 22px;
   border: 1px solid var(--xq-line);
-  border-left: 3px solid var(--xq-primary);
-  border-radius: 4px 12px 12px 4px;
+
+  border-radius: 16px;
   background: color-mix(in srgb, var(--xq-primary) 5%, var(--xq-sheet));
   overflow: hidden;
 }
@@ -904,7 +881,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 20px 22px;
   border: 1px solid var(--xq-glass-border);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--xq-glass-bg);
   box-shadow: var(--xq-glass-shadow);
   backdrop-filter: var(--xq-glass-blur);
@@ -1092,7 +1069,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--xq-primary);
+  background: var(--el-color-primary);
   color: #fffdf7;
   font-family: var(--xq-serif);
   font-size: 30px;
@@ -1159,7 +1136,7 @@ onBeforeUnmount(() => {
   padding: 16px;
   background: var(--xq-glass-bg);
   border: 1px solid var(--xq-glass-border);
-  border-radius: 14px;
+  border-radius: 20px;
   box-shadow: var(--xq-glass-shadow);
   backdrop-filter: var(--xq-glass-blur);
   -webkit-backdrop-filter: var(--xq-glass-blur);
@@ -1195,7 +1172,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--xq-primary);
+  background: var(--el-color-primary);
   color: #fffdf7;
   font-family: var(--xq-serif);
   font-size: 18px;
@@ -1436,12 +1413,13 @@ html.xq-dark .toc-link.active {
 
   .cover-inner {
     padding-top: 16px;
-    padding-bottom: 26px;
+    padding-bottom: 0;
   }
 
+  .cover-shade { background: linear-gradient(#0412294d, #041229c9); }
   .cover-frame {
     min-height: 240px;
-    border-radius: 14px;
+    border-radius: 20px;
   }
 
   .cover-caption,
@@ -1461,7 +1439,7 @@ html.xq-dark .toc-link.active {
 
   .glass-panel {
     padding: 26px 22px;
-    border-radius: 14px;
+    border-radius: 20px;
   }
 
   .comments-section {

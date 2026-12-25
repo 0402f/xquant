@@ -1,114 +1,4 @@
-/* ============================================================
-   Ridge · 山脊志
-   设计方向：米纸上的山脊手记 —— 墨绿油墨、发丝分隔线、期刊目次
-   字体：衬线做展示与标题，无衬线做正文与操作，等宽数字做数据
-   ============================================================ */
-
-:root {
-  /* 纸张与墨色 */
-  --xq-paper: #f5f1e6;
-  --xq-paper-deep: #ede7d8;
-  --xq-sheet: #fffdf7;
-  --xq-ink: #202a24;
-  --xq-ink-soft: #414d45;
-  --xq-ink-muted: #5f685e;
-
-  /* 主色与强调 */
-  --xq-primary: #14532d;
-  --xq-primary-deep: #0f3d24;
-  --xq-amber: #a9480a;
-
-  /* 发丝线 */
-  --xq-line: #ded7c4;
-  --xq-line-strong: #c9c1ab;
-
-  /* 封面/报头表面：随主题在纸面与墨面之间切换 */
-  --xq-cover-bg: #f2edde;
-  --xq-cover-scene: linear-gradient(180deg, #f6f1e4 0%, #f5f1e6 45%, #ece5d3 100%);
-  --xq-cover-ink: #1d2722;
-  --xq-cover-ink-soft: rgba(32, 42, 36, 0.78);
-  --xq-cover-ink-muted: rgba(32, 42, 36, 0.56);
-  --xq-cover-ink-faint: rgba(32, 42, 36, 0.4);
-  --xq-cover-ink-ghost: rgba(32, 42, 36, 0.2);
-  --xq-cover-line: rgba(32, 42, 36, 0.12);
-  --xq-cover-line-strong: rgba(32, 42, 36, 0.26);
-  --xq-cover-card: rgba(255, 253, 247, 0.72);
-  --xq-cover-glow-green: rgba(20, 83, 45, 0.1);
-  --xq-cover-glow-amber: rgba(169, 72, 10, 0.06);
-  --xq-cover-accent: #a9480a;
-  --xq-cover-accent-soft: rgba(169, 72, 10, 0.78);
-  --xq-cover-ridge: rgba(20, 83, 45, 0.09);
-  --xq-cover-today-ink: #fffdf7;
-  --xq-cover-tag-amber: rgba(169, 72, 10, 0.9);
-  --xq-cover-tag-green: rgba(20, 83, 45, 0.82);
-  --xq-stack-glow: rgba(20, 83, 45, 0.14);
-  --xq-cover-elevation: 0 -26px 60px rgba(20, 42, 30, 0.14);
-  --xq-cover-btn-hover-bg: #14532d;
-  --xq-cover-btn-hover-ink: #fffdf7;
-  --xq-explore-bg: rgba(169, 72, 10, 0.06);
-  --xq-explore-bg-hover: rgba(169, 72, 10, 0.12);
-  --xq-hero-veil: rgba(14, 22, 17, 0.26);
-  --xq-hero-glow: rgba(240, 196, 137, 0.16);
-
-  /* 毛玻璃材质：博客页卡片与面板共用一套来源一致的质感 */
-  --xq-glass-bg: rgba(255, 253, 247, 0.62);
-  --xq-glass-bg-strong: rgba(255, 253, 247, 0.82);
-  --xq-glass-border: rgba(255, 255, 255, 0.72);
-  --xq-glass-line: rgba(32, 42, 36, 0.1);
-  --xq-glass-sheen: rgba(255, 255, 255, 0.65);
-  --xq-glass-shadow: 0 18px 44px -26px rgba(14, 22, 17, 0.38), 0 2px 8px -4px rgba(14, 22, 17, 0.12);
-  --xq-glass-shadow-hover: 0 26px 56px -28px rgba(14, 22, 17, 0.48), 0 4px 12px -6px rgba(14, 22, 17, 0.16);
-  --xq-glass-blur: blur(20px) saturate(150%);
-  --xq-ambient: radial-gradient(900px 480px at 88% -6%, rgba(20, 83, 45, 0.1), transparent 62%),
-    radial-gradient(760px 420px at -8% 42%, rgba(169, 72, 10, 0.07), transparent 60%),
-    radial-gradient(820px 520px at 62% 112%, rgba(20, 83, 45, 0.08), transparent 62%);
-
-  /* 字族 */
-  --xq-serif: Georgia, 'Times New Roman', 'Source Han Serif SC', 'Noto Serif SC',
-    'Songti SC', SimSun, serif;
-  --xq-art: 'LXGW WenKai Lite', 'LXGW WenKai', 'Kaiti SC', STKaiti, KaiTi, '华文楷体',
-    Georgia, serif;
-  --xq-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --xq-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
-
-  /* 旧变量别名 */
-  --xq-bg: var(--xq-paper);
-  --xq-text: var(--xq-ink);
-  --xq-text-secondary: var(--xq-ink-muted);
-  --xq-border: var(--xq-line);
-  --xq-card-bg: var(--xq-sheet);
-
-  /* Element Plus 主题映射（唯一来源） */
-  --el-color-primary: #14532d;
-  --el-color-primary-light-3: #5a876c;
-  --el-color-primary-light-5: #89a996;
-  --el-color-primary-light-7: #b8cbc0;
-  --el-color-primary-light-8: #d0dcd5;
-  --el-color-primary-light-9: #e7eeea;
-  --el-color-primary-dark-2: #104224;
-  --el-color-success: #2f6f4f;
-  --el-color-warning: #b45309;
-  --el-color-danger: #b42318;
-  --el-color-error: #b42318;
-  --el-color-info: #6c7368;
-  --el-bg-color: #fffdf7;
-  --el-bg-color-page: #f5f1e6;
-  --el-bg-color-overlay: #fffdf7;
-  --el-fill-color-blank: #fffdf7;
-  --el-text-color-primary: #202a24;
-  --el-text-color-regular: #414d45;
-  --el-text-color-secondary: #6c7368;
-  --el-text-color-placeholder: #9b9f92;
-  --el-border-color: #ded7c4;
-  --el-border-color-light: #e7e1d1;
-  --el-border-color-lighter: #efe9da;
-  --el-border-color-extra-light: #f3efe3;
-  --el-border-color-dark: #c9c1ab;
-  --el-border-radius-base: 6px;
-  --el-border-radius-small: 4px;
-  --el-font-family: var(--xq-sans);
-}
+@import './theme.css';
 
 * {
   box-sizing: border-box;
@@ -129,7 +19,7 @@ body {
   color: var(--xq-sheet);
 }
 
-/* 滚动条：细窄发丝线配色，悬停转墨绿 */
+/* 滚动条 */
 html {
   scrollbar-width: thin;
   scrollbar-color: var(--xq-line-strong) transparent;
@@ -188,7 +78,7 @@ a {
   padding: 0 20px;
 }
 
-/* 主按钮悬停加深而非变浅，贴合油墨气质 */
+/* 主按钮 */
 .el-button--primary {
   --el-button-hover-bg-color: var(--xq-primary-deep);
   --el-button-hover-border-color: var(--xq-primary-deep);
@@ -201,22 +91,6 @@ a {
   font-weight: 500;
 }
 
-/* ============================================================
-   管理后台交互配色 —— 墨绿精修
-   body.xq-admin 由路由切换，作用于后台及挂载到 body 的弹层
-   ============================================================ */
-body.xq-admin {
-  --el-color-primary: #14532d;
-  --el-color-primary-light-3: #4c7d62;
-  --el-color-primary-light-5: #7ba28c;
-  --el-color-primary-light-7: #adc5b6;
-  --el-color-primary-light-8: #c9d8ce;
-  --el-color-primary-light-9: #e4ede7;
-  --el-color-primary-dark-2: #0f3d24;
-  --el-border-radius-base: 7px;
-}
-
-/* 按钮：交互色阶与焦点环 */
 body.xq-admin .el-button:not(.is-link):not(.is-text) {
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -228,11 +102,10 @@ body.xq-admin .el-button--default:not(.is-link):not(.is-text):hover {
 }
 
 body.xq-admin .el-button:focus-visible {
-  outline: 2px solid rgba(20, 83, 45, 0.35);
+  outline: 2px solid rgba(20, 98, 214, 0.35);
   outline-offset: 2px;
 }
 
-/* 输入类控件：悬停加深描边，聚焦墨绿光圈 */
 body.xq-admin .el-input__wrapper,
 body.xq-admin .el-select__wrapper,
 body.xq-admin .el-textarea__inner {
@@ -247,17 +120,16 @@ body.xq-admin .el-select__wrapper:hover {
 body.xq-admin .el-input__wrapper.is-focus,
 body.xq-admin .el-select__wrapper.is-focused,
 body.xq-admin .el-textarea__inner:focus {
-  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 3px rgba(20, 83, 45, 0.12);
+  box-shadow: 0 0 0 1px var(--el-color-primary) inset, 0 0 0 3px rgba(20, 98, 214, 0.12);
 }
 
-/* 表格：米纸表头与墨绿悬停行 */
 body.xq-admin .el-table {
-  --el-table-header-bg-color: #f3eee0;
-  --el-table-header-text-color: #4c564d;
-  --el-table-row-hover-bg-color: #f8f4e8;
-  --el-table-current-row-bg-color: #edf3ec;
-  --el-table-border-color: #e9e3d3;
-  --el-table-text-color: #37423a;
+  --el-table-header-bg-color: var(--xq-paper);
+  --el-table-header-text-color: var(--xq-ink-muted);
+  --el-table-row-hover-bg-color: var(--el-color-primary-light-9);
+  --el-table-current-row-bg-color: var(--xq-paper-deep);
+  --el-table-border-color: var(--xq-line);
+  --el-table-text-color: var(--xq-ink-soft);
 }
 
 body.xq-admin .el-table th.el-table__cell {
@@ -266,12 +138,11 @@ body.xq-admin .el-table th.el-table__cell {
   letter-spacing: 0.05em;
 }
 
-/* 分页：米纸按钮，选中墨绿 */
 body.xq-admin .el-pagination.is-background .el-pager li,
 body.xq-admin .el-pagination.is-background .btn-prev,
 body.xq-admin .el-pagination.is-background .btn-next {
-  background: #f0ebdc;
-  color: #556052;
+  background: var(--xq-sheet);
+  color: var(--xq-ink-soft);
   border-radius: 6px;
 }
 
@@ -286,14 +157,13 @@ body.xq-admin .el-pagination.is-background .el-pager li.is-active {
   color: #fffdf7;
 }
 
-/* 弹窗与遮罩：柔和圆角与墨色压暗 */
 body.xq-admin .el-overlay {
-  background-color: rgba(14, 22, 17, 0.45);
+  background-color: rgba(12, 28, 55, 0.45);
 }
 
 body.xq-admin .el-dialog {
   border-radius: 14px;
-  box-shadow: 0 24px 60px rgba(14, 22, 17, 0.2);
+  box-shadow: 0 24px 60px rgba(12, 28, 55, 0.2);
 }
 
 body.xq-admin .el-dialog__title {
@@ -307,15 +177,14 @@ body.xq-admin .el-message-box {
   border-radius: 14px;
 }
 
-/* 下拉与选择面板 */
 body.xq-admin .el-popper.is-light {
   border-color: var(--xq-line);
   border-radius: 10px;
-  box-shadow: 0 14px 36px rgba(14, 22, 17, 0.12);
+  box-shadow: 0 14px 36px rgba(12, 28, 55, 0.12);
 }
 
 body.xq-admin .el-select-dropdown__item.is-hovering {
-  background: #eef4ee;
+  background: var(--xq-paper);
 }
 
 body.xq-admin .el-select-dropdown__item.is-selected {
@@ -324,7 +193,7 @@ body.xq-admin .el-select-dropdown__item.is-selected {
 }
 
 body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
-  background: #eef4ee;
+  background: var(--xq-paper);
   color: var(--el-color-primary);
 }
 
@@ -360,7 +229,7 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
 
 .markdown-body a {
   color: var(--xq-primary);
-  border-bottom: 1px solid rgba(20, 83, 45, 0.35);
+  border-bottom: 1px solid var(--xq-line-strong);
 }
 
 .markdown-body a:hover {
@@ -368,7 +237,7 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
 }
 
 .markdown-body code {
-  background: #eee8d8;
+  background: var(--xq-paper-deep);
   border-radius: 4px;
   padding: 2px 6px;
   font-size: 0.88em;
@@ -377,8 +246,8 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
 }
 
 .markdown-body pre {
-  background: #10211a;
-  color: #e9e4d6;
+  background: #111c33;
+  color: #e7efff;
   border-radius: 8px;
   padding: 18px 20px;
   overflow-x: auto;
@@ -395,7 +264,7 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
   margin: 1.2em 0;
   padding: 10px 18px;
   border-left: 3px solid var(--xq-primary);
-  background: #eef2e9;
+  background: var(--xq-paper);
   border-radius: 0 6px 6px 0;
   color: var(--xq-ink-muted);
 }
@@ -438,15 +307,6 @@ body.xq-admin .el-dropdown-menu__item:not(.is-disabled):hover {
   color: var(--xq-ink);
 }
 
-/* ============================================================
-   明暗主题 —— html.xq-dark 由前台导航切换（admin 路由不生效）
-   深松绿纸面 + 奶油墨色，保持山脊志的油墨气质
-   ============================================================ */
-/* ============================================================
-   明暗切换动画
-   · 现代浏览器：View Transitions，以切换按钮为圆心径向扩散
-   · 回退方案：.xq-theme-fade 期间全部颜色协同过渡
-   ============================================================ */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -473,148 +333,15 @@ html.xq-theme-fade body *::after {
     fill 0.32s ease, stroke 0.32s ease, box-shadow 0.32s ease !important;
 }
 
-html.xq-dark {
-  color-scheme: dark;
-  --xq-paper: #0e1611;
-  --xq-paper-deep: #131d16;
-  --xq-sheet: #17231b;
-  --xq-ink: #eae5d6;
-  --xq-ink-soft: #c7c2b2;
-  --xq-ink-muted: #929b8f;
-  --xq-primary: #4a9b6c;
-  --xq-primary-deep: #3d8f5f;
-  --xq-amber: #d9843f;
-  --xq-line: #27342b;
-  --xq-line-strong: #3c4b40;
-
-  --xq-cover-bg: #0b1410;
-  --xq-cover-scene: radial-gradient(1000px 500px at 78% -8%, rgba(28, 62, 44, 0.4), transparent 62%),
-    linear-gradient(180deg, #081009 0%, #0b1410 40%, #060b08 100%);
-  --xq-cover-ink: #fffdf7;
-  --xq-cover-ink-soft: rgba(245, 241, 230, 0.82);
-  --xq-cover-ink-muted: rgba(245, 241, 230, 0.55);
-  --xq-cover-ink-faint: rgba(245, 241, 230, 0.42);
-  --xq-cover-ink-ghost: rgba(245, 241, 230, 0.2);
-  --xq-cover-line: rgba(245, 241, 230, 0.08);
-  --xq-cover-line-strong: rgba(245, 241, 230, 0.28);
-  --xq-cover-card: rgba(14, 22, 17, 0.6);
-  --xq-cover-glow-green: rgba(20, 83, 45, 0.38);
-  --xq-cover-glow-amber: rgba(169, 72, 10, 0.1);
-  --xq-cover-accent: #c98b4a;
-  --xq-cover-accent-soft: rgba(201, 139, 74, 0.8);
-  --xq-cover-ridge: rgba(245, 241, 230, 0.07);
-  --xq-cover-today-ink: #0b1410;
-  --xq-cover-tag-amber: rgba(200, 139, 74, 0.9);
-  --xq-cover-tag-green: rgba(143, 184, 154, 0.9);
-  --xq-stack-glow: rgba(20, 83, 45, 0.42);
-  --xq-cover-elevation: 0 -26px 80px rgba(0, 0, 0, 0.42);
-  --xq-cover-btn-hover-bg: #f5f1e6;
-  --xq-cover-btn-hover-ink: #202a24;
-  --xq-explore-bg: rgba(240, 196, 137, 0.08);
-  --xq-explore-bg-hover: rgba(240, 196, 137, 0.16);
-  --xq-hero-veil: rgba(6, 12, 8, 0.5);
-  --xq-hero-glow: rgba(28, 62, 44, 0.35);
-
-  /* 毛玻璃材质：暗色下转为深墨玻璃 */
-  --xq-glass-bg: rgba(23, 35, 27, 0.62);
-  --xq-glass-bg-strong: rgba(23, 35, 27, 0.84);
-  --xq-glass-border: rgba(245, 241, 230, 0.12);
-  --xq-glass-line: rgba(245, 241, 230, 0.08);
-  --xq-glass-sheen: rgba(245, 241, 230, 0.08);
-  --xq-glass-shadow: 0 18px 44px -24px rgba(0, 0, 0, 0.6), 0 2px 10px -4px rgba(0, 0, 0, 0.4);
-  --xq-glass-shadow-hover: 0 26px 60px -26px rgba(0, 0, 0, 0.7), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
-  --xq-ambient: radial-gradient(900px 480px at 88% -6%, rgba(28, 62, 44, 0.35), transparent 62%),
-    radial-gradient(760px 420px at -8% 42%, rgba(169, 72, 10, 0.1), transparent 60%),
-    radial-gradient(820px 520px at 62% 112%, rgba(28, 62, 44, 0.26), transparent 62%);
-
-  --el-color-primary: #357f55;
-  --el-color-primary-light-3: #4f9370;
-  --el-color-primary-light-5: #6ba985;
-  --el-color-primary-light-7: #8cc09f;
-  --el-color-primary-light-8: #a3cfb3;
-  --el-color-primary-light-9: #1b2c21;
-  --el-color-primary-dark-2: #2c6b47;
-  --el-color-success: #4f9e70;
-  --el-color-warning: #d0871f;
-  --el-color-danger: #d96a5d;
-  --el-color-error: #d96a5d;
-  --el-color-info: #8d968a;
-  --el-bg-color: var(--xq-sheet);
-  --el-bg-color-page: var(--xq-paper);
-  --el-bg-color-overlay: #1b2a20;
-  --el-fill-color-blank: var(--xq-sheet);
-  --el-fill-color: #1e2d23;
-  --el-fill-color-light: #1e2d23;
-  --el-fill-color-lighter: #1a2720;
-  --el-fill-color-extra-light: #17231c;
-  --el-fill-color-dark: #24352a;
-  --el-fill-color-darker: #2a3d30;
-  --el-disabled-bg-color: #1a261f;
-  --el-text-color-primary: var(--xq-ink);
-  --el-text-color-regular: var(--xq-ink-soft);
-  --el-text-color-secondary: var(--xq-ink-muted);
-  --el-text-color-placeholder: #6e7a6f;
-  --el-border-color: var(--xq-line);
-  --el-border-color-light: #2b3a30;
-  --el-border-color-lighter: #223027;
-  --el-border-color-extra-light: #1d2a22;
-  --el-border-color-dark: var(--xq-line-strong);
-  --el-mask-color: rgba(6, 10, 8, 0.65);
-}
-
-/* 前台页头（纸面样式时）跟随暗色，玻璃/透明样式保持自身 */
-html.xq-dark .site-header:not(.nav-glass):not(.nav-glass-clear) {
-  background: rgba(14, 22, 17, 0.92);
-  border-bottom-color: var(--xq-line);
-}
-
-/* 正文渲染的浅色底块 */
-html.xq-dark .markdown-body code {
-  background: #1f2e24;
-}
-
-html.xq-dark .markdown-body blockquote {
-  background: #17251c;
-}
-
-/* 前台纸面组件在暗色下的阴影加深 */
-html.xq-dark .moment-card {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-html.xq-dark .moment:hover .moment-card {
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-}
-
-html.xq-dark .fab-publish {
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
-}
-
 /* Shared surfaces for the public collections */
-.front-layout :is(.works-page, .memoir-page, .friends-page, .moments-page, .music-page) {
-  background:
-    radial-gradient(ellipse 65vw 520px at 4% 0%, var(--xq-cover-glow-green), transparent),
-    radial-gradient(ellipse 55vw 500px at 96% 16%, var(--xq-cover-glow-amber), transparent),
-    var(--xq-cover-scene);
-}
-
-.front-layout :is(.works-bar, .memoir-bar, .friends-bar) {
-  padding: clamp(22px, 4vw, 52px) clamp(18px, 4vw, 64px) 22px;
-  border-bottom: 1px solid var(--xq-cover-line);
-}
-
+.glass,
 .front-layout :is(.work-card, .postcard, .moment-card, .music-page .panel,
-  .about-grid, .works-state, .friends-state, .memoir-state, .feed-empty) {
+  .works-state, .friends-state, .memoir-state, .feed-empty) {
   background: linear-gradient(145deg, var(--xq-glass-sheen), transparent 45%), var(--xq-glass-bg);
   border: 1px solid var(--xq-glass-border);
   border-radius: 20px;
   box-shadow: var(--xq-glass-shadow), inset 0 0 0 1px var(--xq-glass-line);
   backdrop-filter: var(--xq-glass-blur);
-}
-
-.front-layout .about-grid {
-  padding: clamp(20px, 4vw, 52px);
-  gap: clamp(24px, 5vw, 72px);
 }
 
 .front-layout :is(.works-state, .friends-state, .memoir-state) {
@@ -634,22 +361,34 @@ html.xq-dark .fab-publish {
 }
 .memoir-page :is(.reel-item, .ring-card) img { border-radius: 7px; }
 
-.admin-shell {
-  --el-border-radius-base: 9px;
-  --el-card-border-radius: 16px;
+body {
+  background: var(--xq-cover-scene) fixed;
 }
-.admin-shell :is(.nav-item, .nav-sub) { border-radius: 12px; }
+.front-layout .site-main :is(.work-card, .moment-card, .postcard, .panel, .glass-panel, .rail-block, .cover-frame) {
+  border-radius: 24px;
+}
+.front-layout :is(.work-card .card-cover, .reel-item, .moment-image) { border-radius: 16px; }
+.front-layout :is(.el-button, .tag-link, .chip, .year-chip) { border-radius: 30px; }
+.front-layout :focus-visible { outline: 3px solid var(--el-color-primary); outline-offset: 3px; }
+.el-overlay { background: #091b3a5c; backdrop-filter: blur(9px); }
+.el-dialog, .el-message-box {
+  border: 1px solid var(--xq-glass-border);
+  background: var(--xq-glass-bg-strong);
+  backdrop-filter: var(--xq-glass-blur);
+  border-radius: 24px;
+  box-shadow: var(--xq-glass-shadow-hover);
+}
 .admin-shell .admin-main .el-card {
-  border: 1px solid var(--xq-glass-line);
-  border-radius: 16px;
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 20px;
+  background: var(--xq-glass-bg);
   box-shadow: var(--xq-glass-shadow);
 }
-.admin-shell .el-table {
-  --el-table-header-bg-color: var(--xq-paper);
-  border-radius: 12px;
-}
-
+.admin-shell .el-table { border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) {
-  .front-layout :is(.landing-actions a, .work-card, .postcard, .moment-card) { transition: none; }
-  .front-layout .landing-scroll i::after { animation: none; }
+  .front-layout *, .front-layout *::before, .front-layout *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

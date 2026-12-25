@@ -1,21 +1,15 @@
 <template>
   <div class="memoir-page">
-    <header class="memoir-bar">
-      <div class="bar-title">
-        <span class="m-kicker">RIDGE · PHOTO MEMOIR</span>
-        <h1 class="m-title">影像回忆录</h1>
+    <CollectionHeading kind="gallery" title="影像画廊" description="按时间翻看每一年的照片。">
+      <span v-if="photos.length">{{ photos.length }} 张照片</span>
+      <div v-if="photos.length" class="view-picker glass">
+        <button type="button" :aria-pressed="!reel" @click="reel = false">网格</button>
+        <button type="button" :aria-pressed="reel" @click="reel = true">流动</button>
       </div>
-      <div class="bar-meta">
-        <span v-if="!loading && photos.length" class="m-count">
-          {{ photos.length }} 张<template v-if="years.length > 1"> · {{ years.length }} 个年份</template>
-        </span>
-        <nav v-if="years.length > 1" class="year-nav">
-          <button v-for="y in years" :key="y.year" type="button" class="year-chip" @click="jumpYear(y.year)">
-            {{ y.year }}
-          </button>
-        </nav>
-      </div>
-    </header>
+      <nav v-if="years.length > 1" class="year-nav">
+        <button v-for="y in years" :key="y.year" type="button" class="year-chip" @click="jumpYear(y.year)">{{ y.year }}</button>
+      </nav>
+    </CollectionHeading>
 
     <div v-if="loading" class="memoir-state xq-container">
       <el-skeleton :rows="8" animated />
@@ -32,13 +26,13 @@
           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
       <p class="state-text">还没有照片</p>
-      <p class="state-hint">登录后台「相册管理」上传第一组照片，这里就会按年份生成你的回忆录</p>
+      <p class="state-hint">照片发布后会按年份展示在这里。</p>
     </div>
 
     <template v-else>
       <template v-for="(y, yi) in years" :key="y.year">
         <section class="year-scene" :data-year="y.year">
-          <div class="scene-head">
+          <div class="scene-head xq-container">
             <div class="scene-titles">
               <p class="scene-kicker">YEAR IN REVIEW · 年度回忆</p>
               <h2 class="band-year">{{ y.year }}</h2>
@@ -48,9 +42,15 @@
             <button type="button" class="explore-btn" @click="openBrowse(y)">
               <span class="explore-dot"></span>环形浏览
             </button>
-            <span class="scene-hint">自动流动 · 悬停暂停</span>
+            <span v-if="reel" class="scene-hint">自动流动 · 悬停暂停</span>
           </div>
-          <div class="reel-rows">
+          <div v-if="!reel" class="photo-grid xq-container">
+            <button v-for="p in y.all" :key="p.id" type="button" class="glass" @click="openDetail(p)">
+              <img :src="ossThumb(p.imageUrl, 640)" :alt="p.title || '查看照片'" loading="lazy" @error="onImgError($event, p.imageUrl)" />
+              <span v-if="p.title">{{ p.title }}</span>
+            </button>
+          </div>
+          <div v-show="reel" class="reel-rows">
             <div v-for="(row, ri) in y.reelRows" :key="ri" class="reel-row"
               @pointerenter="pauseRow" @pointerleave="resumeRow">
               <div class="reel-track" :data-dir="ri % 2 === 0 ? 1 : -1" :data-speed="ri % 2 === 0 ? 34 : 44">
@@ -61,7 +61,7 @@
               </div>
             </div>
           </div>
-          <div class="scene-foot">
+          <div v-if="reel" class="scene-foot">
             <span class="foot-main">点「环形浏览」按月翻看 {{ y.year }} 的全部影像</span>
             <span v-if="yi < years.length - 1" class="foot-next">下滑 · {{ years[yi + 1].year }} ↓</span>
           </div>
@@ -185,12 +185,14 @@
 </template>
 
 <script setup>
+import CollectionHeading from '../../components/CollectionHeading.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { getGalleryPhotosApi } from '../../api'
 
 const loading = ref(true)
 const loadError = ref(false)
 const photos = ref([])
+const reel = ref(false)
 const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches ?? false
 
 const ossThumb = (url, width = 480) =>
@@ -240,7 +242,7 @@ const years = computed(() => {
     const buckets = Array.from({ length: rowCount }, () => [])
     all.forEach((p, i) => buckets[i % rowCount].push(p))
     const reelRows = buckets.filter((row) => row.length)
-    return { year, count, months, reelRows }
+    return { year, count, months, reelRows, all }
   })
   result.sort((a, b) => {
     if (a.year === '未标年份') return 1
@@ -560,8 +562,16 @@ onMounted(async () => {
   document.querySelectorAll('.year-scene').forEach((el) => sceneObserver.observe(el))
   document.querySelectorAll('.reel-track').forEach((el) => reelResizeObserver.observe(el))
   measureReels()
-  reelRaf = requestAnimationFrame(tickReels)
 })
+
+watch(reel, enabled => {
+  cancelAnimationFrame(reelRaf)
+  if (enabled) {
+    reelLastTs = 0
+    scheduleMeasure()
+    reelRaf = requestAnimationFrame(tickReels)
+  }
+}, { flush: 'post' })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
@@ -576,54 +586,35 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .memoir-page {
-  /* 上提 65px 让封面底延伸到粘性导航下方，配合透明导航融合 */
-  margin-top: -65px;
-  padding-top: 65px;
-  background: var(--xq-cover-scene);
+
   min-height: calc(100vh - 64px);
   color: var(--xq-cover-ink-soft);
   padding-bottom: 20px;
 }
 
 /* ---------- 头部（紧凑栏） ---------- */
-.memoir-bar {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 28px;
-  flex-wrap: wrap;
-  padding: 22px 24px 6px;
+.view-picker { display: flex; gap: 4px; padding: 4px; }
+.view-picker button {
+  background: none; border: 0; font: inherit; color: var(--xq-ink-soft);
+  padding: 8px 18px; border-radius: 20px; cursor: pointer;
 }
-
-.m-kicker {
-  display: block;
-  margin: 0 0 6px;
-  font-size: 10.5px;
-  letter-spacing: 0.3em;
-  color: var(--xq-amber);
+.view-picker button[aria-pressed="true"] { background: var(--el-color-primary); color: white; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr)); gap: 20px; width: 100%; }
+.photo-grid button {
+  position: relative; padding: 6px; aspect-ratio: 4/3;
+  cursor: zoom-in; overflow: hidden; transition: transform .22s;
 }
-
-.m-title {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: clamp(24px, 2.6vw, 30px);
-  letter-spacing: 0.12em;
-  line-height: 1.2;
-  color: var(--xq-cover-ink);
+.photo-grid button:hover { transform: translateY(-4px); }
+.photo-grid img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 14px; }
+.photo-grid span {
+  position: absolute; bottom: 16px; left: 16px; max-width: calc(100% - 32px);
+  background: #081b3985; color: white; backdrop-filter: blur(12px);
+  padding: 6px 12px; border-radius: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-
-.bar-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px 18px;
-  flex-wrap: wrap;
-  padding-bottom: 2px;
-}
-
-.m-count {
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--xq-cover-ink-faint);
+@media(max-width: 600px) {
+  .photo-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .photo-grid button { aspect-ratio: 1; padding: 4px; }
+  .photo-grid span { font-size: 11px; left: 10px; bottom: 10px; }
 }
 
 .year-nav {
@@ -677,7 +668,7 @@ onBeforeUnmount(() => {
 
 /* ---------- 年度回忆（独立全屏场景） ---------- */
 .year-scene {
-  min-height: calc(100vh - 64px);
+  scroll-margin-top: 68px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -687,6 +678,7 @@ onBeforeUnmount(() => {
 }
 
 .scene-head {
+  width: 100%;
   display: flex;
   align-items: flex-end;
   gap: 14px;
@@ -755,7 +747,7 @@ onBeforeUnmount(() => {
   height: 210px;
   padding: 7px;
   border: none;
-  background: #ece6d8;
+  background: #edf3ff;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
   cursor: zoom-in;
   transition: box-shadow 0.2s;
@@ -839,7 +831,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 95;
-  background: rgba(3, 6, 4, 0.93);
+  background: rgba(5, 15, 34, 0.93);
   display: flex;
   flex-direction: column;
 }
@@ -897,7 +889,7 @@ onBeforeUnmount(() => {
   max-width: min(1200px, 92vw);
   max-height: 100%;
   padding: 14px;
-  background: #ece6d8;
+  background: #edf3ff;
   box-shadow: 0 46px 120px rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
@@ -1102,7 +1094,7 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(3, 6, 4, 0.96);
+  background: rgba(5, 15, 34, 0.96);
   color: rgba(245, 241, 230, 0.85);
   overflow: hidden;
 }
@@ -1201,7 +1193,7 @@ onBeforeUnmount(() => {
   height: 200px;
   margin: -100px 0 0 -75px;
   padding: 5px;
-  background: #ece6d8;
+  background: #edf3ff;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   backface-visibility: hidden;
   transform-origin: 50% 50%;
@@ -1264,7 +1256,7 @@ onBeforeUnmount(() => {
   inset: 0;
   display: flex;
   flex-direction: column;
-  background-color: rgba(6, 11, 8, 0.95);
+  background-color: rgba(5, 15, 34, 0.95);
 }
 
 .browse-head {
@@ -1358,7 +1350,7 @@ onBeforeUnmount(() => {
   margin: 0 0 10px;
   padding: 5px;
   border: none;
-  background: #ece6d8;
+  background: #edf3ff;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
   cursor: zoom-in;
   break-inside: avoid;

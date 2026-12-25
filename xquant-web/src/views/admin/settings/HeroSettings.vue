@@ -4,7 +4,7 @@
       <header class="card-head">
         <span class="card-kicker">01 · HERO</span>
         <h3 class="card-title">首页 Hero 背景与文案</h3>
-        <p class="card-sub">配置首页顶部报头的背景样式：默认米纸报头、纯色、图片或视频，文案留空时使用内置默认值。右侧为实时预览。</p>
+        <p class="card-sub">配置首页顶部报头的背景样式：默认雪山湖景、纯色、图片或视频，文案留空时使用内置默认值。右侧为实时预览。</p>
       </header>
 
       <div class="hero-layout">
@@ -12,7 +12,7 @@
           <el-form label-position="top">
             <el-form-item label="背景类型">
               <el-radio-group v-model="hero.type">
-                <el-radio-button value="default">默认报头</el-radio-button>
+                <el-radio-button value="default">雪山湖景</el-radio-button>
                 <el-radio-button value="color">纯色</el-radio-button>
                 <el-radio-button value="image">图片</el-radio-button>
                 <el-radio-button value="video">视频</el-radio-button>
@@ -76,25 +76,21 @@
         </div>
 
         <aside class="hero-preview">
-          <div class="hero-mini" :class="{ 'is-band': miniBand }" :style="miniStyle">
+          <div class="hero-mini is-band" :style="miniStyle">
             <video v-if="hero.type === 'video' && hero.videoUrl" class="mini-media" :src="hero.videoUrl" autoplay muted
               loop playsinline></video>
-            <div v-if="miniBand" class="mini-mask"></div>
-            <svg v-if="!miniBand" class="mini-ridge" viewBox="0 0 560 150" aria-hidden="true">
-              <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <div class="mini-mask"></div>
             <div class="mini-inner">
               <div class="mini-eyebrow">{{ hero.eyebrow || HERO_TEXT_DEFAULTS.eyebrow }}</div>
               <div class="mini-title">{{ hero.title || HERO_TEXT_DEFAULTS.title }}</div>
               <div class="mini-slogan">{{ hero.slogan || HERO_TEXT_DEFAULTS.slogan }}</div>
               <div class="mini-meta">
-                <span class="mini-search">搜索文章标题或摘要…</span>
-                <span class="mini-issue">期次 26 · 12</span>
+                <span class="mini-search">阅读博客 →</span>
+                <span class="mini-issue">关于我</span>
               </div>
             </div>
           </div>
-          <p class="preview-hint">实时预览，保存后与首页一致</p>
+          <p class="preview-hint">首页背景与文案预览</p>
         </aside>
       </div>
     </section>
@@ -122,11 +118,6 @@ const hero = reactive({
 
 const presetColors = ['#14532d', '#0f766e', '#1e3a2f', '#365314', '#9a3412', '#1e293b', '#0f172a']
 
-const miniBand = computed(() =>
-  (hero.type === 'video' && !!hero.videoUrl) ||
-  (hero.type === 'image' && !!hero.imageUrl) ||
-  (hero.type === 'color' && !!hero.color)
-)
 const miniStyle = computed(() => {
   if (hero.type === 'color' && hero.color) return { background: hero.color }
   if (hero.type === 'image' && hero.imageUrl) return { backgroundImage: `url("${hero.imageUrl}")` }
@@ -209,7 +200,7 @@ onMounted(load)
   border: 1px solid var(--xq-line);
   border-radius: 10px;
   overflow: hidden;
-  background: var(--xq-paper-deep) center / cover no-repeat;
+  background: var(--xq-paper-deep) url(/ridge.webp) center / cover no-repeat;
 }
 
 .mini-media {
@@ -226,15 +217,7 @@ onMounted(load)
   background: rgba(14, 22, 17, 0.32);
 }
 
-.mini-ridge {
-  position: absolute;
-  right: -30px;
-  bottom: -8px;
-  width: 420px;
-  color: var(--xq-primary);
-  opacity: 0.12;
-  pointer-events: none;
-}
+
 
 .mini-inner {
   position: relative;
@@ -255,7 +238,7 @@ onMounted(load)
 
 .mini-title {
   font-family: var(--xq-serif);
-  font-size: 34px;
+  font-size: clamp(18px, 2vw, 34px);
   font-weight: 700;
   color: var(--xq-ink);
   margin-bottom: 8px;
@@ -281,13 +264,13 @@ onMounted(load)
 }
 
 .mini-search {
-  flex: 0 1 300px;
+  flex: none;
   padding: 8px 12px;
   font-size: 12px;
   color: var(--xq-ink-muted);
   background: var(--xq-sheet);
   border: 1px solid var(--xq-line-strong);
-  border-radius: 5px;
+  border-radius: 30px;
 }
 
 .mini-issue {

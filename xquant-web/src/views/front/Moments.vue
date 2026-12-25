@@ -1,12 +1,8 @@
 <template>
   <div class="moments-page">
-    <div class="xq-container moments-wrap">
-      <header class="moments-head">
-        <p class="head-kicker">MOMENTS · 说说</p>
-        <h1 class="head-title">随手记下的山间碎语</h1>
-        <p class="head-desc">不构成文章的念头、片段与瞬间，都放在这里。</p>
-      </header>
+    <CollectionHeading kind="moments" title="说说" description="随手记下的想法、片段和日常。" />
 
+    <div class="xq-container moments-wrap">
       <section class="feed">
         <div v-if="moments.length" class="trail">
           <article v-for="moment in moments" :key="moment.id" class="moment">
@@ -189,6 +185,7 @@
 </template>
 
 <script setup>
+import CollectionHeading from '../../components/CollectionHeading.vue'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import { EditPen, Loading, Plus } from '@element-plus/icons-vue'
@@ -363,133 +360,29 @@ onBeforeUnmount(() => {
   padding: 6px 0 64px;
 }
 
-.moments-wrap {
-  max-width: 880px;
-}
-
-.moments-head {
-  padding: 40px 0 6px;
-}
-
-.head-kicker {
-  margin: 0 0 10px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.26em;
-  color: var(--xq-amber);
-}
-
-.head-title {
-  margin: 0 0 8px;
-  font-family: var(--xq-serif);
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--xq-ink);
-}
-
-.head-desc {
-  margin: 0;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  color: var(--xq-ink-muted);
-}
-
-/* ---------- 山径流：中轴虚线 + 左右交错的卡片 ---------- */
-.feed {
-  margin-top: 30px;
-}
-
-.trail {
-  position: relative;
-  padding: 4px 0 10px;
-}
-
+.moments-wrap, .moments-page .collection-heading { max-width: 820px; }
+.trail { position: relative; padding-left: 32px; }
 .trail::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  transform: translateX(-50%);
-  background-image: linear-gradient(to bottom, var(--xq-line-strong) 0 5px, transparent 5px 11px);
-  background-size: 1px 11px;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 34px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 34px), transparent 100%);
+  inset: 30px auto 0 7px;
+  width: 2px;
+  background: linear-gradient(var(--xq-line-strong), transparent);
 }
-
-.moment {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr);
-  align-items: start;
-  margin-bottom: 26px;
-}
-
-.moment:last-child {
-  margin-bottom: 0;
-}
-
+.moment { position: relative; margin-bottom: 24px; }
 .moment-node {
-  grid-column: 2;
-  justify-self: center;
-  margin-top: 20px;
-  position: relative;
-  z-index: 1;
-  width: 9px;
-  height: 9px;
-  background: var(--xq-amber);
-  transform: rotate(45deg);
-  box-shadow: 0 0 0 4px var(--xq-paper);
-}
-
-.moment-node::after {
-  content: '';
   position: absolute;
-  top: 50%;
-  width: 30px;
-  height: 1px;
-  background: var(--xq-line-strong);
+  top: 28px;
+  left: -32px;
+  width: 16px;
+  height: 16px;
+  background: var(--xq-primary);
+  border: 4px solid var(--xq-sheet);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--xq-line);
 }
+.moment-card { padding: clamp(16px, 3vw, 28px); transition: box-shadow .2s; }
 
-.moment:nth-child(odd) .moment-node::after {
-  right: calc(50% + 6px);
-}
-
-.moment:nth-child(even) .moment-node::after {
-  left: calc(50% + 6px);
-}
-
-.moment-card {
-  grid-column: 1;
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-line);
-  border-radius: 14px;
-  padding: 15px 20px 17px;
-  box-shadow: 0 1px 2px rgba(32, 42, 36, 0.05);
-  transform: rotate(-0.4deg);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-}
-
-.moment:nth-child(even) .moment-card {
-  grid-column: 3;
-  transform: rotate(0.4deg);
-}
-
-.moment:hover .moment-card {
-  transform: rotate(0deg) translateY(-2px);
-  box-shadow: 0 10px 24px rgba(32, 42, 36, 0.1);
-  border-color: var(--xq-line-strong);
-}
-
-.trail .moment:only-child .moment-card {
-  grid-column: 1 / -1;
-  max-width: 620px;
-  margin: 0 auto;
-}
-
-/* ---------- 卡片内容 ---------- */
 .moment-meta {
   display: flex;
   align-items: baseline;
@@ -898,7 +791,7 @@ onBeforeUnmount(() => {
   height: 54px;
   border: none;
   border-radius: 50%;
-  background: var(--xq-primary);
+  background: var(--el-color-primary);
   color: #fffdf7;
   font-size: 22px;
   display: flex;
@@ -1265,35 +1158,8 @@ onBeforeUnmount(() => {
 
 /* ---------- 移动端：左轴单列 ---------- */
 @media (max-width: 720px) {
-  .trail::before {
-    left: 13px;
-  }
-
-  .moment {
-    display: block;
-    padding-left: 38px;
-    margin-bottom: 20px;
-  }
-
-  .moment-node {
-    position: absolute;
-    left: 13px;
-    top: 19px;
-    margin: 0;
-    transform: translateX(-50%) rotate(45deg);
-  }
-
-  .moment-node::after {
-    display: none;
-  }
-
-  .moment-card,
-  .moment:nth-child(even) .moment-card,
-  .trail .moment:only-child .moment-card {
-    transform: none;
-    max-width: none;
-  }
-
+  .trail { padding-left: 0; }
+  .trail::before, .moment-node { display: none; }
   .moment-tools {
     opacity: 1;
   }
@@ -1307,13 +1173,7 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
-  .moments-head {
-    padding-top: 28px;
-  }
 
-  .head-title {
-    font-size: 24px;
-  }
 
   .moment-images {
     grid-template-columns: repeat(3, minmax(0, 96px));

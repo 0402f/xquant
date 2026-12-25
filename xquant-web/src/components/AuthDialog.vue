@@ -30,7 +30,7 @@
         <el-form-item>
           <el-input v-model="loginForm.password" type="password" placeholder="密码" size="large" show-password />
         </el-form-item>
-        <el-button type="primary" size="large" class="auth-btn" :loading="loginLoading" @click="submitLogin">
+        <el-button type="primary" size="large" round class="auth-btn" :loading="loginLoading" @click="submitLogin">
           登 录
         </el-button>
       </el-form>
@@ -146,9 +146,10 @@ async function submitRegister() {
 <style>
 .auth-dialog.el-dialog {
   --el-dialog-padding-primary: 0;
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-line);
-  border-radius: 14px;
+  background: var(--xq-glass-bg-strong);
+  backdrop-filter: var(--xq-glass-blur);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 28px;
   overflow: hidden;
   box-shadow: 0 24px 64px rgba(32, 42, 36, 0.24);
 }
@@ -212,12 +213,17 @@ async function submitRegister() {
   position: relative;
   display: flex;
   justify-content: center;
-  gap: 36px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--xq-glass-line);
 }
 
 .auth-tab {
   position: relative;
-  padding: 4px 2px 10px;
+  padding: 9px;
+  flex: 1;
+  border-radius: 12px;
   border: none;
   background: none;
   font-size: 14px;
@@ -232,19 +238,10 @@ async function submitRegister() {
 }
 
 .auth-tab.on {
-  color: var(--xq-ink);
+  color: var(--xq-primary);
   font-weight: 600;
-}
-
-.auth-tab.on::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 26px;
-  height: 2px;
-  transform: translateX(-50%);
-  background: var(--xq-amber);
+  background: var(--xq-sheet);
+  box-shadow: var(--xq-glass-shadow);
 }
 
 .auth-subtitle {
@@ -259,13 +256,13 @@ async function submitRegister() {
   height: 44px;
   background: var(--xq-sheet);
   border: 1px solid var(--xq-line-strong);
-  border-radius: 6px;
+  border-radius: 14px;
   box-shadow: none;
 }
 
 .auth-body :deep(.el-input__wrapper.is-focus) {
   border-color: var(--xq-primary);
-  box-shadow: 0 0 0 1px rgba(20, 83, 45, 0.18);
+  box-shadow: 0 0 0 1px rgba(20, 98, 214, 0.18);
 }
 
 .auth-btn {

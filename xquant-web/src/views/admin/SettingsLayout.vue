@@ -78,13 +78,10 @@ const previewHome = () => router.push('/')
   gap: 22px 28px;
   flex-wrap: wrap;
   padding: 26px 30px;
-  border-radius: 14px;
+  border-radius: 24px;
   overflow: hidden;
   color: #f2efe4;
-  background:
-    radial-gradient(520px 260px at 88% -30%, rgba(217, 160, 91, 0.18), transparent 62%),
-    radial-gradient(460px 280px at -4% 130%, rgba(27, 67, 50, 0.7), transparent 70%),
-    linear-gradient(135deg, #0e2317, #0a1710);
+  background: linear-gradient(100deg, #081d46e0, #10264ea8), url(/ridge.webp) center / cover;
   box-shadow: 0 16px 34px rgba(10, 23, 16, 0.2);
 }
 
@@ -223,8 +220,8 @@ const previewHome = () => router.push('/')
   gap: 10px;
   padding: 9px 16px 9px 13px;
   border: 1px solid var(--xq-line);
-  border-radius: 10px;
-  background: var(--xq-sheet);
+  border-radius: 16px;
+  background: var(--xq-glass-bg);
   color: var(--xq-ink-soft);
   font: inherit;
   cursor: pointer;
@@ -241,7 +238,7 @@ const previewHome = () => router.push('/')
   background: var(--xq-primary);
   border-color: var(--xq-primary);
   color: #fffdf7;
-  box-shadow: 0 10px 22px rgba(20, 83, 45, 0.2);
+  box-shadow: 0 10px 22px rgba(20, 98, 214, 0.2);
   transform: none;
 }
 
@@ -252,7 +249,7 @@ const previewHome = () => router.push('/')
 }
 
 .set-tab.active .set-tab-no {
-  color: #e8c48c;
+  color: #cde4ff;
   opacity: 1;
 }
 

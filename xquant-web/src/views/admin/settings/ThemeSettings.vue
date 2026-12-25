@@ -4,7 +4,7 @@
       <header class="card-head">
         <span class="card-kicker">02 · NAVIGATION</span>
         <h3 class="card-title">导航栏主题</h3>
-        <p class="card-sub">米纸默认可弱化存在感；深色玻璃在首页背景为视频/图片时自动全透明悬浮，与画面融合，其他页面保持玻璃底；也可自定义颜色。</p>
+        <p class="card-sub">自适应玻璃会随首页背景和明暗模式切换。也可以固定为深色玻璃，或为导航指定颜色。</p>
       </header>
 
       <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">
@@ -13,14 +13,14 @@
           <span class="on">首页</span>
           <span>博客</span>
         </span>
-        <span class="nav-mini-user">登录 / 注册</span>
+        <span class="nav-mini-user">登录</span>
       </div>
-      <p class="preview-hint">实时预览，保存后全站导航一致</p>
+      <p class="preview-hint">导航颜色预览</p>
 
       <el-form label-position="top">
         <el-form-item label="导航样式">
           <el-radio-group v-model="theme.navStyle">
-            <el-radio-button value="paper">米纸</el-radio-button>
+            <el-radio-button value="paper">自适应玻璃</el-radio-button>
             <el-radio-button value="glass">深色玻璃</el-radio-button>
             <el-radio-button value="custom">自定义颜色</el-radio-button>
           </el-radio-group>
@@ -111,8 +111,8 @@ onMounted(load)
   height: 58px;
   padding: 0 18px;
   border: 1px solid var(--xq-line);
-  border-radius: 8px;
-  background: rgba(245, 241, 230, 0.9);
+  border-radius: 32px;
+  background: var(--xq-glass-bg-strong);
   color: var(--xq-ink);
   overflow: hidden;
   transition: background 0.2s, border-color 0.2s;
@@ -121,6 +121,7 @@ onMounted(load)
 .nav-mini-links {
   display: flex;
   gap: 16px;
+  align-items: center;
   font-size: 12.5px;
   color: var(--xq-ink-muted);
 }
@@ -128,8 +129,10 @@ onMounted(load)
 .nav-mini-links .on {
   color: var(--xq-ink);
   font-weight: 600;
-  padding-bottom: 2px;
-  border-bottom: 2px solid var(--xq-amber);
+  padding: 8px 12px;
+  border-radius: 22px;
+  background: var(--xq-primary);
+  color: white;
 }
 
 .nav-mini-user {
@@ -139,7 +142,7 @@ onMounted(load)
 }
 
 .nav-mini.mini-glass {
-  background: rgba(14, 22, 17, 0.62);
+  background: rgb(22 40 75 / .7);
   border-color: rgba(255, 253, 247, 0.16);
   backdrop-filter: blur(10px);
 }
@@ -158,7 +161,7 @@ onMounted(load)
 }
 
 .nav-mini.mini-light .nav-mini-links .on {
-  color: var(--xq-sheet);
+  color: var(--xq-ink); background: white;
 }
 
 .theme-card :deep(.el-form) {

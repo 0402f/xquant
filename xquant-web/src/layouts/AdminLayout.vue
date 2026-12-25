@@ -1,6 +1,7 @@
 <template>
-  <div class="admin-shell">
-    <aside class="admin-aside">
+  <div class="admin-shell" @keydown.esc="menuOpen = false">
+    <div v-if="menuOpen" class="aside-mask" @click="menuOpen = false"></div>
+    <aside id="console-nav" class="admin-aside" :class="{ open: menuOpen }">
       <div class="aside-brand">
         <BrandLogo :size="27" text="Ridge Admin" font-size="15px" />
       </div>
@@ -53,6 +54,8 @@
 
     <div class="admin-body">
       <header class="admin-topbar">
+        <button type="button" class="menu-control" aria-controls="console-nav" :aria-expanded="menuOpen"
+          aria-label="切换后台导航" @click="menuOpen = !menuOpen"><el-icon><Expand /></el-icon></button>
         <div class="topbar-crumb">
           <p class="crumb-kicker">{{ activeGroup.en }} · {{ activeGroup.label }}</p>
           <h1 class="crumb-title">{{ pageTitle }}</h1>
@@ -90,7 +93,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight } from '@element-plus/icons-vue'
+import { ArrowRight, Expand } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { playerState } from '../stores/musicPlayer'
 import BrandLogo from '../components/BrandLogo.vue'
@@ -131,6 +134,7 @@ const activeGroup = computed(() =>
 const isGroupActive = (group) => group.key === activeGroup.value.key
 const isTabActive = (tab) => tab.names.includes(route.name)
 
+const menuOpen = ref(false)
 const expandedKeys = reactive(new Set())
 const isExpanded = (key) => expandedKeys.has(key)
 
@@ -140,6 +144,7 @@ watch(() => activeGroup.value.key, () => {
 }, { immediate: true })
 
 const go = (path) => {
+  menuOpen.value = false
   if (route.path !== path) router.push(path)
 }
 
@@ -150,7 +155,7 @@ const toggleGroup = (group) => {
   }
   expandedKeys.clear()
   expandedKeys.add(group.key)
-  if (!isGroupActive(group)) go(group.tabs[0].path)
+  if (!menuOpen.value && !isGroupActive(group)) go(group.tabs[0].path)
 }
 
 /* ---------- 侧栏待审徽标 ---------- */
@@ -193,14 +198,16 @@ const handleCommand = (command) => {
 
 <style scoped>
 .admin-shell {
-  --adm-side-top: #0e2317;
-  --adm-side-bottom: #091510;
-  --adm-cream: #f2efe4;
-  --adm-amber: #d9a05b;
+  --adm-side-top: #183a66de;
+  --adm-side-bottom: #0b1e40f5;
+  --adm-cream: #f4f8ff;
+  --adm-amber: #9ecaff;
   display: flex;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
-  background: var(--xq-paper);
+  padding: 14px;
+  gap: 16px;
+  background: var(--xq-cover-scene);
 }
 
 /* ---------- 侧栏 ---------- */
@@ -209,8 +216,11 @@ const handleCommand = (command) => {
   flex: none;
   display: flex;
   flex-direction: column;
-  width: 232px;
-  background: linear-gradient(180deg, var(--adm-side-top) 0%, var(--adm-side-bottom) 72%);
+  width: 224px;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--xq-glass-shadow);
+  background: linear-gradient(180deg, var(--adm-side-top) 0%, var(--adm-side-bottom) 72%), url(/ridge.webp) 75% center / cover;
   color: var(--adm-cream);
 }
 
@@ -218,7 +228,7 @@ const handleCommand = (command) => {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(360px 220px at 0% 0%, rgba(27, 67, 50, 0.55), transparent 70%);
+  background: radial-gradient(360px 220px at 0% 0%, rgba(44, 118, 238, 0.55), transparent 70%);
   pointer-events: none;
 }
 
@@ -229,7 +239,7 @@ const handleCommand = (command) => {
   right: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 253, 247, 0.08);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .aside-brand {
@@ -239,7 +249,7 @@ const handleCommand = (command) => {
   display: flex;
   align-items: center;
   padding: 0 20px;
-  border-bottom: 1px solid rgba(255, 253, 247, 0.07);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .aside-brand :deep(.brand-logo) {
@@ -252,7 +262,7 @@ const handleCommand = (command) => {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.24em;
-  color: rgba(242, 239, 228, 0.32);
+  color: rgba(229, 240, 255, 0.64);
 }
 
 .aside-nav {
@@ -269,12 +279,12 @@ const handleCommand = (command) => {
   display: flex;
   align-items: center;
   gap: 11px;
-  height: 42px;
+  height: 46px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 14px;
   background: none;
-  color: rgba(242, 239, 228, 0.62);
+  color: rgba(229, 240, 255, 0.8);
   font-size: 13.5px;
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -282,20 +292,20 @@ const handleCommand = (command) => {
 }
 
 .nav-item:hover {
-  background: rgba(255, 253, 247, 0.06);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--adm-cream);
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, rgba(27, 67, 50, 0.92), rgba(20, 53, 38, 0.55));
-  border-color: rgba(255, 253, 247, 0.09);
+  background: linear-gradient(90deg, rgba(44, 118, 238, 0.92), rgba(56, 117, 225, 0.55));
+  border-color: rgba(255, 255, 255, 0.09);
   box-shadow: inset 2px 0 0 var(--adm-amber), 0 6px 16px rgba(0, 0, 0, 0.22);
   color: #fffdf7;
 }
 
 .nav-icon {
   font-size: 16px;
-  color: rgba(242, 239, 228, 0.5);
+  color: rgba(229, 240, 255, 0.76);
   transition: color 0.18s ease;
 }
 
@@ -331,24 +341,24 @@ const handleCommand = (command) => {
 
 /* 有子项的分组父级：当前分组时轻量高亮，不抢子项的指示条 */
 .nav-item.nav-parent.is-current {
-  background: rgba(255, 253, 247, 0.05);
-  border-color: rgba(255, 253, 247, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.08);
   color: #fffdf7;
 }
 
 .nav-arrow {
   font-size: 12px;
-  color: rgba(242, 239, 228, 0.3);
+  color: rgba(229, 240, 255, 0.3);
   transition: transform 0.22s ease, color 0.18s ease;
 }
 
 .nav-item.nav-parent:hover .nav-arrow {
-  color: rgba(242, 239, 228, 0.55);
+  color: rgba(229, 240, 255, 0.55);
 }
 
 .nav-item.nav-parent.is-open .nav-arrow {
   transform: rotate(90deg);
-  color: rgba(242, 239, 228, 0.55);
+  color: rgba(229, 240, 255, 0.55);
 }
 
 /* 二级菜单：展开/收起 + 缩进子项，左侧细引导线 */
@@ -380,7 +390,7 @@ const handleCommand = (command) => {
   top: 5px;
   bottom: 5px;
   width: 1px;
-  background: linear-gradient(180deg, rgba(255, 253, 247, 0.14), rgba(255, 253, 247, 0.04));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
 }
 
 .nav-sub {
@@ -392,7 +402,7 @@ const handleCommand = (command) => {
   border: 1px solid transparent;
   border-radius: 7px;
   background: none;
-  color: rgba(242, 239, 228, 0.5);
+  color: rgba(229, 240, 255, 0.76);
   font-size: 13px;
   letter-spacing: 0.03em;
   cursor: pointer;
@@ -401,13 +411,13 @@ const handleCommand = (command) => {
 }
 
 .nav-sub:hover {
-  background: rgba(255, 253, 247, 0.05);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--adm-cream);
 }
 
 .nav-sub.active {
-  background: linear-gradient(90deg, rgba(27, 67, 50, 0.7), rgba(20, 53, 38, 0.3));
-  border-color: rgba(255, 253, 247, 0.07);
+  background: linear-gradient(90deg, rgba(44, 118, 238, 0.7), rgba(56, 117, 225, 0.3));
+  border-color: rgba(255, 255, 255, 0.07);
   color: #fffdf7;
   font-weight: 600;
 }
@@ -417,17 +427,17 @@ const handleCommand = (command) => {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: rgba(242, 239, 228, 0.22);
+  background: rgba(229, 240, 255, 0.22);
   transition: background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .nav-sub:hover .sub-dot {
-  background: rgba(242, 239, 228, 0.45);
+  background: rgba(229, 240, 255, 0.45);
 }
 
 .nav-sub.active .sub-dot {
   background: var(--adm-amber);
-  box-shadow: 0 0 6px rgba(217, 160, 91, 0.5);
+  box-shadow: 0 0 6px rgba(94, 164, 255, 0.5);
 }
 
 .sub-label {
@@ -446,7 +456,7 @@ const handleCommand = (command) => {
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: rgba(217, 160, 91, 0.9);
+  background: rgba(94, 164, 255, 0.9);
   color: #21160a;
   font-family: var(--xq-mono);
   font-size: 10px;
@@ -461,12 +471,12 @@ const handleCommand = (command) => {
   flex-direction: column;
   gap: 8px;
   padding: 16px 22px 20px;
-  border-top: 1px solid rgba(255, 253, 247, 0.07);
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .foot-ridge {
   width: 84px;
-  color: #7ea78d;
+  color: #9bc7ff;
   opacity: 0.45;
 }
 
@@ -474,7 +484,7 @@ const handleCommand = (command) => {
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.12em;
-  color: rgba(242, 239, 228, 0.32);
+  color: rgba(229, 240, 255, 0.32);
 }
 
 /* ---------- 顶栏 ---------- */
@@ -493,8 +503,10 @@ const handleCommand = (command) => {
   gap: 20px;
   height: 64px;
   padding: 0 24px;
-  background: var(--xq-sheet);
-  border-bottom: 1px solid var(--xq-line);
+  background: var(--xq-glass-bg);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 20px;
+  box-shadow: var(--xq-glass-shadow);
 }
 
 .topbar-crumb {
@@ -568,8 +580,7 @@ const handleCommand = (command) => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 24px 28px;
-  background: var(--xq-paper);
+  padding: 18px 4px 28px;
   transition: padding-bottom 0.3s ease;
 }
 
@@ -610,5 +621,38 @@ const handleCommand = (command) => {
   .adm-page-leave-to {
     transform: none;
   }
+}
+
+.menu-control, .aside-mask { display: none; }
+.admin-main :deep(:is(.page-card, .settings-card, .stat-card, .chart-card)) {
+  background: var(--xq-glass-bg);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 20px;
+  box-shadow: var(--xq-glass-shadow);
+}
+.admin-main :deep(.el-table) {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+}
+.admin-main :deep(.el-table td.el-table-fixed-column--right) { background: var(--xq-sheet); }
+.admin-main :deep(.el-table .cell) { padding-block: 4px; }
+.admin-main :deep(.pager) { overflow: auto; }
+@media (max-width: 900px) {
+  .admin-shell { padding: 9px; }
+  .admin-aside { position: fixed; inset: 9px auto 9px 9px; display: none; z-index: 101; }
+  .admin-aside.open { display: flex; }
+  .aside-mask { display: block; position: fixed; inset: 0; background: #0e1e384d; backdrop-filter: blur(6px); z-index: 100; }
+  .menu-control {
+    display: grid; place-items: center; width: 38px; height: 38px; color: var(--xq-primary);
+    font-size: 20px; border: none; border-radius: 13px; background: var(--xq-sheet); cursor: pointer;
+  }
+  .admin-topbar { gap: 10px; padding: 10px; }
+  .crumb-title { font-size: 17px; }
+  .topbar-actions { margin-left: auto; gap: 4px; }
+  .crumb-kicker, .topbar-sep, .user-name { display: none; }
+  .admin-main :deep(.page-card) { padding: 14px; }
+  .admin-main :deep(.pager) { justify-content: start; }
+  .admin-main :deep(.el-table .el-table-fixed-column--right) { position: static; }
+  .admin-main :deep(.el-table .el-table-fixed-column--right::before) { display: none; }
 }
 </style>

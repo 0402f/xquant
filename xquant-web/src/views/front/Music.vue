@@ -2,22 +2,14 @@
   <div class="music-page">
     <!-- 报头：拾音成径 -->
     <section class="sound-bar">
-      <svg class="bar-ridge" viewBox="0 0 560 150" aria-hidden="true">
-        <path d="M0 142 L96 18 L168 88 L256 0 L338 96 L420 34 L470 96 L560 26" pathLength="100"
-          fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
       <div class="xq-container bar-inner">
         <div class="bar-copy">
           <div class="bar-kicker-row">
             <span class="bar-kicker">RIDGE · SOUNDTRACK</span>
             <span v-if="syncText" class="bar-sync">LAST SYNC · {{ syncText }}</span>
           </div>
-          <h1 class="bar-title">拾音成径</h1>
-          <svg class="bar-stroke" viewBox="0 0 220 12" aria-hidden="true">
-            <path d="M3 8 C 52 2.5, 128 2, 217 6" pathLength="100" fill="none" stroke="currentColor"
-              stroke-width="2.4" stroke-linecap="round" />
-          </svg>
-          <p class="bar-sub">把反复播放的声音收成一条上山的路。深夜的鼓点、清晨的弦乐、偶然撞见的一整张专辑，都在这里。</p>
+          <h1 class="bar-title">山脊电台</h1>
+          <p class="bar-sub">放一首歌，听听最近收藏的旋律。</p>
 
           <div v-if="songs.length" class="bar-stats">
             <div class="stat">
@@ -292,7 +284,7 @@
           <path d="M2 31 L30 6 L46 20 L64 2 L82 26 L96 10 L118 30" fill="none" stroke="currentColor"
             stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
-        <p class="empty-text">听单还在山风里。等管理员同步网易云之后，这里会亮起来。</p>
+        <p class="empty-text">暂时没有收藏的歌曲。</p>
       </div>
     </div>
   </div>
@@ -720,39 +712,18 @@ onBeforeUnmount(() => {
 <style scoped>
 /* ---------- 声音封面带 ---------- */
 .sound-bar {
-  position: relative;
-  overflow: hidden;
-  margin-top: -65px;
-  padding-top: 65px;
-  color: var(--xq-cover-ink-soft);
-  background:
-    radial-gradient(1100px 520px at 86% -14%, var(--xq-cover-glow-green), transparent 62%),
-    radial-gradient(880px 420px at -8% 112%, var(--xq-cover-glow-amber), transparent 60%),
-    var(--xq-cover-bg);
-  border-bottom: 1px solid var(--xq-cover-line);
+  margin: 28px auto 0;
+  max-width: 1080px;
+  width: calc(100% - 40px);
 }
-
-.bar-ridge {
-  position: absolute;
-  right: -36px;
-  bottom: -14px;
-  width: 520px;
-  color: var(--xq-cover-ridge);
-  pointer-events: none;
+.sound-bar .bar-inner {
+  padding-inline: clamp(20px, 4vw, 64px);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 32px;
+  box-shadow: var(--xq-glass-shadow);
+  background: linear-gradient(120deg, var(--xq-glass-bg-strong), var(--xq-glass-bg)), radial-gradient(ellipse at 85% 80%, var(--sky-violet), transparent);
+  backdrop-filter: var(--xq-glass-blur);
 }
-
-.bar-ridge path {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: ridge-draw 1.8s 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes ridge-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 .bar-inner {
   position: relative;
   z-index: 1;
@@ -788,33 +759,14 @@ onBeforeUnmount(() => {
 }
 
 .bar-title {
-  margin-top: 10px;
-  font-family: var(--xq-art);
-  font-size: 54px;
+  margin: 14px 0;
+  font-family: var(--xq-sans);
+  font-size: clamp(32px, 4vw, 48px);
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1.16;
   color: var(--xq-cover-ink);
   animation: copy-rise 0.7s 0.14s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
-}
-
-.bar-stroke {
-  display: block;
-  width: 196px;
-  margin: 6px 0 0 4px;
-  color: var(--xq-cover-accent);
-}
-
-.bar-stroke path {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: stroke-draw 1.1s 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-@keyframes stroke-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
 }
 
 .bar-sub {
@@ -872,10 +824,10 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  border: 1px solid var(--xq-cover-accent);
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--xq-cover-accent);
+  background: var(--el-color-primary);
+  color: white;
   font-size: 13px;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -1041,8 +993,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle, #24352a, #14211a);
-  color: var(--xq-cover-accent);
+  background: linear-gradient(140deg, #f9b275, #ef526a);
+  color: #fff;
   font-size: 34px;
 }
 
@@ -1284,23 +1236,7 @@ onBeforeUnmount(() => {
 }
 
 /* 四角裁切标，像一张待印的样张 */
-.panel::before {
-  content: '';
-  position: absolute;
-  inset: 9px;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.45;
-  background:
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left top / 12px 1px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left top / 1px 12px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right top / 12px 1px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right top / 1px 12px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left bottom / 12px 1px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) left bottom / 1px 12px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 12px 1px no-repeat,
-    linear-gradient(var(--xq-line-strong), var(--xq-line-strong)) right bottom / 1px 12px no-repeat;
-}
+
 
 /* 听单主栏 + 右侧粘性栏 */
 .music-grid {
@@ -2401,7 +2337,9 @@ onBeforeUnmount(() => {
   }
 
   .bar-stats {
-    gap: 8px 22px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
     margin-top: 20px;
   }
 

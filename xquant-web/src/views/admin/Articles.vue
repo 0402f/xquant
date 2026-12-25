@@ -13,7 +13,27 @@
       <el-button type="primary" @click="$router.push('/admin/articles/edit')">写文章</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
+    <div v-if="compact" class="article-list" v-loading="loading">
+      <el-empty v-if="!loading && !list.length" description="暂无文章" />
+      <article v-for="row in list" :key="row.id">
+        <div class="status-line">
+          <span>#{{ row.id }}</span>
+          <el-tag :type="row.status === 1 ? 'success' : 'info'" size="small">
+            {{ row.status === 1 ? '已发布' : '草稿' }}
+          </el-tag>
+          <el-tag v-if="row.isTop === 1" type="warning" size="small">置顶</el-tag>
+        </div>
+        <h2>{{ row.title }}</h2>
+        <div class="status-line">
+          <span>{{ row.viewCount ?? 0 }} 次浏览</span>
+          <time v-if="row.publishedAt">{{ format(row.publishedAt) }}</time>
+        </div>
+        <div class="row-actions">
+          <ArticleActions :row="row" @status="toggleStatus(row, $event)" @pin="toggleTop(row)" @remove="remove(row)" />
+        </div>
+      </article>
+    </div>
+    <el-table v-else :data="list" v-loading="loading" stripe>
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
       <el-table-column label="状态" width="90">
@@ -35,23 +55,7 @@
       </el-table-column>
       <el-table-column label="操作" width="260" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="$router.push(`/admin/articles/edit/${row.id}`)">
-            编辑
-          </el-button>
-          <el-button v-if="row.status === 0" link type="success" size="small" @click="toggleStatus(row, 1)">
-            发布
-          </el-button>
-          <el-button v-else link type="warning" size="small" @click="toggleStatus(row, 0)">
-            下架
-          </el-button>
-          <el-button link size="small" @click="toggleTop(row)">
-            {{ row.isTop === 1 ? '取消置顶' : '置顶' }}
-          </el-button>
-          <el-popconfirm title="确认删除这篇文章？" @confirm="remove(row)">
-            <template #reference>
-              <el-button link type="danger" size="small">删除</el-button>
-            </template>
-          </el-popconfirm>
+          <ArticleActions :row="row" @status="toggleStatus(row, $event)" @pin="toggleTop(row)" @remove="remove(row)" />
         </template>
       </el-table-column>
     </el-table>
@@ -64,10 +68,17 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import ArticleActions from './ArticleActions.vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { adminDeleteArticleApi, adminGetArticlesApi, adminUpdateArticleStatusApi } from '../../api'
+
+const screen = window.matchMedia('(max-width: 700px)')
+const compact = ref(screen.matches)
+const resize = () => { compact.value = screen.matches }
+onMounted(() => screen.addEventListener('change', resize))
+onBeforeUnmount(() => screen.removeEventListener('change', resize))
 
 const loading = ref(false)
 const list = ref([])
@@ -154,5 +165,24 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.article-list { display: grid; gap: 12px; min-height: 90px; }
+.article-list article {
+  background: var(--xq-glass-bg-strong);
+  border: 1px solid var(--xq-glass-border);
+  border-radius: 16px;
+  padding: 16px 16px 8px;
+}
+.article-list h2 { font-size: 16px; line-height: 1.45; margin: 10px 0; overflow-wrap: anywhere; }
+.status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--xq-ink-muted); font-size: 12px; }
+.row-actions { display: flex; justify-content: space-between; border-top: 1px solid var(--xq-line); margin-top: 12px; padding-top: 4px; }
+.row-actions :deep(.el-button) { min-height: 38px; font-size: 13px; margin: 0; }
+@media (max-width: 700px) {
+  .toolbar, .toolbar-left { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr) auto; }
+  .toolbar-left { display: contents; }
+  .toolbar-left :deep(.el-input), .toolbar-left :deep(.el-select) { width: 100% !important; }
+  .toolbar-left :deep(.el-input) { grid-row: 2; grid-column: 1; }
+  .toolbar-left .el-button { grid-row: 2; grid-column: 2; }
 }
 </style>

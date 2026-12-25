@@ -1,9 +1,9 @@
 <template>
   <div class="dashboard">
     <div class="stat-cards">
-      <div v-for="card in statCards" :key="card.label" class="stat-card">
+      <div v-for="card in statCards" :key="card.label" class="stat-card" :style="{ '--accent': card.color }">
         <div class="stat-label">{{ card.label }}</div>
-        <div class="stat-value" :style="{ color: card.color }">{{ card.value }}</div>
+        <div class="stat-value">{{ card.value }}</div>
       </div>
     </div>
 
@@ -32,21 +32,21 @@ let lineChart = null
 let pieChart = null
 
 const statCards = computed(() => [
-  { label: '已发布文章', value: stats.value.articleCount ?? 0, color: 'var(--xq-ink)' },
-  { label: '草稿', value: stats.value.draftCount ?? 0, color: 'var(--xq-amber)' },
-  { label: '已通过评论', value: stats.value.commentCount ?? 0, color: 'var(--xq-ink)' },
-  { label: '用户数', value: stats.value.userCount ?? 0, color: 'var(--xq-ink)' },
-  { label: '总浏览量', value: stats.value.totalViews ?? 0, color: 'var(--xq-ink)' }
+  { label: '已发布文章', value: stats.value.articleCount ?? 0, color: '#1967d7' },
+  { label: '草稿', value: stats.value.draftCount ?? 0, color: '#7450c1' },
+  { label: '已通过评论', value: stats.value.commentCount ?? 0, color: '#008680' },
+  { label: '用户数', value: stats.value.userCount ?? 0, color: '#cf5e46' },
+  { label: '总浏览量', value: stats.value.totalViews ?? 0, color: '#b23787' }
 ])
 
 const renderLine = (trend) => {
   lineChart = echarts.init(lineRef.value)
   lineChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: { data: ['发布文章', '评论'], textStyle: { color: '#414d45' } },
+    legend: { data: ['发布文章', '评论'], textStyle: { color: '#354865' } },
     grid: { left: 40, right: 20, top: 50, bottom: 30 },
-    xAxis: { type: 'category', data: trend?.dates || [], axisLine: { lineStyle: { color: '#c9c1ab' } }, axisLabel: { color: '#5f685e' } },
-    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#5f685e' }, splitLine: { lineStyle: { color: '#efe9da' } } },
+    xAxis: { type: 'category', data: trend?.dates || [], axisLine: { lineStyle: { color: '#b9c9e1' } }, axisLabel: { color: '#546781' } },
+    yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#546781' }, splitLine: { lineStyle: { color: '#dbe4f1' } } },
     series: [
       {
         name: '发布文章',
@@ -54,7 +54,7 @@ const renderLine = (trend) => {
         smooth: true,
         data: trend?.articles || [],
         areaStyle: { opacity: 0.1 },
-        itemStyle: { color: '#14532d' }
+        itemStyle: { color: '#1462d6' }
       },
       {
         name: '评论',
@@ -62,7 +62,7 @@ const renderLine = (trend) => {
         smooth: true,
         data: trend?.comments || [],
         areaStyle: { opacity: 0.1 },
-        itemStyle: { color: '#b45309' }
+        itemStyle: { color: '#8558d9' }
       }
     ]
   })
@@ -72,7 +72,7 @@ const renderPie = (dist) => {
   pieChart = echarts.init(pieRef.value)
   pieChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} 篇（{d}%）' },
-    legend: { bottom: 0, textStyle: { color: '#414d45' } },
+    legend: { bottom: 0, textStyle: { color: '#354865' } },
     series: [
       {
         type: 'pie',
@@ -81,7 +81,7 @@ const renderPie = (dist) => {
         itemStyle: { borderRadius: 4, borderColor: '#fffdf7', borderWidth: 2 },
         label: { show: false },
         data: (dist || []).map((item) => ({ name: item.name, value: Number(item.cnt) })),
-        color: ['#14532d', '#4d7c0f', '#0f766e', '#b45309', '#c2410c', '#6c7368']
+        color: ['#1462d6', '#21afbd', '#0f766e', '#8558d9', '#c2410c', '#6c7368']
       }
     ]
   })
@@ -115,7 +115,8 @@ onBeforeUnmount(() => {
 }
 
 .stat-card {
-  background: var(--xq-sheet);
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 1px solid var(--xq-line);
   border-radius: 10px;
   padding: 18px 20px;
@@ -127,7 +128,13 @@ onBeforeUnmount(() => {
   margin-bottom: 10px;
 }
 
+.stat-label::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--accent); margin-right: 8px;
+}
+
 .stat-value {
+  color: var(--accent);
   font-size: 28px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -135,12 +142,13 @@ onBeforeUnmount(() => {
 
 .chart-row {
   display: grid;
-  grid-template-columns: 1.6fr 1fr;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 14px;
   margin-top: 14px;
 }
 
 .chart-card {
+  min-width: 0;
   background: var(--xq-sheet);
   border: 1px solid var(--xq-line);
   border-radius: 10px;
@@ -163,7 +171,7 @@ onBeforeUnmount(() => {
   }
 
   .chart-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

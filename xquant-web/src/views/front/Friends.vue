@@ -1,23 +1,9 @@
 <template>
   <div class="friends-page">
     <div class="friends-main">
-      <header class="friends-bar">
-        <div class="bar-title">
-          <span class="f-kicker">RIDGE · FRIEND WAYPOINTS</span>
-          <h1 class="f-title">驿路友邻</h1>
-          <p class="f-sub">山脊不孤，往来皆友。这些站点是同行的旅人，循着他们的灯火，可以看到更远的路。</p>
-        </div>
-        <div class="bar-meta">
-          <span v-if="!loading && links.length" class="f-count">{{ links.length }} 位旅人 · POSTCARDS</span>
-        </div>
-        <svg class="bar-mark" viewBox="0 0 140 140" aria-hidden="true">
-          <circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" stroke-width="1.2"
-            stroke-dasharray="4 4.6" />
-          <circle cx="70" cy="70" r="48" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.75" />
-          <text class="mark-cn" x="70" y="66" text-anchor="middle">山脊驿</text>
-          <text class="mark-en" x="70" y="86" text-anchor="middle">RIDGE POST</text>
-        </svg>
-      </header>
+      <CollectionHeading kind="friends" title="友链" description="从这里出发，去朋友们的站点逛逛。">
+        <el-button type="primary" round @click="applyOpen = true">申请友链</el-button>
+      </CollectionHeading>
 
       <div v-if="loading" class="friends-state xq-container">
         <el-skeleton :rows="8" animated />
@@ -30,9 +16,9 @@
 
       <template v-else>
         <div class="wall-head xq-container">
-          <span class="wall-kicker">POSTCARDS · 往来明信片</span>
+          <span class="wall-kicker">站点列表</span>
           <span class="wall-line" aria-hidden="true"></span>
-          <span class="wall-hint">点击明信片 · 去往他们的山脊</span>
+          <span class="wall-hint">{{ links.length }} 个站点</span>
         </div>
 
         <div v-if="!links.length" class="friends-state xq-container">
@@ -48,7 +34,7 @@
         <div v-else class="postcard-wall xq-container">
           <a v-for="(link, i) in links" :key="link.id" class="postcard" :href="link.url" target="_blank"
             rel="noopener" :style="{ '--rot': rotOf(i), '--i': Math.min(i, 12) }">
-            <span class="pc-tape" aria-hidden="true"></span>
+
             <div class="pc-main">
               <p class="pc-kicker">AIR MAIL · 驿路</p>
               <h2 class="pc-name">{{ link.name }}</h2>
@@ -88,7 +74,7 @@
             <div class="apply-body">
               <p class="pc-kicker">SEND A POSTCARD · 投递</p>
               <h2 class="pc-name">寄一张明信片</h2>
-              <p class="apply-text">想和山脊交换友链？写下你的站点，投进驿路的邮筒；审核通过后，它会带着邮戳出现在这里。</p>
+              <p class="apply-text">留下你的站点，审核通过后就会出现在这里。</p>
               <span class="pc-go">写一张明信片 <i>→</i></span>
               <span v-if="appliedAt" class="apply-pending">信已在途 · {{ appliedAt }} 寄出 · 待审核</span>
             </div>
@@ -110,6 +96,7 @@
 </template>
 
 <script setup>
+import CollectionHeading from '../../components/CollectionHeading.vue'
 import { onMounted, reactive, ref } from 'vue'
 import dayjs from 'dayjs'
 import { getFriendLinksApi } from '../../api'
@@ -168,10 +155,7 @@ onMounted(() => {
 
 <style scoped>
 .friends-page {
-  /* 上提 65px 让封面底延伸到粘性导航下方，配合玻璃导航透明融合 */
-  margin-top: -65px;
-  padding-top: 65px;
-  background: var(--xq-cover-scene);
+
   min-height: calc(100vh - 64px);
   color: var(--xq-cover-ink-soft);
   padding-bottom: 24px;
@@ -184,80 +168,6 @@ onMounted(() => {
 }
 
 /* ---------- 头部 ---------- */
-.friends-bar {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 28px;
-  flex-wrap: wrap;
-  padding: 28px 24px 8px;
-}
-
-.f-kicker {
-  display: block;
-  margin: 0 0 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.3em;
-  color: var(--xq-amber);
-}
-
-.f-title {
-  margin: 0;
-  font-family: var(--xq-serif);
-  font-size: clamp(26px, 3vw, 34px);
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-  color: var(--xq-cover-ink);
-}
-
-.f-sub {
-  margin: 12px 0 0;
-  max-width: 540px;
-  font-size: 12.5px;
-  line-height: 1.9;
-  letter-spacing: 0.03em;
-  color: var(--xq-cover-ink-muted);
-}
-
-.bar-meta {
-  padding-bottom: 4px;
-}
-
-.f-count {
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  color: var(--xq-cover-ink-faint);
-}
-
-.bar-mark {
-  position: absolute;
-  right: 36px;
-  top: 16px;
-  width: 112px;
-  height: 112px;
-  color: var(--xq-cover-ink);
-  opacity: 0.15;
-  pointer-events: none;
-}
-
-.bar-mark text {
-  fill: currentColor;
-  font-family: var(--xq-serif);
-}
-
-.mark-cn {
-  font-size: 17px;
-  letter-spacing: 0.3em;
-}
-
-.mark-en {
-  font-size: 8.5px;
-  letter-spacing: 0.22em;
-  font-family: var(--xq-mono);
-}
-
-/* ---------- 状态 ---------- */
 .friends-state {
   padding: 60px 20px 90px;
   text-align: center;
@@ -349,12 +259,12 @@ onMounted(() => {
   outline-offset: 3px;
 }
 
-:global(html.xq-dark) .postcard {
+html.xq-dark .postcard {
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
 }
 
-:global(html.xq-dark) .postcard:hover,
-:global(html.xq-dark) .postcard:focus-visible {
+html.xq-dark .postcard:hover,
+html.xq-dark .postcard:focus-visible {
   box-shadow: 0 24px 52px rgba(0, 0, 0, 0.55);
 }
 
@@ -368,26 +278,6 @@ onMounted(() => {
     opacity: 1;
     transform: translateY(0) rotate(var(--rot));
   }
-}
-
-.pc-tape {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  width: 86px;
-  height: 22px;
-  transform: translateX(-50%) rotate(-2.4deg);
-  background: linear-gradient(180deg, rgba(224, 205, 155, 0.82), rgba(214, 192, 138, 0.62));
-  border-left: 1px dashed rgba(120, 100, 60, 0.25);
-  border-right: 1px dashed rgba(120, 100, 60, 0.25);
-  box-shadow: 0 2px 5px rgba(60, 50, 20, 0.08);
-  z-index: 1;
-}
-
-:global(html.xq-dark) .pc-tape {
-  background: linear-gradient(180deg, rgba(150, 128, 80, 0.42), rgba(112, 94, 56, 0.3));
-  border-left-color: rgba(20, 16, 8, 0.35);
-  border-right-color: rgba(20, 16, 8, 0.35);
 }
 
 .pc-main {
@@ -498,7 +388,7 @@ onMounted(() => {
   background: #fffdf7;
   font-family: var(--xq-serif);
   font-size: 20px;
-  color: #14532d;
+  color: #1861ba;
 }
 
 .pc-postmark {
@@ -567,8 +457,8 @@ onMounted(() => {
   box-shadow: 0 16px 34px rgba(20, 42, 30, 0.1);
 }
 
-:global(html.xq-dark) .apply-card:hover,
-:global(html.xq-dark) .apply-card:focus-visible {
+html.xq-dark .apply-card:hover,
+html.xq-dark .apply-card:focus-visible {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
 
@@ -643,16 +533,8 @@ onMounted(() => {
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 960px) {
-  .bar-mark {
-    display: none;
-  }
-}
 
 @media (max-width: 720px) {
-  .friends-bar {
-    padding: 20px 16px 6px;
-  }
 
   .wall-head {
     padding-left: 16px;
