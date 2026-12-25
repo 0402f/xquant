@@ -2,14 +2,15 @@
   <section class="landing" :class="{ 'is-band': isBand, 'landing-full': clearNav }" :style="landingStyle">
     <video v-if="isVideo" class="landing-media" :src="hero.videoUrl" autoplay muted loop playsinline></video>
     <div v-if="isVideo || isImage" class="landing-mask"></div>
-    <svg v-if="!isBand" class="landing-ridge" viewBox="0 0 900 240" aria-hidden="true">
-      <path d="M0 228 L150 30 L270 140 L410 0 L540 155 L670 55 L760 155 L860 78 L900 100"
-        fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
+    <RidgeScene v-if="!isBand" />
     <div class="landing-center">
       <div class="landing-eyebrow" :style="exitStyle(0)"><span class="dot"></span>{{ heroText.eyebrow }}</div>
       <h1 class="landing-title" :style="exitStyle(1)">{{ heroText.title }}</h1>
       <p class="landing-slogan" :style="exitStyle(2)">{{ heroText.slogan }}</p>
+      <div class="landing-actions" :style="exitStyle(2)" :inert="progress > .68">
+        <router-link to="/blog">阅读博客 <span aria-hidden="true">→</span></router-link>
+        <router-link to="/works">浏览作品</router-link>
+      </div>
     </div>
     <div class="landing-scroll" :style="{ opacity: String(Math.max(0, 1 - progress * 1.8)) }" aria-hidden="true">
       <span>继续下滑</span>
@@ -104,6 +105,7 @@
 </template>
 
 <script setup>
+import RidgeScene from '../../components/RidgeScene.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import TagCloud from 'TagCloud'
 import { getArticlesApi, getAuthorSettingApi, getCategoriesApi } from '../../api'
@@ -293,15 +295,41 @@ onBeforeUnmount(() => {
     var(--xq-hero-veil);
 }
 
-.landing-ridge {
-  position: absolute;
-  left: 50%;
-  bottom: -26px;
-  transform: translateX(-50%);
-  width: min(1000px, 120vw);
-  color: var(--xq-primary);
-  opacity: 0.08;
-  pointer-events: none;
+.landing:not(.is-band) {
+  background:
+    radial-gradient(circle at 79% 34%, #ec995d 0 4vmin, transparent 4.2vmin),
+    radial-gradient(ellipse at 79% 38%, #ffc28766, transparent 33%),
+    linear-gradient(#c9e0de, #fff7e5 52%, #e2cdb2);
+}
+html.xq-dark .landing:not(.is-band) {
+  background:
+    radial-gradient(circle at 79% 34%, #fff1cb 0 4vmin, transparent 4.2vmin),
+    radial-gradient(ellipse at 79% 38%, #88bfc433, transparent 34%),
+    linear-gradient(#101e2b, #213d45 60%, #131e22);
+}
+.landing:not(.is-band) .landing-center { padding-bottom: 15vh; }
+.landing:not(.is-band) .landing-scroll { color: #fff; text-shadow: 0 1px 5px #102d2b; }
+.landing-actions { display: flex; gap: 12px; margin-top: clamp(22px,5vh,44px); }
+.landing-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 30px;
+  background: var(--xq-glass-bg-strong);
+  backdrop-filter: var(--xq-glass-blur);
+  color: var(--xq-ink);
+  box-shadow: var(--xq-glass-shadow);
+  transition: transform .2s;
+}
+.landing-actions a:first-child { background: #164c40; color: white; }
+.landing-actions a:hover { transform: translateY(-3px); }
+@media (max-width: 700px) {
+  .landing:not(.is-band) { background-position: 0 -16vh, center, center; }
+  .landing .landing-title { font-size: clamp(28px, 8vw, 44px); }
+  .landing .landing-slogan { letter-spacing: .12em; font-size: 14px; }
 }
 
 .landing-center {

@@ -281,12 +281,17 @@ const onToggleColorMode = (event) => {
 .nav {
   flex: 1;
   display: flex;
-  gap: 24px;
+  justify-content: safe center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: clamp(2px, .6vw, 12px);
 }
 
 .nav-link {
   position: relative;
-  padding: 6px 2px;
+  padding: 8px clamp(8px, 1vw, 16px);
+  border-radius: 24px;
   color: var(--xq-ink-muted);
   font-size: 14.5px;
   letter-spacing: 0.06em;
@@ -304,16 +309,13 @@ const onToggleColorMode = (event) => {
   font-weight: 600;
 }
 
-.nav-link.router-link-exact-active::after,
-.nav-link.is-active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--xq-amber);
+.site-header .nav-link:is(.router-link-exact-active, .is-active, :hover) {
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
+.site-header.nav-light .nav-link:is(.router-link-exact-active, .is-active, :hover) {
+  background: #ffffff30;
+}
+.nav-link:focus-visible { outline-offset: -2px; }
 
 .user-area {
   display: flex;
