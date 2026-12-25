@@ -4,7 +4,7 @@
       <div class="set-banner-main">
         <p class="set-banner-kicker">SITE SETTINGS · 站点设置</p>
         <h2 class="set-banner-title">站点设置</h2>
-        <p class="set-banner-desc">全站外观与内容展示的配置中心：首页报头、导航主题、作者档案与博客轮播，逐项保存后立即生效。</p>
+        <p class="set-banner-desc">管理首页背景、导航栏目与样式、作者档案和博客轮播。</p>
       </div>
       <div class="set-banner-side">
         <span class="set-current">
@@ -55,7 +55,7 @@ const router = useRouter()
 
 const tabs = [
   { name: 'adminSettingsHero', path: '/admin/settings/hero', no: '01', label: '首页 Hero', en: 'HERO' },
-  { name: 'adminSettingsTheme', path: '/admin/settings/theme', no: '02', label: '导航主题', en: 'NAVIGATION' },
+  { name: 'adminSettingsTheme', path: '/admin/settings/theme', no: '02', label: '导航设置', en: 'NAVIGATION' },
   { name: 'adminSettingsAuthor', path: '/admin/settings/author', no: '03', label: '作者档案', en: 'PROFILE' },
   { name: 'adminSettingsCarousel', path: '/admin/settings/carousel', no: '04', label: '博客轮播', en: 'CAROUSEL' }
 ]

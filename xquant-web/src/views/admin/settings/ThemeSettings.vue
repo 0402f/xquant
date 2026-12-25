@@ -1,23 +1,41 @@
 <template>
   <div v-loading="loading">
-    <section class="settings-card theme-card">
+    <el-result v-if="loadFailed" icon="warning" title="导航设置加载失败">
+      <template #extra><el-button @click="load">重新加载</el-button></template>
+    </el-result>
+    <section v-else class="settings-card theme-card">
       <header class="card-head">
         <span class="card-kicker">02 · NAVIGATION</span>
-        <h3 class="card-title">导航栏主题</h3>
-        <p class="card-sub">自适应玻璃会随首页背景和明暗模式切换。也可以固定为深色玻璃，或为导航指定颜色。</p>
+        <h3 class="card-title">前台导航</h3>
+        <p class="card-sub">选择要显示的栏目，保存后同步更新电脑导航、手机菜单和首页快捷入口。隐藏后仍可通过原链接访问。</p>
       </header>
 
+      <div class="tab-heading">
+        <strong>已显示 {{ preview.length }} / {{ frontNav.length }}</strong>
+        <el-button link type="primary" :disabled="!theme.hiddenTabs.length || savingTheme"
+          @click="theme.hiddenTabs = []">全部显示</el-button>
+      </div>
+      <div class="tab-options">
+        <div v-for="tab in frontNav" :key="tab.name" class="tab-option" :class="{ off: theme.hiddenTabs.includes(tab.name) }">
+          <el-icon><component :is="tab.icon" /></el-icon>
+          <span>{{ tab.label }}</span>
+          <el-switch :model-value="!theme.hiddenTabs.includes(tab.name)" :aria-label="'显示' + tab.label"
+            :disabled="savingTheme" @change="setVisible(tab.name, $event)" />
+        </div>
+      </div>
+      <p v-if="theme.hiddenTabs.includes('landing')" class="hint">隐藏首页标签后，点击站点标志仍可返回首页。</p>
+      <p v-if="!preview.length" class="hint">所有栏目已隐藏，手机菜单按钮也将隐藏。</p>
+
+      <h4>导航预览</h4>
       <div class="nav-mini" :class="navMiniClass" :style="navMiniStyle">
         <BrandLogo :size="22" font-size="14px" />
-        <span class="nav-mini-links">
-          <span class="on">首页</span>
-          <span>博客</span>
+        <span v-if="preview.length" class="nav-mini-links">
+          <span v-for="(tab, index) in preview" :key="tab.name" :class="{ on: index === 0 }">{{ tab.label }}</span>
         </span>
         <span class="nav-mini-user">登录</span>
       </div>
-      <p class="preview-hint">导航颜色预览</p>
 
-      <el-form label-position="top">
+      <el-form label-position="top" :disabled="savingTheme">
         <el-form-item label="导航样式">
           <el-radio-group v-model="theme.navStyle">
             <el-radio-button value="paper">自适应玻璃</el-radio-button>
@@ -34,7 +52,7 @@
         </el-form-item>
 
         <div class="form-actions">
-          <el-button type="primary" :loading="savingTheme" @click="saveTheme">保存主题</el-button>
+          <el-button type="primary" :loading="savingTheme" :disabled="loading" @click="saveTheme">保存导航设置</el-button>
         </div>
       </el-form>
     </section>
@@ -47,10 +65,19 @@ import { ElMessage } from 'element-plus'
 import BrandLogo from '../../../components/BrandLogo.vue'
 import { adminGetThemeSettingApi, adminSaveThemeSettingApi } from '../../../api'
 import { applyTheme } from '../../../stores/theme'
+import { frontNav, visibleNav } from '../../../layouts/frontNav'
 
-const loading = ref(false)
+const loading = ref(true)
+const loadFailed = ref(false)
 const savingTheme = ref(false)
-const theme = reactive({ navStyle: 'paper', navColor: '#14532d' })
+const theme = reactive({ navStyle: 'paper', navColor: '#14532d', hiddenTabs: [] })
+const preview = computed(() => visibleNav(theme.hiddenTabs))
+
+function setVisible(name, visible) {
+  theme.hiddenTabs = visible
+    ? theme.hiddenTabs.filter(tab => tab !== name)
+    : [...theme.hiddenTabs, name]
+}
 
 const presetColors = ['#14532d', '#0f766e', '#1e3a2f', '#365314', '#9a3412', '#1e293b', '#0f172a']
 
@@ -80,10 +107,12 @@ const navMiniStyle = computed(() =>
 
 const load = async () => {
   loading.value = true
+  loadFailed.value = false
   try {
-    Object.assign(theme, await adminGetThemeSettingApi())
-  } catch (e) {
-    // 读取失败时保持默认米纸导航
+    const saved = await adminGetThemeSettingApi()
+    Object.assign(theme, saved, { hiddenTabs: Array.isArray(saved.hiddenTabs) ? saved.hiddenTabs : [] })
+  } catch {
+    loadFailed.value = true
   } finally {
     loading.value = false
   }
@@ -93,8 +122,12 @@ const saveTheme = async () => {
   savingTheme.value = true
   try {
     const saved = await adminSaveThemeSettingApi({ ...theme })
+    if (theme.hiddenTabs.length && !Array.isArray(saved.hiddenTabs)) {
+      ElMessage.error('当前服务端尚不支持保存导航栏目，请更新后端后重试')
+      return
+    }
     applyTheme(saved)
-    ElMessage.success('导航主题已保存')
+    ElMessage.success('导航设置已保存')
   } finally {
     savingTheme.value = false
   }
@@ -104,12 +137,30 @@ onMounted(load)
 </script>
 
 <style scoped>
+.tab-heading, .tab-option { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.tab-heading { justify-content: space-between; margin-bottom: 10px; }
+.tab-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  gap: 10px;
+}
+.tab-option {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--xq-glass-bg-strong);
+  border: 1px solid var(--xq-glass-border);
+}
+.tab-option .el-icon { color: var(--xq-primary); font-size: 18px; }
+.tab-option.off { color: var(--xq-ink-muted); background: var(--xq-glass-line); }
+.tab-option.off .el-icon { color: inherit; }
+.tab-option .el-switch { margin-left: auto; }
+h4 { margin: 24px 0 10px; font-size: 14px; }
 .nav-mini {
   display: flex;
   align-items: center;
   gap: 20px;
-  height: 58px;
-  padding: 0 18px;
+  min-height: 58px;
+  padding: 10px 18px;
   border: 1px solid var(--xq-line);
   border-radius: 32px;
   background: var(--xq-glass-bg-strong);
@@ -120,7 +171,9 @@ onMounted(load)
 
 .nav-mini-links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  white-space: nowrap;
   align-items: center;
   font-size: 12.5px;
   color: var(--xq-ink-muted);
@@ -137,6 +190,7 @@ onMounted(load)
 
 .nav-mini-user {
   margin-left: auto;
+  flex: none;
   font-size: 12px;
   color: var(--xq-ink-muted);
 }
@@ -166,5 +220,17 @@ onMounted(load)
 
 .theme-card :deep(.el-form) {
   margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+  .settings-shell .theme-card { padding: 18px 14px; }
+  .tab-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tab-option { padding: 7px 9px; gap: 5px; }
+  .nav-mini { flex-wrap: wrap; gap: 12px; border-radius: 18px; }
+  .nav-mini-links { order: 1; width: 100%; }
+  .theme-card :deep(.el-radio-button__inner) { padding-inline: 9px; font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .tab-option .el-icon { display: none; }
 }
 </style>

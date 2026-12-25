@@ -120,7 +120,7 @@ const titles = {
   adminFriends: '友链管理',
   adminSettings: '站点设置',
   adminSettingsHero: '首页 Hero',
-  adminSettingsTheme: '导航主题',
+  adminSettingsTheme: '导航设置',
   adminSettingsAuthor: '作者档案',
   adminSettingsCarousel: '博客轮播'
 }

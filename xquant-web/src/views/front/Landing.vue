@@ -7,7 +7,7 @@
         <h1>{{ heroText.title }}</h1>
         <p>{{ heroText.slogan }}</p>
         <div class="actions">
-          <router-link to="/blog">阅读博客 <el-icon><Right /></el-icon></router-link>
+          <router-link v-if="showBlog" to="/blog">阅读博客 <el-icon><Right /></el-icon></router-link>
           <button type="button" @click="showProfile"><el-icon><User /></el-icon>关于我</button>
         </div>
       </div>
@@ -35,7 +35,7 @@
         </div>
         <p v-for="(para,i) in bioParas" :key="i">{{ para }}</p>
         <div class="tags"><span v-for="tag in author.tags" :key="tag">{{ tag }}</span></div>
-        <div class="stats">
+        <div v-if="showBlog" class="stats">
           <router-link to="/blog" v-if="articleTotal !== null"><b>{{ articleTotal }}</b> 篇文章</router-link>
           <router-link to="/blog" v-if="categoryTotal !== null"><b>{{ categoryTotal }}</b> 个分类</router-link>
         </div>
@@ -48,7 +48,7 @@
         <div v-else ref="sphereRef" class="sphere"></div>
       </section>
     </div>
-    <section v-if="posts.length" class="recent">
+    <section v-if="showBlog && posts.length" class="recent">
       <header><h2>文章选读</h2><router-link to="/blog">全部文章 →</router-link></header>
       <router-link v-for="post in posts" :key="post.id" :to="'/article/' + post.id" class="entry glass">
         <img v-if="post.coverUrl" :src="post.coverUrl" alt="" loading="lazy" />
@@ -63,10 +63,11 @@
 <script setup>
 import ExploreDock from '../../components/ExploreDock.vue'
 import { ArrowDown, Right, User } from '@element-plus/icons-vue'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import TagCloud from 'TagCloud'
 import { getArticlesApi, getAuthorSettingApi, getCategoriesApi } from '../../api'
 import { HERO_TEXT_DEFAULTS, heroState as hero, loadHero } from '../../stores/hero'
+import { isTabVisible } from '../../stores/theme'
 
 const heroText = computed(() => ({
   eyebrow: hero.eyebrow || HERO_TEXT_DEFAULTS.eyebrow,
@@ -89,6 +90,7 @@ const landingStyle = computed(() => {
   return {}
 })
 
+const showBlog = computed(() => isTabVisible('blog'))
 const posts = ref([])
 const aboutRef = ref(null)
 const sphereRef = ref(null)
@@ -158,6 +160,10 @@ onMounted(() => {
       if (saved && typeof saved === 'object') Object.assign(author, saved)
     })
     .catch(() => {})
+})
+
+watch(showBlog, visible => {
+  if (!visible) return
   getArticlesApi({ page: 1, size: 3 })
     .then((data) => {
       articleTotal.value = data?.total ?? 0
@@ -169,7 +175,7 @@ onMounted(() => {
       categoryTotal.value = Array.isArray(cats) ? cats.length : 0
     })
     .catch(() => {})
-})
+}, { immediate: true })
 
 onBeforeUnmount(() => {
   visibility?.disconnect()

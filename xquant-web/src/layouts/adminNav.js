@@ -57,7 +57,7 @@ export const adminNav = [
     names: ['adminSettings', 'adminSettingsHero', 'adminSettingsTheme', 'adminSettingsAuthor', 'adminSettingsCarousel'],
     tabs: [
       { label: '首页 Hero', path: '/admin/settings/hero', names: ['adminSettingsHero'] },
-      { label: '导航主题', path: '/admin/settings/theme', names: ['adminSettingsTheme'] },
+      { label: '导航设置', path: '/admin/settings/theme', names: ['adminSettingsTheme'] },
       { label: '作者档案', path: '/admin/settings/author', names: ['adminSettingsAuthor'] },
       { label: '博客轮播', path: '/admin/settings/carousel', names: ['adminSettingsCarousel'] }
     ]

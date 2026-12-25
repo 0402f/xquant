@@ -4,15 +4,15 @@
       :style="themeState.navStyle === 'custom' ? { '--nav-bg': themeState.navColor } : {}"
       @keydown.esc="closeMenu" @focusout="onFocusOut">
       <router-link to="/" class="brand" aria-label="Ridge 首页"><BrandLogo /></router-link>
-      <nav ref="navigation" id="site-nav" class="nav" aria-label="站点导航" :class="{ expanded: menuOpen }">
-        <router-link v-for="item in links" :key="item.name" :to="{ name: item.name }"
+      <nav v-if="visibleTabs.length" ref="navigation" id="site-nav" class="nav" aria-label="站点导航" :class="{ expanded: menuOpen }">
+        <router-link v-for="item in visibleTabs" :key="item.name" :to="{ name: item.name }"
           class="nav-link" :class="{ active: route.name === item.name || (item.name === 'blog' && route.name === 'article') }"
           @click="menuOpen = false">
           <el-icon><component :is="item.icon" /></el-icon>{{ item.label }}
         </router-link>
       </nav>
       <div class="user-area">
-        <HeaderMusic />
+        <HeaderMusic v-if="isTabVisible('music')" />
         <button class="tool" type="button" :aria-label="isDark ? '切换浅色主题' : '切换深色主题'"
           :title="isDark ? '切换浅色主题' : '切换深色主题'" @click="onToggleColorMode">
           <el-icon><Sunny v-if="isDark" /><Moon v-else /></el-icon>
@@ -32,7 +32,7 @@
         <button v-else type="button" class="tool login" @click="openAuthDialog('login')">
           <el-icon><User /></el-icon>登录
         </button>
-        <button ref="menuButton" type="button" class="tool menu-button" aria-controls="site-nav"
+        <button v-if="visibleTabs.length" ref="menuButton" type="button" class="tool menu-button" aria-controls="site-nav"
           :aria-expanded="menuOpen" :aria-label="menuOpen ? '关闭导航' : '打开导航'" @click="toggleMenu">
           <el-icon><Close v-if="menuOpen" /><Menu v-else /></el-icon>
         </button>
@@ -50,10 +50,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Moon, Sunny, User, Close, Menu, House, Reading, FolderOpened, Picture, Headset, ChatDotRound, Link } from '@element-plus/icons-vue'
+import { Moon, Sunny, User, Close, Menu } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { openAuthDialog } from '../stores/authDialog'
-import { themeState, loadTheme } from '../stores/theme'
+import { themeState, loadTheme, visibleTabs, isTabVisible } from '../stores/theme'
 import { colorMode, toggleColorMode } from '../stores/colorMode'
 import BrandLogo from '../components/BrandLogo.vue'
 import HeaderMusic from '../components/HeaderMusic.vue'
@@ -61,15 +61,6 @@ import HeaderMusic from '../components/HeaderMusic.vue'
 const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
-const links = [
-  { name: 'landing', label: '首页', icon: House },
-  { name: 'blog', label: '博客', icon: Reading },
-  { name: 'works', label: '作品', icon: FolderOpened },
-  { name: 'gallery', label: '画廊', icon: Picture },
-  { name: 'music', label: '音乐', icon: Headset },
-  { name: 'moments', label: '说说', icon: ChatDotRound },
-  { name: 'friends', label: '友链', icon: Link }
-]
 const menuButton = ref(null)
 const navigation = ref(null)
 const menuOpen = ref(false)
@@ -77,7 +68,8 @@ async function toggleMenu() {
   menuOpen.value = !menuOpen.value
   if (menuOpen.value) {
     await nextTick()
-    navigation.value?.querySelector('.active')?.focus()
+    const nav = navigation.value
+    ;(nav?.querySelector('.active') || nav?.firstElementChild)?.focus()
   }
 }
 const atTop = ref(window.scrollY < 60)
@@ -90,6 +82,7 @@ function onFocusOut(event) {
   if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) menuOpen.value = false
 }
 watch(() => route.fullPath, () => { menuOpen.value = false })
+watch(visibleTabs, tabs => { if (!tabs.length) menuOpen.value = false })
 onMounted(() => {
   loadTheme()
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -207,7 +200,7 @@ const onToggleColorMode = (event) => {
   color: var(--active-text);
   font-weight: 650;
 }
-.user-area { justify-self: end; gap: 10px; }
+.user-area { grid-column: -2 / -1; justify-self: end; gap: 10px; }
 .tool, .user-area :deep(.music-toggle) {
   cursor: pointer;
   height: 42px;
@@ -265,6 +258,7 @@ const onToggleColorMode = (event) => {
     --active-text: white;
   }
   .nav.expanded { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .nav-link:only-child { grid-column: 1 / -1; }
   .nav-link { height: 48px; gap: 10px; border-radius: 15px; }
   .nav-link .el-icon { display: inline-flex; font-size: 19px; }
 }

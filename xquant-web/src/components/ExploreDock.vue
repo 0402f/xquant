@@ -1,8 +1,8 @@
 <template>
-  <nav aria-label="探索更多" class="explore">
-    <router-link v-for="item in items" :key="item.route" class="shortcut" :to="item.route">
+  <nav v-if="items.length" aria-label="探索更多" class="explore" :style="{ '--count': items.length }">
+    <router-link v-for="item in items" :key="item.name" class="shortcut" :to="{ name: item.name }">
       <span class="object" aria-hidden="true">
-        <span v-if="item.route === '/works'" class="folder">
+        <span v-if="item.name === 'works'" class="folder">
           <span class="file"></span>
           <span class="folder-face">
             <svg viewBox="0 0 40 24" width="34" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
@@ -10,13 +10,13 @@
             </svg>
           </span>
         </span>
-        <span v-else-if="item.route === '/gallery'" class="photos">
+        <span v-else-if="item.name === 'gallery'" class="photos">
           <span></span><span></span>
         </span>
         <span v-else class="record"><i></i></span>
       </span>
       <span class="caption">
-        <strong>{{ item.title }}</strong>
+        <strong>{{ item.shortcut }}</strong>
         <span>{{ item.description }}</span>
       </span>
       <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -27,17 +27,16 @@
 </template>
 
 <script setup>
-const items = [
-  { route: '/works', title: '作品集', description: '项目与实验' },
-  { route: '/gallery', title: '影像画廊', description: '镜头下的日常' },
-  { route: '/music', title: '山脊电台', description: '收藏的旋律' }
-]
+import { computed } from 'vue'
+import { visibleTabs } from '../stores/theme'
+
+const items = computed(() => visibleTabs.value.filter(tab => tab.shortcut))
 </script>
 
 <style scoped>
 .explore {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   gap: clamp(14px, 1.65vw, 26px);
 }
 .shortcut {

@@ -28,6 +28,8 @@ public class SiteSettingServiceImpl implements SiteSettingService {
     private static final String CAROUSEL_KEY = "carousel";
     private static final Set<String> HERO_TYPES = Set.of("default", "color", "image", "video");
     private static final Set<String> NAV_STYLES = Set.of("paper", "glass", "custom");
+    private static final Set<String> NAV_TABS = Set.of(
+            "landing", "blog", "works", "gallery", "music", "moments", "friends");
     private static final Set<String> SLIDE_TYPES = Set.of("article", "link", "image");
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
@@ -75,6 +77,11 @@ public class SiteSettingServiceImpl implements SiteSettingService {
                 && (!StringUtils.hasText(vo.getNavColor()) || !HEX_COLOR.matcher(vo.getNavColor()).matches())) {
             throw new BizException(400, "导航颜色格式应为 #RRGGBB");
         }
+        List<String> hiddenTabs = vo.getHiddenTabs() == null ? List.of() : vo.getHiddenTabs();
+        if (hiddenTabs.stream().anyMatch(tab -> tab == null || !NAV_TABS.contains(tab))) {
+            throw new BizException(400, "不支持的前台导航项");
+        }
+        vo.setHiddenTabs(hiddenTabs.stream().distinct().toList());
         upsert(THEME_KEY, JSONUtil.toJsonStr(vo));
         return vo;
     }
