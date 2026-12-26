@@ -660,11 +660,11 @@ a.slide:hover .slide-cta {
   min-height: 350px;
   border-radius: 26px;
   padding: clamp(26px, 4vw, 56px);
-  background: linear-gradient(90deg, #102a5ba8, #0e244700 90%), url('/ridge.webp') center / cover;
+  background: linear-gradient(90deg, #102a5bb8, #17495a70 90%), url('/ridge.webp') center / cover;
   box-shadow: var(--xq-glass-shadow);
   --xq-cover-ink: white;
   --xq-cover-ink-muted: #ffffffe8;
-  --xq-amber: #ffbaac;
+  --xq-amber: #b8e5ed;
 }
 
 .fallback-eyebrow {

@@ -199,11 +199,12 @@ onBeforeUnmount(() => {
   object-fit: cover;
   z-index: -2;
 }
+.landing:not(.custom) { background-color: #315a75; background-blend-mode: luminosity; }
 .landing::before {
   content: '';
   z-index: -1;
-  background: linear-gradient(90deg, #031c4c78, #0b204431 43%, transparent 67%),
-    linear-gradient(#081e471a, transparent 32%, #0419390f 60%, #0316394a);
+  background: linear-gradient(90deg, #071e3a85, #17395455 55%, #17485b55),
+    linear-gradient(#102f4c55, #12384c38 40%, #092c404d 75%, #061c344f);
 }
 .landing.custom::before { background: linear-gradient(110deg, #03173794, #0e254435 80%), #001e3714; }
 html.xq-dark .landing::before {
@@ -263,7 +264,7 @@ h2 { margin: 14px 0 26px; font-size: clamp(26px, 3vw, 38px); }
   flex: none;
   display: grid; place-items: center;
   width: 70px; height: 70px; border-radius: 50%; object-fit: cover;
-  font-size: 26px; color: white; background: #375fba url('/ridge.webp') center / cover;
+  font-size: 26px; color: white; background: linear-gradient(#173b5966, #173b5966), #375fba url('/ridge.webp') center / cover;
 }
 .identity div span { display: block; margin-top: 6px; font-size: 14px; color: var(--xq-ink-muted); }
 .about p:not(.eyebrow) { color: var(--xq-ink-soft); line-height: 1.85; }

@@ -32,7 +32,7 @@ defineProps({ title: String, description: String, kind: String })
   background: linear-gradient(150deg, #61caff, #1460ef);
   box-shadow: inset 0 2px 3px #ffffff8c, inset 0 -2px 4px #0a21603b, 0 9px 20px #213f8f2b;
 }
-.gallery { background: linear-gradient(145deg, #ffbb75, #f1528c); }
+.gallery { background: linear-gradient(145deg, #76c5d1, #3475bd); }
 .moments { background: linear-gradient(145deg, #49dbcc, #0886af); }
 .friends { background: linear-gradient(145deg, #c69fff, #6546e7); }
 .tools { font-size: 14px; color: var(--xq-ink-muted); flex-wrap: wrap; }

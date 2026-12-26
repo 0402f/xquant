@@ -93,7 +93,7 @@ const items = computed(() => visibleTabs.value.filter(tab => tab.shortcut))
 }
 .photos span + span {
   transform: translate(.085em,.035em) rotate(11deg);
-  background: url('/ridge.webp') 85% center / cover;
+  background: linear-gradient(#17465b70, #17465b70), url('/ridge.webp') 85% center / cover;
 }
 .record {
   width: .9em; height: .9em; border-radius: 50%; display: grid; place-items: center;
@@ -103,7 +103,7 @@ const items = computed(() => visibleTabs.value.filter(tab => tab.shortcut))
 }
 .record i {
   width: 43%; height: 43%; border-radius: 50%;
-  background: radial-gradient(#181628 10%, transparent 12%), linear-gradient(140deg,#ffe9af,#ff9299 40%,#e83e6b);
+  background: radial-gradient(#181628 10%, transparent 12%), linear-gradient(140deg,#addfe1,#579dba 40%,#315c9c);
 }
 @media (hover:hover) {
   .shortcut:hover { transform: translateY(-5px); background-color: #6c92c54d; box-shadow: 0 18px 44px #05193947; }

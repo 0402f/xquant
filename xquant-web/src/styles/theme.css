@@ -12,7 +12,7 @@
   --xq-ink-muted: #546781;
   --xq-primary: #1462d6;
   --xq-primary-deep: #0c4dae;
-  --xq-amber: #7052bf;
+  --xq-amber: #326b89;
   --xq-line: #dbe4f1;
   --xq-line-strong: #b9c9e1;
   --xq-glass-bg: rgb(255 255 255 / .56);
@@ -24,8 +24,8 @@
   --xq-glass-shadow-hover: 0 18px 44px -14px #20478640, 0 4px 12px -5px #163e721a;
   --xq-glass-blur: blur(24px) saturate(145%);
   --sky-blue: #9ccaff80;
-  --sky-rose: #ffcce28a;
-  --sky-violet: #c3b7ff80;
+  --sky-rose: #b9dbe985;
+  --sky-violet: #c3d8ed80;
   --el-color-primary: var(--xq-primary);
   --el-color-success: #107d65;
   --el-color-warning: #b45b04;
@@ -108,7 +108,7 @@ html.xq-dark {
   --xq-ink-muted: #a6b8d2;
   --xq-primary: #92bdff;
   --xq-primary-deep: #235dc6;
-  --xq-amber: #c1acff;
+  --xq-amber: #8dc6d8;
   --xq-line: #2e3f5b;
   --xq-line-strong: #475a79;
   --xq-glass-bg: rgb(24 36 59 / .64);
@@ -119,8 +119,8 @@ html.xq-dark {
   --xq-glass-shadow: 0 12px 35px -12px #03061166;
   --xq-glass-shadow-hover: 0 20px 48px -14px #030611a6;
   --sky-blue: #234e9573;
-  --sky-rose: #864b8557;
-  --sky-violet: #4a3e8d5c;
+  --sky-rose: #285b7057;
+  --sky-violet: #304f795c;
   --el-color-primary: #3374dd;
   --el-color-success: #50c299;
   --el-color-warning: #ffb456;
