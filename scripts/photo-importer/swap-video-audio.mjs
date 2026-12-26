@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import OSS from 'ali-oss'
 
-const BASE = process.env.XQ_BASE || 'http://<deploy-host>'
+const BASE = process.env.XQ_BASE || 'http://localhost:5173'
 const OUT = path.resolve(process.argv[2] || 'D:/media-web/videos-audio')
 const progressFile = path.resolve(process.argv[3] || 'D:/media-web/swap-progress.json')
 

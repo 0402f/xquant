@@ -13,7 +13,7 @@ const hasFlag = (name) => args.includes(`--${name}`)
 
 const dir = path.resolve(getArg('dir', '.'))
 const year = String(getArg('year', new Date().getFullYear()))
-const base = getArg('base', 'https://ridge.jiewei.cloud').replace(/\/$/, '')
+const base = getArg('base', 'http://localhost:5173').replace(/\/$/, '')
 const username = getArg('user', 'admin')
 const limit = Number(getArg('limit', '0')) || Infinity
 const dryRun = hasFlag('dry-run')

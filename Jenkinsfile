@@ -3,7 +3,7 @@
 //
 // 两种运行模式（RUN_MODE）:
 //   test    = 构建 + 迁移数据库 + 部署到测试环境 + 健康检查
-//   release = 跑测试、构建、自动生成版本号并打 git tag 推送到 Gitee、
+//   release = 跑测试、构建、自动生成版本号并打 git tag 推送到远端仓库、
 //             打包归档到 <deploy-host>:/data/releases/xquant/<版本>/
 //             （不部署、不动数据库；开发无需自己打 tag）
 //
@@ -13,14 +13,16 @@
 //
 // 依赖凭据（Jenkins 全局）:
 //   deploy-ssh-key        部署服务器 SSH 私钥（dev@<deploy-host>）
-//   mysql-password 部署服务器 MySQL xquant 账号密码
-//   git-ssh-key      Git 仓库读写密钥（拉取 tags、推送版本 tag）
+//   mysql-password        部署服务器 MySQL xquant 账号密码
+//   git-ssh-key           Git 仓库读写密钥（拉取 tags、推送版本 tag）
 //
 // Jira 回写（可选，需在 Jenkins 配置 Atlassian Jira Software Cloud 站点连接）:
 //   提交信息带工单号（如 XQUAN-1）时，构建结果与测试环境部署记录
 //   自动回写到对应 Jira 工单的开发页签。
 //   注意：git 插件 5.11 存在变更集偶发为空的回归，因此工单号不依赖 changeSet，
 //   而是从「上次成功构建..HEAD」的提交信息中直接提取（见 post.always）。
+// 使用前请按实际环境修改下方 environment 中的 DEPLOY_HOST / DEPLOY_USER
+// 以及 sshagent / withCredentials 中的凭据 ID。
 // ============================================================
 pipeline {
     agent any
@@ -31,7 +33,7 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
-    // 内网 Jenkins 无法接收 Gitee 云端 webhook，用轮询检测 master 变更自动构建；
+    // 内网 Jenkins 无法接收云端 webhook，用轮询检测 master 变更自动构建；
     // 由变更触发的构建才会生成 changeSet（Jira 回写依赖它提取工单号）。
     triggers {
         pollSCM('H/3 * * * *')
@@ -295,7 +297,7 @@ EOF
         success {
             script {
                 if (env.IS_RELEASE == '1') {
-                    echo "发布归档完成: ${DEPLOY_HOST}:${RELEASE_HOME}/${env.RELEASE_TAG}/（版本 tag 已推送 Gitee）"
+                    echo "发布归档完成: ${DEPLOY_HOST}:${RELEASE_HOME}/${env.RELEASE_TAG}/（版本 tag 已推送远端仓库）"
                 } else {
                     echo "部署完成: http://${DEPLOY_HOST}/"
                 }

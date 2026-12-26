@@ -64,7 +64,7 @@ sudo journalctl -u xquant-server -f
 
 # MySQL 登录
 mysql -uroot -p                # root
-mysql -uxquant -pchange-me xquant
+mysql -uxquant -p xquant
 
 # 修改配置后生效
 sudo nginx -t && sudo systemctl reload nginx

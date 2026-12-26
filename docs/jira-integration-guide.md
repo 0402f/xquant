@@ -7,7 +7,7 @@
 
 提交信息带工单号（如 `XQUAN-1`）→ push 到 Gitee → Jenkins 约 3 分钟内自动构建部署 → **构建记录与部署记录自动出现在该工单的「开发」页签**。
 
-验证证据（构建 #21，2026-12-02 05:58 UTC，提交 39aca42）：
+验证证据（构建 #21，2026-12-02 05:58 UTC）：
 
 ```
 [ATLASSIAN CLOUD PLUGIN] jiraSendBuildInfo(<your-site>.atlassian.net):
@@ -46,7 +46,7 @@ Jira Cloud 应用「Jenkins for Jira (Official)」的 webhook
 ### 3.1 Jira 侧
 
 1. 注册 **Jira Cloud 免费版**站点 `https://<your-site>.atlassian.net`
-   - 拼写注意：`<your-site>`，中间有 **g**。曾误写成 `<your-site>`，该子域不存在，插件会报 `FAILURE_SITE_NOT_FOUND`
+   - 注意 `atlassian.net` 子域拼写，拼错插件会报 `FAILURE_SITE_NOT_FOUND`
 2. 创建空间 **Xquant**（Scrum 模板、团队管理、开放访问），Key 最终为 **XQUAN**
 3. 创建版本（如 `V.26.12.0_02`）。约定：**Jira 版本名 = Git tag 名**（如 `v26.12.0`），工单通过「修复版本」字段关联版本，发版时在版本页点「发布」
 4. 安装市场应用 **Jenkins for Jira (Official)**，向导页得到三个值：
@@ -169,7 +169,7 @@ done
 
 ## 8. 验证记录
 
-- **2026-12-02 05:58 UTC，构建 #21**（提交 39aca42，提交信息含 XQUAN-1）：
+- **2026-12-02 05:58 UTC，构建 #21**（提交信息含 XQUAN-1）：
   - 工单号提取：`XQUAN-1` ✅
   - 构建信息回写：`SUCCESS_BUILD_ACCEPTED`（buildNumber=21）✅
   - 部署信息回写：`SUCCESS_DEPLOYMENT_ACCEPTED`（environment=xquant-test，deploymentSequenceNumber=21）✅

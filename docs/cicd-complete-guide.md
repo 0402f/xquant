@@ -7,11 +7,11 @@
 ## 1. 整体架构
 
 ```
-开发者本机                        Jenkins 构建机 (<jenkins-host>)              部署服务器 (<deploy-host>)
+开发者本机                        Jenkins 构建机 (<jenkins-host>)                部署服务器 (<deploy-host>)
 ───────────                      ────────────────────────────────             ────────────────────────────
 git push ──> Gitee 私有仓库 ──>  ① 拉取代码 (git-ssh-key)
                                  ② Maven 打包 jar / Node 构建 dist
-                                 ③ SSH 推送到 <deploy-host> (deploy-ssh-key) ──────>  /data/xquant/server/xquant-server.jar
+                                 ③ SSH 推送到部署机 (deploy-ssh-key) ──────────>  /data/xquant/server/xquant-server.jar
                                        ④ 数据库迁移 (mysql-password) ─>  MySQL xquant 库
                                        ⑤ systemd 重启 xquant-server
                                        ⑥ 前端 dist 解压到 /data/xquant/web + reload nginx
@@ -22,9 +22,9 @@ git push ──> Gitee 私有仓库 ──>  ① 拉取代码 (git-ssh-key)
 |---|---|---|
 | Jenkins | `http://<jenkins-host>:8080` | 任务名 **`xquant-pipeline`**，Pipeline script from SCM |
 | 代码仓库 | `https://github.com/0402f/xquant.git` | 分支 `master`，脚本路径 `Jenkinsfile` |
-| 构建环境 | <jenkins-host>：Maven 3.8.7、Node v22.20.0/npm 10.9.3、Java 21、git | 以 `jenkins` 服务用户运行 |
-| 部署目标 | <deploy-host>：JDK 17、MySQL 8.0.46、Nginx 1.24 | 部署用户 `dev`，服务用户 `xquant` |
-| 站点目录 | `<deploy-host>:/data/xquant/{server,web,uploads}` | 环境变量 `/etc/xquant/xquant.env` |
+| 构建环境 | 构建机：Maven 3.8.7、Node v22.20.0/npm 10.9.3、Java 21、git | 以 `jenkins` 服务用户运行 |
+| 部署目标 | 部署机：JDK 17、MySQL 8.0.46、Nginx 1.24 | 部署用户 `dev`，服务用户 `xquant` |
+| 站点目录 | 部署机 `/data/xquant/{server,web,uploads}` | 环境变量 `/etc/xquant/xquant.env` |
 
 ## 2. 服务器与账号速查
 
@@ -39,13 +39,13 @@ git push ──> Gitee 私有仓库 ──>  ① 拉取代码 (git-ssh-key)
 
 | 凭据 ID | 类型 | 内容 | 用途 |
 |---|---|---|---|
-| `deploy-ssh-key` | SSH Username with private key | Username=`dev`，私钥为 <jenkins-host> 上 `~/.ssh/deploy_key` | 部署阶段免密 SSH 到 <deploy-host> |
+| `deploy-ssh-key` | SSH Username with private key | Username=`dev`，私钥为构建机上的部署密钥 | 部署阶段免密 SSH 到部署机 |
 | `mysql-password` | Secret text | `change-me` | 迁移脚本连 MySQL |
 | `git-ssh-key` | SSH Username with private key | Username=`git`，私钥为本地 `~/.ssh/git_deploy_key` | 拉取 Gitee 私有库 |
 
 ### 3.2 密钥与信任关系
 
-- 部署密钥对：jenkis@<jenkins-host> 的 `~/.ssh/deploy_key`（公钥已入 dev@<deploy-host> `authorized_keys`）
+- 部署密钥对：构建机上的部署密钥（公钥已入 `dev@<deploy-host>` 的 `authorized_keys`）
 - Gitee 主机指纹已写入 **`jenkins` 服务用户** 的 `/var/lib/jenkins/.ssh/known_hosts`（登录用户 `jenkis` 的不算数）
 - 免密 sudo（<deploy-host>，`/etc/sudoers.d/xquant-deploy`）：`dev` 可免密执行 `systemctl restart xquant-server`、`systemctl reload/start nginx`
 
@@ -61,7 +61,7 @@ git push ──> Gitee 私有仓库 ──>  ① 拉取代码 (git-ssh-key)
 
 ### 3.5 Jenkinsfile 关键项（仓库根目录）
 
-- `DEPLOY_HOST = '<deploy-host>'`、`DEPLOY_USER = 'dev'`（提交 a8a6a30）
+- `DEPLOY_HOST = 'your-server-ip'`（按实际服务器修改）、`DEPLOY_USER = 'dev'`
 - 阶段：后端构建 → 前端构建 → 数据库迁移 → 部署后端 → 部署前端 → 健康检查
 
 ### 3.6 部署机侧（详见 deploy-server-setup.md）
@@ -136,7 +136,7 @@ tail -f /var/log/mysql/error.log
 | `No such DSL method 'sshagent'` | 缺 SSH Agent 插件 | 插件管理安装 SSH Agent，热加载生效 |
 | 配置页报 `No ED25519 host key is known for gitee.com` | 构建以 `jenkins` 用户跑，其 known_hosts 没有 gitee.com | `ssh-keyscan gitee.com` 写入 `/var/lib/jenkins/.ssh/known_hosts` |
 | 部署前端 `tar: Cannot utime/chmod: Operation not permitted` | `/data/xquant/web` 属主 xquant，dev 解压时改不了目录元数据 | `chown -R dev:xquant /data/xquant/web` |
-| 迁移阶段 `connect to host <deploy-host>: No route to host` | Jenkinsfile 还是占位符 <deploy-host>/deploy | 改为 `<deploy-host>`/`dev` 并 push（a8a6a30） |
+| 迁移阶段 `connect to host <old-host>: No route to host` | `DEPLOY_HOST` 还是占位符 | 改为实际部署机地址并 push |
 | 改了 jenkis 用户的镜像但构建仍然慢 | 构建用户是 `jenkins` 不是 `jenkis` | 镜像配置放 `/var/lib/jenkins/` 下 |
 | 本机 Windows 下 ssh/scp 偶发 exit 127 | Git Bash 自带 MSYS ssh 失效 | 用 `C:/Windows/System32/OpenSSH/ssh.exe`（已配 `~/.ssh/your_key` 密钥免密） |
 

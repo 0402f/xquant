@@ -41,13 +41,13 @@ D:\iphone-import\processed\
 
 ```bash
 cd scripts/photo-importer
-node import.mjs --dir D:\iphone-import\processed --year 2026 --base http://<deploy-host>
+node import.mjs --dir D:\iphone-import\processed --year 2026 --base http://localhost:5173
 ```
 
 目录下有 `manifest.json` 时会直接使用其中的拍摄日期（不再依赖图片 EXIF），拍摄日期自动填入照片记录。
 
 - 会提示输入后台账号密码（默认账号 `admin`，也可用环境变量 `XQ_PASS` 传入密码）
-- 默认连接 `https://ridge.jiewei.cloud`，内网可加 `--base http://<deploy-host>`
+- 默认连接 `http://localhost:5173`（本地开发），部署上线后用 `--base https://your-domain.com` 指定站点地址
 - 导入完成的照片会出现在后台「相册管理」，拍摄日期已自动填好，补充标题/地点即可
 
 ## 常用参数
@@ -56,7 +56,7 @@ node import.mjs --dir D:\iphone-import\processed --year 2026 --base http://<depl
 |---|---|
 | `--dir <文件夹>` | 照片目录（必填） |
 | `--year 2026` | 只导入该年份拍摄的照片（默认今年） |
-| `--base <地址>` | 站点地址，默认 `https://ridge.jiewei.cloud` |
+| `--base <地址>` | 站点地址，默认 `http://localhost:5173` |
 | `--limit <N>` | 最多导入 N 张（试跑用） |
 | `--dry-run` | 只预览筛选结果，不上传 |
 | `--concurrency 2` | 并发上传数，默认 2 |
