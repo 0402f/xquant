@@ -1,0 +1,204 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Ridge · 知识山脊（XQuant）— 记录技术与思考">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5f8fe"/>
+      <stop offset="0.55" stop-color="#eff4fc"/>
+      <stop offset="1" stop-color="#e3ebfa"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#9ccaff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9ccaff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#b9dbe9" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#b9dbe9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="badgeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b7bf0"/>
+      <stop offset="1" stop-color="#0c4dae"/>
+    </linearGradient>
+    <linearGradient id="accentText" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1462d6"/>
+      <stop offset="1" stop-color="#2a8fd8"/>
+    </linearGradient>
+    <linearGradient id="winFrame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f4f8ff"/>
+    </linearGradient>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050913"/>
+      <stop offset="0.55" stop-color="#0a1428"/>
+      <stop offset="1" stop-color="#12224a"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd9a8" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#f6a96b" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#f6a96b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="armGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7cc0ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#7cc0ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="winClip"><rect x="712" y="44" width="432" height="232" rx="20"/></clipPath>
+    <clipPath id="skyClip"><rect x="712" y="72" width="252" height="204" rx="0"/></clipPath>
+    <filter id="cardShadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#153e78" flood-opacity="0.26"/>
+    </filter>
+    <filter id="chipShadow" x="-30%" y="-40%" width="160%" height="200%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#153e78" flood-opacity="0.14"/>
+    </filter>
+    <style>
+      .sans { font-family: 'Inter','PingFang SC','Microsoft YaHei','Segoe UI',Arial,sans-serif; }
+      .mono { font-family: 'Fira Code','Cascadia Code','JetBrains Mono',Consolas,Menlo,monospace; }
+      .driftA { animation: driftA 12s ease-in-out infinite alternate; }
+      @keyframes driftA { from { transform: translate(0px, 0px); } to { transform: translate(-24px, 10px); } }
+      .driftB { animation: driftB 14s ease-in-out infinite alternate; }
+      @keyframes driftB { from { transform: translate(0px, 0px); } to { transform: translate(22px, -10px); } }
+      .floatWin { animation: floatY 7s ease-in-out infinite alternate; }
+      .floatC1 { animation: floatY 6s ease-in-out -1s infinite alternate; }
+      .floatC2 { animation: floatY 7.5s ease-in-out -2.5s infinite alternate; }
+      .floatC3 { animation: floatY 6.8s ease-in-out -3.8s infinite alternate; }
+      @keyframes floatY { from { transform: translateY(0px); } to { transform: translateY(-5px); } }
+      .pulse { animation: pulse 2.6s ease-in-out infinite; }
+      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+      .twinkle { animation: twinkle 3.2s ease-in-out infinite; }
+      .twinkle2 { animation: twinkle 4.1s ease-in-out -1.4s infinite; }
+      @keyframes twinkle { 0%, 100% { opacity: 0.95; } 50% { opacity: 0.35; } }
+    </style>
+  </defs>
+
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <g class="driftA"><circle cx="560" cy="330" r="240" fill="url(#glowB)"/></g>
+  <g class="driftB"><circle cx="1010" cy="20" r="260" fill="url(#glowA)"/></g>
+  <rect x="0.75" y="0.75" width="1198.5" height="318.5" rx="20" fill="none" stroke="#c9d9ef" stroke-width="1.5"/>
+
+  <!-- Left: brand mark & wordmark -->
+  <g>
+    <rect x="64" y="34" width="52" height="52" rx="14" fill="url(#badgeGrad)" filter="url(#chipShadow)"/>
+    <g transform="translate(74 46) scale(0.82)">
+      <path d="M1 27 15 4a1.3 1.3 0 0 1 2.2 0l4.3 7L12 27H1Zm15 0L28 7.4a1 1 0 0 1 1.8 0L40 27H16Z" fill="#ffffff"/>
+      <path d="m22 27 6.9-11.6L35 27Z" fill="#9cc8ff"/>
+    </g>
+    <text x="128" y="60" class="sans" font-size="26" font-weight="800" fill="#14243e" letter-spacing="-0.6">Ridge</text>
+    <text x="129" y="78" class="sans" font-size="9.5" font-weight="700" fill="#6b82a3" letter-spacing="3.2">XQUANT · 知识山脊</text>
+  </g>
+
+  <!-- Headline -->
+  <text x="62" y="160" class="sans" font-size="50" font-weight="800" fill="#14243e" letter-spacing="-1">记录技术与<tspan fill="url(#accentText)">思考</tspan></text>
+  <text x="66" y="196" class="sans" font-size="15" fill="#4d6280" letter-spacing="0.3">博客 · 作品集 · 影像画廊 · 山脊电台 · 说说 · 星野 WebGL —— 一座持续生长的知识山脊</text>
+
+  <!-- Tech chips -->
+  <g filter="url(#chipShadow)">
+    <rect x="64" y="222" width="86" height="30" rx="15" fill="#ffffff" fill-opacity="0.9" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="80" cy="237" r="3.4" fill="#42b883"/>
+    <text x="90" y="241.5" class="sans" font-size="11.5" font-weight="600" fill="#2b3d59">Vue 3</text>
+
+    <rect x="158" y="222" width="118" height="30" rx="15" fill="#ffffff" fill-opacity="0.9" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="174" cy="237" r="3.4" fill="#6db33f"/>
+    <text x="184" y="241.5" class="sans" font-size="11.5" font-weight="600" fill="#2b3d59">Spring Boot 3</text>
+
+    <rect x="284" y="222" width="96" height="30" rx="15" fill="#ffffff" fill-opacity="0.9" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="300" cy="237" r="3.4" fill="#4479a1"/>
+    <text x="310" y="241.5" class="sans" font-size="11.5" font-weight="600" fill="#2b3d59">MySQL 8</text>
+
+    <rect x="388" y="222" width="106" height="30" rx="15" fill="#ffffff" fill-opacity="0.9" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="404" cy="237" r="3.4" fill="#1462d6"/>
+    <text x="414" y="241.5" class="sans" font-size="11.5" font-weight="600" fill="#2b3d59">阿里云 OSS</text>
+
+    <rect x="502" y="222" width="90" height="30" rx="15" fill="#ffffff" fill-opacity="0.9" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="518" cy="237" r="3.4" fill="#d33833"/>
+    <text x="528" y="241.5" class="sans" font-size="11.5" font-weight="600" fill="#2b3d59">Jenkins</text>
+  </g>
+
+  <!-- Bottom mono line -->
+  <circle cx="70" cy="284" r="3.4" fill="#1462d6" class="pulse"/>
+  <text x="82" y="288" class="mono" font-size="11.5" fill="#6b82a3">// 造物不止，山脊常新 · Ridge / XQuant</text>
+
+  <!-- Right: floating app window -->
+  <g class="floatWin">
+    <ellipse cx="928" cy="292" rx="150" ry="9" fill="#153e78" opacity="0.12"/>
+    <rect x="712" y="44" width="432" height="232" rx="20" fill="url(#winFrame)" filter="url(#cardShadow)"/>
+    <g clip-path="url(#winClip)">
+      <!-- window top bar -->
+      <rect x="712" y="44" width="432" height="28" fill="#f2f6fd"/>
+      <circle cx="730" cy="58" r="4" fill="#ff6b6b"/>
+      <circle cx="744" cy="58" r="4" fill="#fbbf24"/>
+      <circle cx="758" cy="58" r="4" fill="#34d399"/>
+      <rect x="900" y="50" width="204" height="16" rx="8" fill="#e6eefb"/>
+      <circle cx="914" cy="58" r="3" fill="#1462d6"/>
+      <text x="923" y="61.5" class="mono" font-size="8" fill="#4c6490">ridge.jiewei.cloud</text>
+
+      <!-- left: night sky (NovaTrace) -->
+      <g clip-path="url(#skyClip)">
+        <rect x="712" y="72" width="252" height="204" fill="url(#nightSky)"/>
+        <circle cx="880" cy="150" r="92" fill="url(#armGlow)"/>
+        <circle cx="888" cy="148" r="46" fill="url(#coreGlow)"/>
+        <!-- galaxy dust arms -->
+        <g fill="none" stroke-linecap="round">
+          <path d="M744 210 C790 178 830 168 892 140" stroke="#8ec5ff" stroke-width="9" stroke-opacity="0.16"/>
+          <path d="M744 210 C790 178 830 168 892 140" stroke="#cfe6ff" stroke-width="2.2" stroke-opacity="0.55"/>
+          <path d="M906 128 C940 108 968 112 986 134" stroke="#ffd7a6" stroke-width="8" stroke-opacity="0.16"/>
+          <path d="M906 128 C940 108 968 112 986 134" stroke="#ffe9c9" stroke-width="2" stroke-opacity="0.6"/>
+          <path d="M902 176 C940 196 962 206 972 232" stroke="#8ec5ff" stroke-width="8" stroke-opacity="0.14"/>
+          <path d="M902 176 C940 196 962 206 972 232" stroke="#cfe6ff" stroke-width="1.8" stroke-opacity="0.45"/>
+        </g>
+        <!-- stars -->
+        <g fill="#eaf3ff">
+          <circle cx="736" cy="92" r="1.1" opacity="0.8"/><circle cx="756" cy="120" r="0.9" opacity="0.6"/><circle cx="742" cy="160" r="1.3" opacity="0.85"/>
+          <circle cx="778" cy="86" r="0.8" opacity="0.55"/><circle cx="792" cy="140" r="1.1" opacity="0.7"/><circle cx="770" cy="190" r="1" opacity="0.6"/>
+          <circle cx="816" cy="100" r="1.4" opacity="0.9" class="twinkle"/><circle cx="834" cy="170" r="0.9" opacity="0.55"/><circle cx="806" cy="220" r="1.1" opacity="0.6"/>
+          <circle cx="854" cy="122" r="1.2" opacity="0.85" class="twinkle2"/><circle cx="862" cy="204" r="0.9" opacity="0.5"/><circle cx="844" cy="250" r="1.2" opacity="0.6"/>
+          <circle cx="918" cy="96" r="1.3" opacity="0.8" class="twinkle"/><circle cx="932" cy="156" r="1" opacity="0.55"/><circle cx="922" cy="222" r="1.1" opacity="0.6"/>
+          <circle cx="954" cy="92" r="0.9" opacity="0.6"/><circle cx="958" cy="180" r="1" opacity="0.5"/><circle cx="742" cy="240" r="0.9" opacity="0.5"/>
+          <circle cx="780" cy="246" r="0.8" opacity="0.45"/><circle cx="870" cy="86" r="0.8" opacity="0.5"/><circle cx="944" cy="250" r="0.9" opacity="0.45"/>
+        </g>
+        <text x="728" y="98" class="mono" font-size="7.2" fill="#9fb6d6" letter-spacing="2">RIDGE · 星野观测</text>
+        <text x="728" y="244" class="sans" font-size="20" font-weight="700" fill="#f4f7ff" letter-spacing="1">山脊之上</text>
+        <text x="728" y="260" class="mono" font-size="7.2" fill="#8ea6c8" letter-spacing="1.4">NOVATRACE · WEBGL</text>
+      </g>
+
+      <!-- right: blog preview -->
+      <rect x="964" y="72" width="180" height="204" fill="#ffffff"/>
+      <!-- cover -->
+      <rect x="976" y="84" width="156" height="72" rx="9" fill="#dbe8fa"/>
+      <path d="M976 142 L1010 112 L1032 128 L1056 104 L1132 156 L1132 156 L976 156 Z" fill="#2b7bf0" opacity="0.75"/>
+      <path d="M976 148 L1004 126 L1024 138 L1046 118 L1132 156 L976 156 Z" fill="#0c4dae" opacity="0.85"/>
+      <circle cx="1098" cy="102" r="7" fill="#ffd58a"/>
+      <rect x="976" y="166" width="72" height="7" rx="3.5" fill="#14243e"/>
+      <rect x="976" y="179" width="128" height="4.6" rx="2.3" fill="#b9c9e1"/>
+      <rect x="976" y="188" width="104" height="4.6" rx="2.3" fill="#cad7ea"/>
+      <!-- article rows -->
+      <rect x="976" y="206" width="12" height="12" rx="3" fill="#e3ebfa"/>
+      <path d="M979 215 L982 210 L985 215 Z" fill="#1462d6"/>
+      <rect x="994" y="208" width="88" height="4.6" rx="2.3" fill="#8ea3c0"/>
+      <rect x="994" y="216" width="56" height="3.8" rx="1.9" fill="#cfdbec"/>
+      <rect x="976" y="230" width="12" height="12" rx="3" fill="#e3ebfa"/>
+      <path d="M979 239 L982 234 L985 239 Z" fill="#1462d6"/>
+      <rect x="994" y="232" width="76" height="4.6" rx="2.3" fill="#8ea3c0"/>
+      <rect x="994" y="240" width="48" height="3.8" rx="1.9" fill="#cfdbec"/>
+      <rect x="976" y="254" width="12" height="12" rx="3" fill="#e3ebfa"/>
+      <path d="M979 263 L982 258 L985 263 Z" fill="#1462d6"/>
+      <rect x="994" y="256" width="92" height="4.6" rx="2.3" fill="#8ea3c0"/>
+      <rect x="994" y="264" width="60" height="3.8" rx="1.9" fill="#cfdbec"/>
+    </g>
+    <!-- window border -->
+    <rect x="712.75" y="44.75" width="430.5" height="230.5" rx="19.25" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+  </g>
+
+  <!-- Floating glass chips -->
+  <g class="floatC1" filter="url(#chipShadow)">
+    <rect x="642" y="28" width="132" height="30" rx="15" fill="#ffffff" fill-opacity="0.88" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="658" cy="43" r="3.4" fill="#1462d6"/>
+    <text x="668" y="47.5" class="sans" font-size="11" font-weight="600" fill="#2b3d59">Vditor 写作台</text>
+  </g>
+  <g class="floatC2" filter="url(#chipShadow)">
+    <rect x="1056" y="256" width="122" height="30" rx="15" fill="#ffffff" fill-opacity="0.88" stroke="#d3e0f2" stroke-width="1"/>
+    <circle cx="1072" cy="271" r="3.4" fill="#0f9d8a"/>
+    <text x="1082" y="275.5" class="sans" font-size="11" font-weight="600" fill="#2b3d59">ECharts 看板</text>
+  </g>
+  <g class="floatC3" filter="url(#chipShadow)">
+    <rect x="620" y="264" width="118" height="30" rx="15" fill="#14243e" fill-opacity="0.94"/>
+    <circle cx="636" cy="279" r="3.4" fill="#fbbf24" class="twinkle"/>
+    <text x="646" y="283.5" class="sans" font-size="11" font-weight="600" fill="#eaf2ff">星野 NovaTrace</text>
+  </g>
+</svg>
