@@ -1,5 +1,5 @@
 <template>
-  <div class="edit-page" v-loading="loading">
+  <div class="edit-page" v-loading="loading || saving" :element-loading-text="saving ? '正在保存' : '正在加载'">
     <header class="ws-top">
       <el-button text class="back-btn" @click="$router.push('/admin/articles')">← 返回列表</el-button>
       <div class="ws-doc">
@@ -12,12 +12,15 @@
       <el-button class="focus-mode" :type="focused ? 'primary' : 'default'" @click="focused = !focused">
         {{ focused ? '退出专注' : '专注写作' }}
       </el-button>
+      <el-button class="settings-toggle" @click="settingsOpen = !settingsOpen">
+        {{ settingsOpen ? '收起设置' : '发布设置' }}
+      </el-button>
       <el-button class="mobile-settings" @click="showSettings = !showSettings">
         {{ showSettings ? '继续写作' : '发布设置' }}
       </el-button>
     </header>
 
-    <div class="ws-body" :class="{ focused, configuring: showSettings }">
+    <div class="ws-body" :class="{ focused, configuring: showSettings, 'settings-closed': !settingsOpen }">
       <aside class="ws-pane ws-toc">
         <div class="pane-head">目录<span class="pane-count">{{ toc.length }}</span></div>
         <div class="toc-scroll">
@@ -38,7 +41,7 @@
           <el-input v-model="form.title" class="title-input" maxlength="200" placeholder="请输入文章标题" />
         </div>
         <div class="ws-toolbar">
-          <div class="mode-hint">即时渲染 · 输入 # 加空格即生成标题，发布页所见即所得</div>
+          <div class="mode-hint">输入 # 加空格创建标题 · 支持粘贴或上传图片</div>
           <div class="mode-switch">
             <button type="button" class="mode-btn" :class="{ active: mode === 'edit' }" @click="mode = 'edit'">编辑</button>
             <button type="button" class="mode-btn" :class="{ active: mode === 'preview' }"
@@ -102,13 +105,13 @@
       <div class="foot-info">
         <span>{{ wordCount }} 字</span>
         <span class="foot-sep">·</span>
-        <span>{{ toc.length }} 个标题</span>
+        <span>约 {{ readingMinutes }} 分钟阅读</span>
         <span class="foot-sep">·</span>
-        <span class="foot-tip">Ctrl + S 存草稿</span>
+        <span class="foot-tip">Ctrl / ⌘ + S 保存</span>
       </div>
       <div class="foot-actions">
-        <el-button :loading="saving" @click="save(0)">保存草稿</el-button>
-        <el-button type="primary" :loading="saving" @click="save(1)">发布文章</el-button>
+        <el-button :loading="saving" @click="save(articleStatus)">{{ articleStatus === 1 ? '保存修改' : '保存草稿' }}</el-button>
+        <el-button v-if="articleStatus !== 1" type="primary" :loading="saving" @click="save(1)">发布文章</el-button>
       </div>
     </footer>
   </div>
@@ -137,6 +140,7 @@ const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
 const focused = ref(false)
+const settingsOpen = ref(true)
 const showSettings = ref(false)
 const mode = ref('edit')
 const categories = ref([])
@@ -186,6 +190,7 @@ const rendered = computed(() => renderMarkdown(form.content))
 const previewHtml = computed(() => rendered.value.html)
 const toc = computed(() => rendered.value.headings)
 const wordCount = computed(() => (form.content || '').replace(/\s+/g, '').length)
+const readingMinutes = computed(() => Math.max(1, Math.ceil(wordCount.value / 400)))
 
 const vditorToolbar = [
   'headings', 'bold', 'italic', 'strike', '|',
@@ -295,11 +300,15 @@ const handleUpload = async ({ file }) => {
 }
 
 const save = async (status) => {
+  if (saving.value) return
   if (!form.title.trim()) {
     ElMessage.warning('请填写标题')
     return
   }
   if (!form.categoryId) {
+    focused.value = false
+    settingsOpen.value = true
+    showSettings.value = true
     ElMessage.warning('请选择分类')
     return
   }
@@ -319,14 +328,16 @@ const save = async (status) => {
       isTop: form.isTopBool ? 1 : 0,
       tagIds: form.tagIds
     }
-    if (articleId.value) {
+    let savedId = articleId.value
+    if (savedId) {
       await adminUpdateArticleApi(articleId.value, payload)
     } else {
-      await adminCreateArticleApi(payload)
+      savedId = await adminCreateArticleApi(payload)
     }
     initialSnapshot.value = snapshot()
-    ElMessage.success(status === 1 ? '已发布' : '已存为草稿')
-    router.push('/admin/articles')
+    articleStatus.value = status
+    ElMessage.success(status === 1 ? '文章已保存并发布' : '草稿已保存')
+    if (!articleId.value && savedId) router.replace(`/admin/articles/edit/${savedId}`)
   } finally {
     saving.value = false
   }
@@ -335,7 +346,7 @@ const save = async (status) => {
 const onKeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
-    save(0)
+    save(articleStatus.value)
   }
 }
 
@@ -734,10 +745,19 @@ onBeforeUnmount(() => {
 .ws-side, .ws-toc { background: #fbfcff; }
 .ws-body.focused { grid-template-columns: minmax(0,1fr); }
 .focused .ws-toc, .focused .ws-side { display: none; }
+.ws-body.settings-closed { grid-template-columns: 230px minmax(0, 1fr); }
+.settings-closed .ws-side { display: none; }
+.focused .ws-side, .focused .ws-toc { display: none; }
+.ws-body.focused.settings-closed { grid-template-columns: minmax(0,1fr); }
+.title-input :deep(.el-input__inner::placeholder) { color: #a7b4ca; }
+.toc-item:hover, .toc-item.active { background: #eaf0ff; }
+.vditor-host :deep(.vditor-ir .vditor-reset) { max-width: 900px; margin: 0 auto; font-size: 16px; line-height: 1.9; }
+@media (max-width: 1240px) { .ws-body.settings-closed { grid-template-columns: 200px minmax(0,1fr); } }
+@media (max-width: 1080px) { .ws-body.settings-closed { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 760px) {
   .ws-top, .ws-foot { gap: 6px; padding: 8px; }
   .ws-body { grid-template-columns: minmax(0,1fr); }
-  .ws-side, .ws-doc-name, .focus-mode, .mode-hint, .foot-tip, .foot-sep, .configuring .ws-main { display: none; }
+  .ws-side, .ws-doc-name, .focus-mode, .settings-toggle, .mode-hint, .foot-tip, .foot-sep, .configuring .ws-main { display: none; }
   .mobile-settings.el-button { display: flex; margin-left: auto; }
   .configuring .ws-side { display: flex; }
   .foot-info { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; }
