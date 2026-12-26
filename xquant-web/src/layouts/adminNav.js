@@ -1,65 +1,34 @@
-import { ChatDotRound, DataLine, Document, Headset, Setting } from '@element-plus/icons-vue'
+import {
+  DataAnalysis, Document, Folder, PriceTag, Grid, Picture, Files, Headset,
+  ChatDotRound, Connection, User, Setting, Monitor, Menu, Postcard, Film
+} from '@element-plus/icons-vue'
 
 export const adminNav = [
-  {
-    key: 'dashboard',
-    label: '数据看板',
-    en: 'OVERVIEW',
-    icon: DataLine,
-    path: '/admin/dashboard',
-    names: ['dashboard'],
-    tabs: []
-  },
-  {
-    key: 'content',
-    label: '内容管理',
-    en: 'CONTENT',
-    icon: Document,
-    path: '/admin/articles',
-    names: ['adminArticles', 'adminArticleEdit', 'adminCategories', 'adminTags', 'adminGallery', 'adminProjects', 'adminFriends', 'adminFiles'],
-    tabs: [
-      { label: '文章管理', path: '/admin/articles', names: ['adminArticles', 'adminArticleEdit'] },
-      { label: '分类管理', path: '/admin/categories', names: ['adminCategories'] },
-      { label: '标签管理', path: '/admin/tags', names: ['adminTags'] },
-      { label: '相册管理', path: '/admin/gallery', names: ['adminGallery'] },
-      { label: '作品管理', path: '/admin/projects', names: ['adminProjects'] },
-      { label: '友链管理', path: '/admin/friends', names: ['adminFriends'], badge: 'applies' },
-      { label: '文件管理', path: '/admin/files', names: ['adminFiles'] }
-    ]
-  },
-  {
-    key: 'community',
-    label: '社区管理',
-    en: 'COMMUNITY',
-    icon: ChatDotRound,
-    path: '/admin/comments',
-    names: ['adminComments', 'adminUsers'],
-    tabs: [
-      { label: '评论管理', path: '/admin/comments', names: ['adminComments'], badge: 'comments' },
-      { label: '用户管理', path: '/admin/users', names: ['adminUsers'] }
-    ]
-  },
-  {
-    key: 'music',
-    label: '音乐管理',
-    en: 'MUSIC',
-    icon: Headset,
-    path: '/admin/music',
-    names: ['adminMusic'],
-    tabs: []
-  },
-  {
-    key: 'settings',
-    label: '站点设置',
-    en: 'SETTINGS',
-    icon: Setting,
-    path: '/admin/settings/hero',
-    names: ['adminSettings', 'adminSettingsHero', 'adminSettingsTheme', 'adminSettingsAuthor', 'adminSettingsCarousel'],
-    tabs: [
-      { label: '首页 Hero', path: '/admin/settings/hero', names: ['adminSettingsHero'] },
-      { label: '导航设置', path: '/admin/settings/theme', names: ['adminSettingsTheme'] },
-      { label: '作者档案', path: '/admin/settings/author', names: ['adminSettingsAuthor'] },
-      { label: '博客轮播', path: '/admin/settings/carousel', names: ['adminSettingsCarousel'] }
-    ]
-  }
+  { label: '工作台', items: [
+    { label: '数据看板', icon: DataAnalysis, path: '/admin/dashboard' },
+    { label: '站点设置', icon: Setting, path: '/admin/settings/hero', match: '/admin/settings' }
+  ] },
+  { label: '内容', items: [
+    { label: '文章管理', icon: Document, path: '/admin/articles' },
+    { label: '分类管理', icon: Folder, path: '/admin/categories' },
+    { label: '标签管理', icon: PriceTag, path: '/admin/tags' },
+    { label: '作品管理', icon: Grid, path: '/admin/projects' }
+  ] },
+  { label: '媒体', items: [
+    { label: '相册管理', icon: Picture, path: '/admin/gallery' },
+    { label: '文件管理', icon: Files, path: '/admin/files' },
+    { label: '音乐管理', icon: Headset, path: '/admin/music' }
+  ] },
+  { label: '社区', items: [
+    { label: '评论管理', icon: ChatDotRound, path: '/admin/comments', badge: 'comments' },
+    { label: '友链管理', icon: Connection, path: '/admin/friends', badge: 'applies' },
+    { label: '用户管理', icon: User, path: '/admin/users' }
+  ] }
+]
+
+export const settingsTabs = [
+  { label: '首页背景', path: '/admin/settings/hero', icon: Monitor },
+  { label: '导航设置', path: '/admin/settings/theme', icon: Menu },
+  { label: '作者档案', path: '/admin/settings/author', icon: Postcard },
+  { label: '博客轮播', path: '/admin/settings/carousel', icon: Film }
 ]

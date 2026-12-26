@@ -4,13 +4,13 @@
       <header class="card-head">
         <span class="card-kicker">04 · BLOG CAROUSEL</span>
         <h3 class="card-title">博客轮播图</h3>
-        <p class="card-sub">博客页顶部左侧轮播：站内文章点击直达详情，外链卡片在新窗口打开，纯图片仅展示。最多 8 张，按列表顺序播放；不配置时博客页显示默认报头。</p>
+        <p class="card-sub">最多添加 8 张，按列表顺序播放。站内文章直达详情，外链在新窗口打开，纯图片仅展示。</p>
       </header>
 
       <div v-if="slides.length" class="slide-list">
         <article v-for="(slide, i) in slides" :key="slide.key" class="slide-item">
           <div class="slide-thumb">
-            <img v-if="slide.imageUrl" :src="slide.imageUrl" alt="" loading="lazy" />
+            <MediaThumb v-if="slide.imageUrl" :src="slide.imageUrl" :alt="slide.title || '轮播图'" />
             <span v-else class="thumb-empty">IMAGE</span>
             <span class="slide-order">{{ String(i + 1).padStart(2, '0') }}</span>
           </div>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import MediaThumb from '../MediaThumb.vue'
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -217,30 +218,25 @@ onMounted(load)
 
 .slide-item {
   display: grid;
-  grid-template-columns: 152px minmax(0, 1fr) auto;
+  grid-template-columns: clamp(152px, 18vw, 276px) minmax(0, 1fr) auto;
   gap: 16px;
   align-items: start;
   padding: 14px;
   border: 1px solid var(--xq-border);
   border-radius: 10px;
-  background: rgba(245, 241, 230, 0.55);
+  background: #f5f8fe;
 }
 
 .slide-thumb {
   position: relative;
-  height: 86px;
+  aspect-ratio: 16/9;
   border-radius: 6px;
   overflow: hidden;
   border: 1px solid var(--xq-line);
   background: var(--xq-paper-deep);
 }
 
-.slide-thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+.slide-order { pointer-events: none; }
 
 .thumb-empty {
   position: absolute;
@@ -317,6 +313,7 @@ onMounted(load)
 
 .carousel-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -329,7 +326,8 @@ onMounted(load)
   }
 
   .slide-thumb {
-    height: 130px;
+    width: 100%;
+    max-height: 180px;
   }
 
   .slide-ops {

@@ -6,14 +6,21 @@
           @keyup.enter="reload" @clear="reload" />
         <el-button @click="reload">查询</el-button>
       </div>
+      <span class="tally">共 <b>{{ total.toLocaleString() }}</b> 位用户</span>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
-      <el-table-column prop="id" label="ID" width="70" />
-      <el-table-column prop="username" label="用户名" min-width="130" />
-      <el-table-column prop="nickname" label="昵称" min-width="130" />
-      <el-table-column prop="email" label="邮箱" min-width="170" />
-      <el-table-column label="角色" width="100">
+    <el-table class="stack" :data="list" v-loading="loading" stripe>
+      <el-table-column class-name="id-cell" prop="id" label="ID" width="70" />
+      <el-table-column class-name="main-cell" label="用户 / 昵称" min-width="188">
+        <template #default="{ row }">
+          <div class="identity">
+            <el-avatar :size="38" :src="row.avatar">{{ (row.nickname || row.username)?.[0] }}</el-avatar>
+            <div><strong>{{ row.username }}</strong><small>{{ row.nickname }}</small></div>
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column class-name="wide" prop="email" label="邮箱" min-width="170" />
+      <el-table-column class-name="state" label="角色" width="100">
         <template #default="{ row }">
           <el-tag :type="row.role === 'ADMIN' ? 'danger' : 'info'" size="small">{{ row.role }}</el-tag>
         </template>
@@ -28,7 +35,7 @@
       <el-table-column label="注册时间" width="160">
         <template #default="{ row }">{{ format(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="120" fixed="right">
+      <el-table-column class-name="actions" label="操作" width="120" fixed="right">
         <template #default="{ row }">
           <el-button v-if="row.status === 1" link type="danger" size="small" @click="toggle(row, 0)">
             禁用
@@ -101,25 +108,8 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page-card {
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.toolbar {
-  margin-bottom: 16px;
-}
-
-.toolbar-left {
-  display: flex;
-  gap: 10px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
+.identity { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.identity small { display: block; color: var(--muted); }
+.identity .el-avatar { background: #e7eeff; color: var(--accent); }
+.toolbar-left .el-input { max-width: 60vw; }
 </style>

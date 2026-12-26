@@ -1,20 +1,37 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <div class="page-hint">
-        作品展示在前台「作品」页的展墙，可标注分类、年份与技术栈；主推作品带角标
+      <div class="toolbar-left">
+        <span class="tally">作品 <b>{{ results.length }}</b></span>
+        <el-input v-model="search" clearable placeholder="搜索名称、分类或技术栈" style="width:208px" />
+        <el-segmented v-model="mode" :options="['网格', '列表']" />
       </div>
       <el-button type="primary" @click="openDialog()">新增作品</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe empty-text="还没有作品，先添上第一件造物">
-      <el-table-column label="作品" min-width="240">
+    <div v-if="mode === '网格'" v-loading="loading" class="project-grid">
+      <article v-for="row in results" :key="row.id">
+        <MediaThumb :src="row.coverUrl" :alt="row.title" :width="640" />
+        <h3>{{ row.title }}</h3>
+        <p>{{ [row.category, row.year, row.techStack].filter(Boolean).join(' · ') || row.summary || '未分类' }}</p>
+        <footer>
+          <el-switch size="small" active-text="主推" :model-value="row.featured === 1" :disabled="row._busy"
+            @change="toggleFeatured(row, $event)" />
+          <el-switch size="small" active-text="展示" :model-value="row.status === 1" :disabled="row._busy"
+            @change="toggleStatus(row, $event)" />
+          <el-button link type="primary" size="small" @click="openDialog(row)">编辑</el-button>
+          <el-popconfirm title="确认删除该作品？" width="200" @confirm="remove(row)">
+            <template #reference><el-button link type="danger" size="small">删除</el-button></template>
+          </el-popconfirm>
+        </footer>
+      </article>
+      <el-empty v-if="!loading && !results.length" description="暂无匹配的作品" />
+    </div>
+    <el-table class="stack" v-else :data="results" v-loading="loading" stripe empty-text="还没有作品，先添上第一件造物">
+      <el-table-column class-name="wide" label="作品" min-width="240">
         <template #default="{ row }">
           <div class="work-cell">
-            <span class="work-thumb">
-              <img v-if="row.coverUrl" :src="thumb(row.coverUrl, 160)" alt="" />
-              <span v-else class="thumb-mono">{{ monoOf(row.title) }}</span>
-            </span>
+            <MediaThumb class="work-thumb" :src="row.coverUrl" :alt="row.title" :width="160" />
             <div class="work-text">
               <span class="work-title">{{ row.title }}</span>
               <span class="work-summary">{{ row.summary || '—' }}</span>
@@ -31,20 +48,20 @@
       <el-table-column prop="year" label="年份" width="80">
         <template #default="{ row }">{{ row.year || '—' }}</template>
       </el-table-column>
-      <el-table-column label="主推" width="80">
+      <el-table-column class-name="featured" label="主推" width="80">
         <template #default="{ row }">
           <el-switch :model-value="row.featured === 1" :disabled="row._busy"
             @change="(val) => toggleFeatured(row, val)" />
         </template>
       </el-table-column>
-      <el-table-column prop="sort" label="排序值" width="86" />
-      <el-table-column label="展示" width="80">
+      <el-table-column prop="sort" class-name="order-cell" label="排序值" width="86" />
+      <el-table-column class-name="visible" label="展示" width="80">
         <template #default="{ row }">
           <el-switch :model-value="row.status === 1" :disabled="row._busy"
             @change="(val) => toggleStatus(row, val)" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="130" fixed="right">
+      <el-table-column class-name="actions" label="操作" width="130" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="openDialog(row)">编辑</el-button>
           <el-popconfirm title="确认删除该作品？" width="200" @confirm="remove(row)">
@@ -128,6 +145,7 @@
 </template>
 
 <script setup>
+import MediaThumb from './MediaThumb.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
@@ -142,6 +160,10 @@ const loading = ref(false)
 const saving = ref(false)
 const uploadingCover = ref(false)
 const list = ref([])
+const mode = ref('网格')
+const search = ref('')
+const results = computed(() => list.value.filter(row =>
+  [row.title, row.category, row.techStack].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())))
 const dialogVisible = ref(false)
 const editing = ref(null)
 
@@ -290,52 +312,23 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page-card {
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.page-hint {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--xq-text-secondary);
-}
-
 .work-cell {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.work-thumb {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 38px;
-  border-radius: 5px;
-  border: 1px solid var(--xq-line);
-  background: var(--xq-paper);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.work-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
+.work-cell .work-thumb { width: 60px; height: 40px; }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,290px),1fr)); gap: 16px; min-height: 130px; }
+.project-grid .el-empty { grid-column: 1 / -1; }
+.project-grid article { padding: 8px; border: 1px solid var(--line); border-radius: 16px; min-width: 0; transition: box-shadow .2s; }
+.project-grid article:hover { box-shadow: 0 7px 16px #233d7914; }
+.project-grid .media-thumb { height: auto; aspect-ratio: 16/9; }
+.project-grid h3, .project-grid p { margin: 12px 6px 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-grid p { color: var(--muted); margin-top: 5px; font-size: 12px; }
+.project-grid footer { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 5px 2px; border-top: 1px solid var(--line); padding-top: 9px; }
+.project-grid footer .el-button { margin: 0; }
+.project-grid footer > .el-button:first-of-type { margin-left: auto; }
 .thumb-mono {
   font-family: var(--xq-serif);
   font-size: 17px;
@@ -413,5 +406,10 @@ onMounted(load)
   font-size: 12px;
   color: var(--xq-text-secondary);
   line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .form-row { grid-template-columns: minmax(0,1fr); }
+  .cover-row { flex-wrap: wrap; }
+  .toolbar-left { display: contents; }
 }
 </style>

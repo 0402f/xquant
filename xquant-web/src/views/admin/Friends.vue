@@ -20,11 +20,11 @@
       <template v-else>访客在前台「驿路友邻」寄出的明信片，通过后自动加入友链墙末尾</template>
     </p>
 
-    <el-table v-if="tab === 'applies'" :data="applies" v-loading="appliesLoading" stripe empty-text="还没有访客寄来明信片">
-      <el-table-column label="站点" min-width="170">
+    <el-table class="stack" v-if="tab === 'applies'" :data="applies" v-loading="appliesLoading" stripe empty-text="还没有访客寄来明信片">
+      <el-table-column class-name="main-cell" label="站点" min-width="170">
         <template #default="{ row }">
           <div class="site-cell">
-            <el-image v-if="row.logoUrl" :src="row.logoUrl" class="site-logo" fit="cover">
+            <el-image v-if="row.logoUrl" :src="row.logoUrl" class="site-logo" fit="cover" :preview-src-list="[row.logoUrl]" preview-teleported>
               <template #error>
                 <span class="site-mono">{{ monoOf(row.name) }}</span>
               </template>
@@ -34,26 +34,26 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="地址" min-width="180">
+      <el-table-column class-name="wide" label="地址" min-width="180">
         <template #default="{ row }">
           <a class="site-url" :href="row.url" target="_blank" rel="noopener">{{ row.url }}</a>
         </template>
       </el-table-column>
-      <el-table-column prop="description" label="介绍" min-width="180" show-overflow-tooltip />
-      <el-table-column label="联系方式" min-width="130" show-overflow-tooltip>
+      <el-table-column prop="description" class-name="wide" label="介绍" min-width="180" show-overflow-tooltip />
+      <el-table-column class-name="contact wide" label="联系方式" min-width="130" show-overflow-tooltip>
         <template #default="{ row }">{{ row.contact || '—' }}</template>
       </el-table-column>
       <el-table-column label="申请时间" width="160">
         <template #default="{ row }">{{ format(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="状态" width="92">
+      <el-table-column class-name="state" label="状态" width="92">
         <template #default="{ row }">
           <el-tag :type="statusTagType(row.status)" effect="plain" size="small" disable-transitions>
             {{ statusText(row.status) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="160" fixed="right">
+      <el-table-column class-name="actions" label="操作" width="160" fixed="right">
         <template #default="{ row }">
           <template v-if="row.status === 0">
             <el-popconfirm title="通过后该站点将出现在前台友链墙" width="240" @confirm="approve(row)">
@@ -76,11 +76,11 @@
       </el-table-column>
     </el-table>
 
-    <el-table v-else :data="list" v-loading="loading" stripe>
-      <el-table-column label="站点" min-width="180">
+    <el-table class="stack" v-else :data="list" v-loading="loading" stripe>
+      <el-table-column class-name="main-cell" label="站点" min-width="180">
         <template #default="{ row }">
           <div class="site-cell">
-            <el-image v-if="row.logoUrl" :src="row.logoUrl" class="site-logo" fit="cover">
+            <el-image v-if="row.logoUrl" :src="row.logoUrl" class="site-logo" fit="cover" :preview-src-list="[row.logoUrl]" preview-teleported>
               <template #error>
                 <span class="site-mono">{{ monoOf(row.name) }}</span>
               </template>
@@ -90,14 +90,14 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="地址" min-width="200">
+      <el-table-column class-name="wide" label="地址" min-width="200">
         <template #default="{ row }">
           <a class="site-url" :href="row.url" target="_blank" rel="noopener">{{ row.url }}</a>
         </template>
       </el-table-column>
-      <el-table-column prop="description" label="介绍" min-width="200" show-overflow-tooltip />
-      <el-table-column prop="sort" label="排序值" width="90" />
-      <el-table-column label="状态" width="90">
+      <el-table-column prop="description" class-name="wide" label="介绍" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="sort" class-name="order-cell" label="排序值" width="90" />
+      <el-table-column class-name="state" label="状态" width="90">
         <template #default="{ row }">
           <el-switch :model-value="row.status === 1" @change="(val) => toggleStatus(row, val)" />
         </template>
@@ -105,7 +105,7 @@
       <el-table-column label="创建时间" width="170">
         <template #default="{ row }">{{ format(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="130" fixed="right">
+      <el-table-column class-name="actions" label="操作" width="130" fixed="right">
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="openDialog(row)">编辑</el-button>
           <el-popconfirm title="确认删除该友链？" @confirm="remove(row)">
@@ -159,7 +159,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { inject, computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import {
@@ -215,20 +215,24 @@ const switchToApplies = () => {
   loadApplies()
 }
 
+const refreshBadges = inject('refreshAdminBadges')
 const approve = async (row) => {
   await adminApproveFriendApplyApi(row.id)
+  refreshBadges()
   ElMessage.success('已通过，明信片已上墙')
   await Promise.all([load(), loadApplies()])
 }
 
 const reject = async (row) => {
   await adminRejectFriendApplyApi(row.id)
+  refreshBadges()
   ElMessage.success('已拒绝这条申请')
   loadApplies()
 }
 
 const removeApply = async (row) => {
   await adminDeleteFriendApplyApi(row.id)
+  refreshBadges()
   ElMessage.success('已删除记录')
   loadApplies()
 }
@@ -320,21 +324,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.page-card {
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
 .page-hint {
   margin: 0 0 14px;
   font-size: 13px;
@@ -477,5 +466,11 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 18px;
+}
+@media (max-width: 700px) {
+  .form-row { grid-template-columns: minmax(0,1fr); }
+  .logo-row { flex-wrap: wrap; }
+  .site-name, .site-url { white-space: normal; overflow-wrap: anywhere; }
+  .view-tab { padding-inline: 9px; }
 }
 </style>

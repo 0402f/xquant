@@ -3,8 +3,8 @@
     <section class="settings-card hero-card">
       <header class="card-head">
         <span class="card-kicker">01 · HERO</span>
-        <h3 class="card-title">首页 Hero 背景与文案</h3>
-        <p class="card-sub">配置首页顶部报头的背景样式：默认雪山湖景、纯色、图片或视频，文案留空时使用内置默认值。右侧为实时预览。</p>
+        <h3 class="card-title">首页背景与文案</h3>
+        <p class="card-sub">切换背景类型或修改文案即可预览效果，留空时使用默认文案。</p>
       </header>
 
       <div class="hero-layout">
@@ -55,7 +55,7 @@
               <p class="field-hint">视频将静音自动循环播放，建议 10MB 以内、深色画面以保证文字可读。</p>
             </template>
 
-            <el-divider content-position="left">Hero 文案</el-divider>
+            <el-divider content-position="left">首页文案</el-divider>
             <el-form-item label="眉标小字">
               <el-input v-model="hero.eyebrow" maxlength="40" show-word-limit
                 placeholder="RIDGE · 知识山脊（留空使用默认）" clearable />
@@ -305,4 +305,6 @@ onMounted(load)
     position: static;
   }
 }
+.hero-mini { border-radius: 18px; box-shadow: 0 10px 24px #1f3a771c; }
+.preview-hint { margin-top: 14px; }
 </style>

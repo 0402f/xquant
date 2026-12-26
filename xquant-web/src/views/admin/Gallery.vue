@@ -1,8 +1,11 @@
 <template>
   <div class="page-card">
     <div class="card-head">
-      <div class="page-hint">
-        上传你拍的照片，设置拍摄日期后，前台「画廊」会按年份和月份生成照片回忆录。
+      <div class="toolbar-left">
+        <span class="tally">相册 <b>{{ list.length }}</b> 张</span>
+        <el-input v-model="keyword" clearable placeholder="本月标题或地点" style="width:180px" />
+        <el-segmented v-model="visibility" :options="['全部', '已展示', '已隐藏']" />
+        <el-segmented v-model="density" :options="['大图', '紧凑']" />
       </div>
       <el-upload multiple accept="image/*" :show-file-list="false" :http-request="handleUpload">
         <el-button type="primary" :loading="uploading > 0">
@@ -26,8 +29,9 @@
       </div>
       <div v-if="viewPhotos.length" class="batch-bar">
         <el-button size="small" text type="primary" @click="toggleSelectAll">
-          {{ allSelected ? '取消全选' : '全选本月' }}
+          {{ allSelected ? '取消全选' : '全选当前结果' }}
         </el-button>
+        <span class="batch-count">{{ viewPhotos.length }} 张</span>
         <template v-if="selected.size">
           <span class="batch-count">已选 {{ selected.size }} 张</span>
           <el-button size="small" type="danger" plain :loading="batchRemoving" @click="removeSelected">
@@ -38,19 +42,21 @@
       </div>
     </div>
 
-    <div v-loading="loading" class="photo-grid">
-      <div v-for="row in viewPhotos" :key="row.id" class="cell">
-        <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy"
-          @click="openPreview(row)" @error="onThumbError($event, row.imageUrl)" />
+    <div v-loading="loading" class="photo-grid" :class="{ compact: density === '紧凑' }">
+      <div v-for="row in viewPhotos" :key="row.id" class="cell" :class="{ chosen: selected.has(row.id) }">
+        <button class="preview-button" :aria-label="'预览' + (row.title || '照片')" @click="openPreview(row)">
+          <img class="cell-thumb" :src="thumb(row.imageUrl)" :alt="row.title" loading="lazy"
+            @error="onThumbError($event, row.imageUrl)" />
+        </button>
         <span v-if="row.videoUrl" class="live-badge">LIVE</span>
-        <el-checkbox class="cell-check" size="small" :model-value="selected.has(row.id)"
+        <el-checkbox class="cell-check" :aria-label="'选择' + row.title" size="small" :model-value="selected.has(row.id)"
           @click.stop @change="(val) => toggleSelect(row.id, val)" />
         <div class="cell-meta">
           <span class="cell-title" :title="row.title">{{ row.title || '未命名' }}</span>
           <span class="cell-date">{{ row.shotDate || '—' }}</span>
         </div>
         <div class="cell-actions">
-          <el-switch size="small" :model-value="row.status === 1" :disabled="row._busy"
+          <el-switch size="small" aria-label="前台展示" :title="row.status ? '已展示' : '已隐藏'" :model-value="row.status === 1" :disabled="row._busy"
             @change="(val) => toggleStatus(row, val)" />
           <span class="action-links">
             <el-button size="small" text type="primary" @click="openEdit(row)">编辑</el-button>
@@ -58,7 +64,7 @@
           </span>
         </div>
       </div>
-      <el-empty v-if="!loading && !viewPhotos.length" description="这个月份还没有照片" :image-size="72"
+      <el-empty v-if="!loading && !viewPhotos.length" :description="list.length ? '当前筛选下没有照片' : '上传照片，开始整理相册'" :image-size="72"
         class="grid-empty" />
     </div>
 
@@ -183,9 +189,17 @@ const yearList = computed(() => {
 const activeMonths = computed(
   () => yearList.value.find((y) => y.year === activeYear.value)?.months || []
 )
-const viewPhotos = computed(
+const keyword = ref('')
+const visibility = ref('全部')
+const density = ref(matchMedia('(max-width: 600px)').matches ? '紧凑' : '大图')
+const monthPhotos = computed(
   () => activeMonths.value.find((m) => m.month === activeMonth.value)?.items || []
 )
+
+const viewPhotos = computed(() => monthPhotos.value.filter(photo => {
+  const matches = [photo.title, photo.location].join(' ').toLowerCase().includes(keyword.value.trim().toLowerCase())
+  return matches && (visibility.value === '全部' || photo.status === (visibility.value === '已展示' ? 1 : 0))
+}))
 
 const selectYear = (year) => {
   activeYear.value = year
@@ -212,8 +226,10 @@ const load = async (keepView = false) => {
   loading.value = true
   try {
     list.value = (await adminGetGalleryPhotosApi()).map((item) => ({ ...item, _busy: false }))
-    if (!keepView || !yearList.value.some((y) => y.year === activeYear.value)) {
+    if (!keepView || !activeMonths.value.length) {
       ensureActive()
+    } else if (!activeMonths.value.some(m => m.month === activeMonth.value)) {
+      selectYear(activeYear.value)
     }
   } finally {
     loading.value = false
@@ -234,6 +250,8 @@ const handleUpload = async ({ file }) => {
     })
     ElMessage.success(`「${baseName}」已上传`)
     await load()
+    keyword.value = ''
+    visibility.value = '全部'
     ensureActive(shotDate)
   } catch (e) {
     // 错误提示由请求拦截器统一处理
@@ -320,7 +338,11 @@ const allSelected = computed(
   () => viewPhotos.value.length > 0 && viewPhotos.value.every((p) => selected.has(p.id))
 )
 
-watch([activeYear, activeMonth], () => selected.clear())
+watch([activeYear, activeMonth, keyword, visibility], () => selected.clear())
+watch(viewPhotos, rows => {
+  const visible = new Set(rows.map(row => row.id))
+  for (const id of selected) if (!visible.has(id)) selected.delete(id)
+})
 
 const toggleSelect = (id, checked) => {
   if (checked) selected.add(id)
@@ -409,14 +431,8 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.page-card {
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
 .card-head {
+  flex-wrap: wrap;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -424,15 +440,10 @@ onBeforeUnmount(() => {
   margin-bottom: 12px;
 }
 
-.page-hint {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--xq-text-secondary);
-}
-
 .tabs-wrap {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--xq-border);
@@ -443,6 +454,11 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.tab-row + .tab-row {
+  border-left: 1px solid var(--line);
+  padding-left: 8px;
 }
 
 .tab {
@@ -482,6 +498,8 @@ onBeforeUnmount(() => {
 }
 
 .batch-bar {
+  margin-left: auto;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -506,15 +524,20 @@ onBeforeUnmount(() => {
 
 .photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(218px, 1fr));
   gap: 14px;
   min-height: 160px;
 }
 
+.photo-grid.compact { grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); gap: 9px; }
+.preview-button { display: block; width: 100%; overflow: hidden; border: none; padding: 0; }
+.preview-button:focus-visible { outline-offset: -3px; }
+.preview-button:hover img { transform: scale(1.06); }
 .cell {
+  transition: box-shadow .2s, border-color .2s;
   position: relative;
   border: 1px solid var(--xq-border);
-  border-radius: 10px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--xq-sheet);
 }
@@ -539,6 +562,7 @@ onBeforeUnmount(() => {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--xq-paper-deep);
+  transition: transform .35s;
   cursor: zoom-in;
 }
 
@@ -713,5 +737,20 @@ onBeforeUnmount(() => {
 .ap-fade-enter-from,
 .ap-fade-leave-to {
   opacity: 0;
+}
+.cell:hover { box-shadow: 0 8px 18px #25407c16; }
+.cell.chosen { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.live-badge { pointer-events: none; }
+.cell-meta { flex-wrap: wrap; gap: 3px; }
+.cell-title { font-size: 14px; }
+@media (max-width: 600px) {
+  .photo-grid, .photo-grid.compact { gap: 9px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .photo-grid:not(.compact) { grid-template-columns: minmax(0,1fr); }
+  .cell-actions { flex-wrap: wrap; }
+  .card-head { gap: 10px; }
+  .batch-bar { margin-left: 0; gap: 5px; }
+  .card-head .toolbar-left { display: contents; }
+  .card-head .toolbar-left :deep(.el-input) { order: 1; width: 100% !important; }
+  .card-head .toolbar-left :deep(.el-segmented) { order: 2; }
 }
 </style>

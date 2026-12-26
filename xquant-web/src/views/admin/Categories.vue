@@ -1,16 +1,16 @@
 <template>
   <div class="cat-page">
     <div class="cat-head">
-      <div class="head-main">
-        <span class="head-kicker">CATEGORIES · 分类管理</span>
-        <h2 class="head-title">分类档案</h2>
-        <p class="head-desc">为每个分类配一枚图标，它会展现在文章筛选、卡片与归档中。排序值越小越靠前。</p>
+      <div class="toolbar-left">
+        <span class="tally">分类 <b>{{ list.length }}</b></span>
+        <el-input v-model="search" placeholder="查找分类" clearable style="width:178px" />
+        <span class="head-desc">排序值越小越靠前</span>
       </div>
       <el-button type="primary" @click="openDialog()">新增分类</el-button>
     </div>
 
     <div v-loading="loading" class="cat-grid">
-      <article v-for="cat in list" :key="cat.id" class="cat-card" :style="{ '--i': cat.sort ?? 0 }">
+      <article v-for="cat in results" :key="cat.id" class="cat-card" :style="{ '--i': cat.sort ?? 0 }">
         <div class="card-top">
           <span class="card-icon" :class="{ 'has-img': !!cat.iconUrl }">
             <img v-if="cat.iconUrl" :src="cat.iconUrl" :alt="cat.name" loading="lazy"
@@ -19,7 +19,7 @@
           </span>
           <div class="card-title-wrap">
             <h3 class="card-name">{{ cat.name }}</h3>
-            <span class="card-order">No. {{ String(cat.sort ?? 0).padStart(2, '0') }} · 排序 {{ cat.sort ?? 0 }}</span>
+            <span class="card-order">排序 {{ cat.sort ?? 0 }}</span>
           </div>
           <span class="card-actions">
             <button type="button" class="act-btn" aria-label="编辑" @click="openDialog(cat)">
@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Delete, EditPen, Upload } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
@@ -112,6 +112,8 @@ const saving = ref(false)
 const uploadingIcon = ref(false)
 const previewError = ref(false)
 const list = ref([])
+const search = ref('')
+const results = computed(() => list.value.filter(item => item.name.toLowerCase().includes(search.value.trim().toLowerCase())))
 const dialogVisible = ref(false)
 const editing = ref(null)
 const dialogForm = reactive({ name: '', iconUrl: '', sort: 0 })
@@ -203,29 +205,10 @@ onMounted(load)
 .cat-head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 18px 22px;
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 12px;
-}
-
-.head-kicker {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: var(--xq-primary);
-  opacity: 0.75;
-  margin-bottom: 6px;
-}
-
-.head-title {
-  margin: 0 0 6px;
-  font-family: var(--xq-serif);
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--xq-ink);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .head-desc {
@@ -238,7 +221,7 @@ onMounted(load)
 
 .cat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 14px;
   min-height: 120px;
 }

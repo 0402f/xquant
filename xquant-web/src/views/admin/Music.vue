@@ -4,7 +4,6 @@
     <section class="music-card login-card">
       <template v-if="!account">
         <header class="card-head">
-          <span class="card-kicker">01 · NETEASE CLOUD</span>
           <h3 class="card-title">扫码登录</h3>
           <p class="card-sub">使用网易云音乐 App 扫码，登录后即可同步「我喜欢的音乐」</p>
         </header>
@@ -29,7 +28,6 @@
 
       <template v-else>
         <header class="card-head">
-          <span class="card-kicker">01 · ACCOUNT</span>
           <h3 class="card-title">网易云账号</h3>
           <p class="card-sub">已登录，喜欢列表来自你本人的网易云账号</p>
         </header>
@@ -49,7 +47,7 @@
 
         <div class="stat-grid">
           <div class="stat">
-            <span class="stat-num">{{ account.likedTotal }}</span>
+            <span class="stat-num">{{ (account.likedTotal || 0).toLocaleString() }}</span>
             <span class="stat-label">缓存歌曲</span>
           </div>
           <div class="stat">
@@ -69,8 +67,7 @@
     <section class="music-card list-card">
       <header class="list-head">
         <div class="list-title">
-          <span class="card-kicker">PLAYLIST · LIKED</span>
-          <h3 class="card-title">我喜欢的音乐<span v-if="total > 0" class="title-count">共 {{ total }} 首</span></h3>
+          <h3 class="card-title">我喜欢的音乐<span v-if="total > 0" class="title-count">共 {{ total.toLocaleString() }} 首</span></h3>
         </div>
         <div class="list-tools">
           <el-button plain :disabled="!songs.length" @click="playAll">
@@ -91,13 +88,13 @@
         <el-button link size="small" class="front-clear" @click="toggleFront(frontSong)">撤下</el-button>
       </div>
 
-      <el-table :data="songs" v-loading="loading" stripe :row-class-name="rowClassName">
+      <el-table class="stack" :data="songs" v-loading="loading" stripe :row-class-name="rowClassName">
         <el-table-column label="#" width="56">
           <template #default="{ $index }">
             <span class="row-index">{{ (query.page - 1) * query.size + $index + 1 }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="歌曲" min-width="250">
+        <el-table-column class-name="main-cell" label="歌曲" min-width="250">
           <template #default="{ row }">
             <div class="song-cell">
               <div class="song-cover-wrap" :class="{ 'is-active': isCurrent(row) }">
@@ -127,10 +124,10 @@
             <span v-else class="free-label">免费</span>
           </template>
         </el-table-column>
-        <el-table-column label="前台" width="70" align="center">
+        <el-table-column class-name="state" label="前台" width="70" align="center">
           <template #default="{ row }">
             <el-tooltip :content="isFront(row) ? '撤下前台播放' : '设为前台播放'" placement="top" :show-after="240">
-              <button type="button" class="front-star" :class="{ 'is-front': isFront(row) }"
+              <button type="button" class="front-star" :aria-label="isFront(row) ? '撤下前台播放' : '设为前台播放'" :class="{ 'is-front': isFront(row) }"
                 @click="toggleFront(row)">
                 <el-icon>
                   <StarFilled v-if="isFront(row)" />
@@ -383,7 +380,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .music-grid {
   display: grid;
-  grid-template-columns: 350px minmax(0, 1fr);
+  grid-template-columns: 308px minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -887,7 +884,7 @@ onBeforeUnmount(() => {
   margin-top: 16px;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1050px) {
   .music-grid {
     grid-template-columns: 1fr;
   }
@@ -895,5 +892,15 @@ onBeforeUnmount(() => {
   .login-card {
     max-width: none;
   }
+}
+.login-card { background: linear-gradient(155deg, #fdfdff 35%, #edf3ff); }
+.profile-row { padding: 14px; background: #eff4ff; border-radius: 14px; }
+.song-cover-wrap { transition: transform .2s; }
+.song-cover-wrap:hover { transform: scale(1.08); }
+@media (max-width: 620px) {
+  .song-cover-wrap .cover-play { opacity: 1; }
+  .list-tools, .account-actions { flex-wrap: wrap; }
+  .list-tools :deep(.el-input) { max-width: 100%; }
+  .music-card .pager { overflow: auto; justify-content: safe center; }
 }
 </style>

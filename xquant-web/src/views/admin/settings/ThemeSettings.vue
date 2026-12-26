@@ -141,15 +141,17 @@ onMounted(load)
 .tab-heading { justify-content: space-between; margin-bottom: 10px; }
 .tab-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(172px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .tab-option {
   padding: 10px 14px;
   border-radius: 16px;
-  background: var(--xq-glass-bg-strong);
-  border: 1px solid var(--xq-glass-border);
+  background: #f2f6ff;
+  border: 1px solid #e3ebff;
+  transition: border-color .2s, background .2s;
 }
+.tab-option:hover { border-color: #a5baff; }
 .tab-option .el-icon { color: var(--xq-primary); font-size: 18px; }
 .tab-option.off { color: var(--xq-ink-muted); background: var(--xq-glass-line); }
 .tab-option.off .el-icon { color: inherit; }
@@ -222,6 +224,9 @@ h4 { margin: 24px 0 10px; font-size: 14px; }
   margin-top: 16px;
 }
 
+@media (max-width: 980px) {
+  .tab-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
 @media (max-width: 640px) {
   .settings-shell .theme-card { padding: 18px 14px; }
   .tab-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }

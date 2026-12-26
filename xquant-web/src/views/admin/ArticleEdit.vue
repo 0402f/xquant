@@ -9,9 +9,15 @@
         <span class="ws-doc-name">{{ form.title || '未命名文章' }}</span>
         <el-tag v-if="isDirty" size="small" type="warning" effect="plain">未保存</el-tag>
       </div>
+      <el-button class="focus-mode" :type="focused ? 'primary' : 'default'" @click="focused = !focused">
+        {{ focused ? '退出专注' : '专注写作' }}
+      </el-button>
+      <el-button class="mobile-settings" @click="showSettings = !showSettings">
+        {{ showSettings ? '继续写作' : '发布设置' }}
+      </el-button>
     </header>
 
-    <div class="ws-body">
+    <div class="ws-body" :class="{ focused, configuring: showSettings }">
       <aside class="ws-pane ws-toc">
         <div class="pane-head">目录<span class="pane-count">{{ toc.length }}</span></div>
         <div class="toc-scroll">
@@ -130,6 +136,8 @@ const router = useRouter()
 const loading = ref(false)
 const saving = ref(false)
 const uploading = ref(false)
+const focused = ref(false)
+const showSettings = ref(false)
 const mode = ref('edit')
 const categories = ref([])
 const tags = ref([])
@@ -351,12 +359,14 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .edit-page {
-  height: calc(100vh - 112px);
+  height: 100%;
+  min-height: 460px;
+  box-shadow: var(--elevation);
   display: flex;
   flex-direction: column;
   background: var(--xq-sheet);
   border: 1px solid var(--xq-line);
-  border-radius: 10px;
+  border-radius: 19px;
   overflow: hidden;
 }
 
@@ -717,5 +727,21 @@ onBeforeUnmount(() => {
   .ws-toc {
     display: none;
   }
+}
+.focus-mode { margin-left: auto; }
+.mobile-settings.el-button { display: none; }
+.ws-top, .ws-foot { background: #f8faff; }
+.ws-side, .ws-toc { background: #fbfcff; }
+.ws-body.focused { grid-template-columns: minmax(0,1fr); }
+.focused .ws-toc, .focused .ws-side { display: none; }
+@media (max-width: 760px) {
+  .ws-top, .ws-foot { gap: 6px; padding: 8px; }
+  .ws-body { grid-template-columns: minmax(0,1fr); }
+  .ws-side, .ws-doc-name, .focus-mode, .mode-hint, .foot-tip, .foot-sep, .configuring .ws-main { display: none; }
+  .mobile-settings.el-button { display: flex; margin-left: auto; }
+  .configuring .ws-side { display: flex; }
+  .foot-info { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 11px; }
+  .foot-actions { gap: 4px; }
+  .foot-actions .el-button { margin: 0; padding: 7px; }
 }
 </style>

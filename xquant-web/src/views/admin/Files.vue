@@ -1,21 +1,20 @@
 <template>
   <div class="page-card">
-    <div class="page-hint">所有上传的图片文件，点击“复制链接”可粘贴到文章或封面中</div>
-
-    <div v-loading="loading" class="file-grid">
-      <div v-for="file in list" :key="file.id" class="file-item">
-        <div class="file-thumb">
-          <img :src="file.url" :alt="file.originalName" />
-        </div>
-        <div class="file-info">
-          <div class="file-name" :title="file.originalName">{{ file.originalName }}</div>
-          <div class="file-meta">{{ formatSize(file.size) }} · {{ format(file.createdAt) }}</div>
-          <el-button size="small" text type="primary" @click="copyUrl(file.url)">复制链接</el-button>
-        </div>
-      </div>
-      <el-empty v-if="!loading && list.length === 0" description="还没有上传文件" :image-size="80" />
+    <div class="toolbar">
+      <span class="tally">媒体库 <b>{{ total.toLocaleString() }}</b> 个文件</span>
+      <el-segmented v-model="mode" :options="['网格', '列表']" />
     </div>
-
+    <div v-loading="loading" class="file-grid" :class="{ rows: mode === '列表' }">
+      <article v-for="file in list" :key="file.id" class="file-item">
+        <MediaThumb :src="file.url" :alt="file.originalName" :urls="urls" />
+        <div class="file-info">
+          <strong :title="file.originalName">{{ file.originalName }}</strong>
+          <span>{{ formatSize(file.size) }} · {{ format(file.createdAt) }}</span>
+        </div>
+        <el-button size="small" text type="primary" @click="copyUrl(file.url)">复制链接</el-button>
+      </article>
+      <el-empty v-if="!loading && !list.length" description="还没有上传文件" />
+    </div>
     <div class="pager">
       <el-pagination background layout="total, prev, pager, next" :total="total" :page-size="query.size"
         :current-page="query.page" @current-change="changePage" />
@@ -24,13 +23,16 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import MediaThumb from './MediaThumb.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { adminGetFilesApi } from '../../api'
 
 const loading = ref(false)
 const list = ref([])
+const mode = ref('网格')
+const urls = computed(() => list.value.map(file => file.url))
 const total = ref(0)
 const query = reactive({ page: 1, size: 12 })
 
@@ -44,7 +46,7 @@ const formatSize = (size) => {
 }
 
 const copyUrl = async (url) => {
-  const fullUrl = `${window.location.origin}${url}`
+  const fullUrl = new URL(url, window.location.origin).href
   try {
     await navigator.clipboard.writeText(fullUrl)
     ElMessage.success('已复制')
@@ -73,67 +75,36 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page-card {
-  background: var(--xq-sheet);
-  border: 1px solid var(--xq-border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.page-hint {
-  font-size: 13px;
-  color: var(--xq-text-secondary);
-  margin-bottom: 16px;
-}
-
 .file-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(226px,1fr));
   gap: 14px;
   min-height: 140px;
 }
-
+.file-grid.rows { grid-template-columns: minmax(0,1fr); gap: 6px; }
+.el-empty { grid-column: 1/-1; }
 .file-item {
-  border: 1px solid var(--xq-border);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.file-thumb {
-  height: 120px;
-  background: var(--xq-paper-deep);
-  display: flex;
+  display: grid;
   align-items: center;
-  justify-content: center;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px 4px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 7px 7px 12px;
+  transition: box-shadow .2s, border-color .2s;
 }
-
-.file-thumb img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-}
-
-.file-info {
-  padding: 10px 12px;
-}
-
-.file-name {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-meta {
-  font-size: 12px;
-  color: var(--xq-text-secondary);
-  margin: 4px 0 2px;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+.file-item:hover { box-shadow: 0 6px 18px #233e7512; border-color: #c2d3ff; }
+.file-item .media-thumb { grid-column: span 2; aspect-ratio: 16/10; height: auto; }
+.file-info { display: grid; gap: 5px; font-size: 13px; padding-left: 5px; }
+.file-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-info span { font-size: 11px; color: var(--muted); }
+.rows .file-item { grid-template-columns: 80px minmax(0,1fr) auto; padding: 7px; }
+.rows .media-thumb { grid-column: auto; }
+@media (max-width: 600px) {
+  .file-grid:not(.rows) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .file-grid:not(.rows) .file-item { grid-template-columns: minmax(0,1fr); gap: 6px; padding: 5px; }
+  .file-grid:not(.rows) .media-thumb { grid-column: auto; }
+  .rows .file-item { grid-template-columns: 54px minmax(0,1fr) auto; }
 }
 </style>
